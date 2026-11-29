@@ -72,7 +72,7 @@ El APK queda en `app/build/outputs/apk/debug/`. También puedes dejar que **GitH
 - [x] Respaldo y restauración de datos
 - [x] Editar comprobantes existentes
 - [x] Saldos acumulados por subgrupo y grupo
-- [ ] Exportar informes a PDF y Excel
+- [x] Exportar informes a PDF y Excel
 - [ ] Cifrado de la base de datos
 - [ ] Acceso con huella o PIN
 - [ ] Inventario y almacenes
