@@ -53,6 +53,7 @@
 - [Compilación desde el código fuente](#%EF%B8%8F-compilación-desde-el-código-fuente)
 - [Hoja de ruta](#%EF%B8%8F-hoja-de-ruta)
 - [Consideraciones](#-consideraciones)
+- [Reportar errores y sugerencias](#-reportar-errores-y-sugerencias)
 - [Contribuciones](#-contribuciones)
 - [Licencia](#-licencia)
 
@@ -186,6 +187,31 @@ La APK generada se encuentra normalmente en `app/build/outputs/apk/debug/`.
 - Contrasta las referencias normativas incluidas con las disposiciones oficiales vigentes.
 - Conserva copias de seguridad de tus datos importantes.
 
+## 🐞 Reportar errores y sugerencias
+
+¿Encontraste un fallo, tienes una idea o una duda? Abre un issue desde el formulario guiado:
+
+[**➕ Crear un nuevo issue**](https://github.com/DenovanHS09/ContaMovil/issues/new/choose)
+
+| Si quieres... | Elige la plantilla |
+|---|---|
+| Informar de un fallo o comportamiento inesperado | 🐞 **Reportar un error** |
+| Proponer una idea o mejora | 💡 **Sugerir una mejora** |
+| Consultar o comunicar algo sobre cuentas, saldos, nomenclador o normativa | 📒 **Consulta o incidencia contable/normativa** |
+| Resolver problemas de instalación, apertura o compatibilidad con tu dispositivo | 📱 **Instalación o compatibilidad** |
+| Hacer cualquier otra pregunta | 💬 **Consulta general u otro asunto** |
+
+**Para que podamos ayudarte mejor, indica:**
+- La versión de ContaMovil y la sección de la app donde ocurre.
+- Los pasos para reproducir el problema, lo que esperabas y lo que ocurrió.
+- En temas contables, un **ejemplo numérico ficticio** y, si la conoces, la norma de referencia.
+
+> [!IMPORTANT]
+> Los issues son **públicos**. No publiques datos personales, contraseñas, documentos contables reales ni nombres de entidades, clientes o terceros. Usa datos ficticios o anonimizados.
+
+> [!NOTE]
+> Enviar una sugerencia no garantiza que se implemente. Una diferencia contable o normativa no siempre es un fallo del programa; se revisa antes de clasificarla.
+
 ## 🤝 Contribuciones
 
 ¡Las contribuciones, sugerencias y reportes de errores son bienvenidos!
@@ -195,7 +221,7 @@ La APK generada se encuentra normalmente en `app/build/outputs/apk/debug/`.
 3. Describe las modificaciones realizadas en tus commits.
 4. Envía un **Pull Request** para su revisión.
 
-Los [issues](https://github.com/DenovanHS09/ContaMovil/issues) son bienvenidos: errores, ideas o dudas sobre el nomenclador.
+Para errores, ideas o dudas sobre el nomenclador, consulta [Reportar errores y sugerencias](#-reportar-errores-y-sugerencias).
 
 ## 📄 Licencia
 
