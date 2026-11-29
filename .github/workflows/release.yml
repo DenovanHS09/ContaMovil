@@ -1,120 +1,127 @@
-name: Publicar release de ContaMovil
+name: ContaMovil - Publicar Release
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag de Git para esta versión (ejemplo: v0.5)"
+        description: "Etiqueta de la versión (ejemplo: v0.5)"
         required: true
-        type: string
         default: "v0.5"
+        type: string
+
       version_name:
-        description: "Versión que mostrará Android (ejemplo: 0.5)"
+        description: "Versión visible de Android"
         required: true
+        default: "0.5.0"
         type: string
-        default: "0.5"
+
       release_name:
-        description: "Nombre/título de la release"
+        description: "Nombre de la publicación"
         required: true
-        type: string
         default: "ContaMovil 0.5"
-      release_notes:
-        description: "Descripción y novedades de esta versión"
-        required: true
         type: string
+
+      release_notes:
+        description: "Descripción de los cambios"
+        required: true
         default: |
           ContaMovil 0.5
 
           Novedades:
+          - Rediseño de la pantalla de inicio.
+          - Modernización de las pantallas internas.
           - Exportación de informes a PDF y Excel.
-          - Mejoras visuales y de navegación.
+          - Nuevos informes de saldos por niveles.
+          - Edición de comprobantes con validación de partida doble.
+          - Registro de modificaciones de comprobantes.
+          - Nueva sección de normativa contable.
+          - Mejoras en el nomenclador y perfil de entidad.
+          - Nuevas pruebas unitarias y mejoras internas.
+        type: string
+
       release_type:
         description: "Tipo de publicación"
         required: true
+        default: "release"
         type: choice
         options:
           - release
           - pre-release
-        default: "release"
 
 permissions:
   contents: write
 
 jobs:
-  publicar:
-    name: Probar, compilar y publicar APK
+  release:
+    name: Compilar y publicar ContaMovil
     runs-on: ubuntu-latest
+
     if: github.ref == 'refs/heads/main'
 
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+      APP_VERSION_NAME: ${{ inputs.version_name }}
+
     steps:
-      - name: Descargar código de main
+      # --------------------------------------------------
+      # 1. Obtener código
+      # --------------------------------------------------
+
+      - name: Descargar repositorio
         uses: actions/checkout@v4
         with:
-          ref: main
           fetch-depth: 0
 
-      - name: Validar datos de la release y calcular versionCode
+      # --------------------------------------------------
+      # 2. Validar versión y etiqueta
+      # --------------------------------------------------
+
+      - name: Validar datos de publicación
         id: version
-        env:
-          RELEASE_TAG: ${{ inputs.tag }}
-          VERSION_NAME: ${{ inputs.version_name }}
+        shell: bash
         run: |
           set -euo pipefail
 
-          if [ -z "$RELEASE_TAG" ] || [ -z "$VERSION_NAME" ]; then
-            echo "El tag y el nombre de versión son obligatorios."
+          TAG="$RELEASE_TAG"
+          VERSION="$APP_VERSION_NAME"
+
+          if [[ ! "$TAG" =~ ^v([0-9]+)\.([0-9]+)(\.([0-9]+))?$ ]]; then
+            echo "::error::Etiqueta inválida. Usa v0.5, v0.5.1 o v1.0.0"
             exit 1
           fi
 
-          python3 - <<'PY'
-          import os
-          import re
-          import sys
-
-          tag = os.environ["RELEASE_TAG"].strip()
-          version_name = os.environ["VERSION_NAME"].strip()
-
-          match = re.fullmatch(
-              r"v?([0-9]+)\.([0-9]+)(?:\.([0-9]+))?(?:-[0-9A-Za-z.-]+)?",
-              tag
-          )
-          if not match:
-              sys.exit(
-                  "Tag no válido. Usa formato semántico, por ejemplo v0.5, v0.5.1 o v0.5-rc1."
-              )
-
-          major = int(match.group(1))
-          minor = int(match.group(2))
-          patch = int(match.group(3) or 0)
-
-          if minor >= 1000 or patch >= 1000:
-              sys.exit("El tag excede el formato admitido para calcular versionCode.")
-
-          # 0.5.0 -> 5000; 0.5.1 -> 5001; 1.0.0 -> 1000000.
-          # Esto supera el versionCode 1 que trae el código actual.
-          version_code = major * 1_000_000 + minor * 1_000 + patch
-
-          if version_code < 1 or version_code > 2_100_000_000:
-              sys.exit("El versionCode calculado queda fuera del rango permitido por Android.")
-
-          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
-              env.write(f"APP_VERSION_CODE={version_code}\n")
-              env.write(f"APP_VERSION_NAME={version_name}\n")
-
-          print(f"Tag: {tag}")
-          print(f"versionName: {version_name}")
-          print(f"versionCode: {version_code}")
-          PY
-
-      - name: Comprobar que el tag no exista
-        env:
-          RELEASE_TAG: ${{ inputs.tag }}
-        run: |
-          set -euo pipefail
-          if git ls-remote --exit-code --tags origin "refs/tags/${RELEASE_TAG}" >/dev/null 2>&1; then
-            echo "ERROR: El tag ${RELEASE_TAG} ya existe. Usa otro tag."
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+            echo "::error::Nombre de versión Android inválido."
             exit 1
           fi
+
+          MAJOR="${BASH_REMATCH[1]}"
+          MINOR="${BASH_REMATCH[2]}"
+          PATCH="${BASH_REMATCH[4]:-0}"
+
+          VERSION_CODE=$((MAJOR * 1000000 + MINOR * 1000 + PATCH))
+
+          if (( VERSION_CODE <= 0 || VERSION_CODE > 2100000000 )); then
+            echo "::error::versionCode fuera del rango permitido."
+            exit 1
+          fi
+
+          if git tag --list | grep -Fxq "$TAG"; then
+            echo "::error::La etiqueta $TAG ya existe."
+            exit 1
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+
+          echo "Etiqueta: $TAG"
+          echo "Versión Android: $VERSION"
+          echo "Código Android: $VERSION_CODE"
+
+      # --------------------------------------------------
+      # 3. Configurar Java
+      # --------------------------------------------------
 
       - name: Configurar Java 17
         uses: actions/setup-java@v4
@@ -122,71 +129,143 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # --------------------------------------------------
+      # 4. Configurar Android SDK
+      # --------------------------------------------------
+
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v4
         with:
           packages: platform-tools
-          accept-android-sdk-licenses: true
 
-      - name: Instalar componentes Android SDK 35
+      - name: Instalar componentes Android
+        shell: bash
         run: |
-          set -e
-          yes | sdkmanager --licenses || true
-          sdkmanager \
-            "platform-tools" \
+          set -euo pipefail
+
+          sdkmanager --install \
             "platforms;android-35" \
-            "build-tools;35.0.0"
+            "build-tools;35.0.0" \
+            "platform-tools"
 
-      - name: Configurar Gradle 8.9
+          yes | sdkmanager --licenses >/dev/null || true
+
+      # --------------------------------------------------
+      # 5. Configurar Gradle
+      # --------------------------------------------------
+
+      - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.9"
 
-      - name: Ejecutar pruebas
-        run: gradle test
+      - name: Dar permisos al Gradle Wrapper
+        run: chmod +x ./gradlew
 
-      - name: Compilar APK Release
+      # --------------------------------------------------
+      # 6. Ejecutar pruebas
+      # --------------------------------------------------
+
+      - name: Ejecutar pruebas unitarias
+        run: ./gradlew test
+
+      # --------------------------------------------------
+      # 7. Compilar APK Release
+      # --------------------------------------------------
+
+      - name: Compilar APK de publicación
         run: |
-          set -e
-          gradle assembleRelease \
-            -PappVersionName="$APP_VERSION_NAME" \
-            -PappVersionCode="$APP_VERSION_CODE"
+          ./gradlew assembleRelease \
+            -PappVersionName="${{ steps.version.outputs.version_name }}" \
+            -PappVersionCode="${{ steps.version.outputs.version_code }}"
+
+      # --------------------------------------------------
+      # 8. Verificar APK y firma
+      # --------------------------------------------------
 
       - name: Verificar firma del APK
+        shell: bash
         run: |
-          set -e
-          APK="app/build/outputs/apk/release/app-release.apk"
-          test -f "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          set -euo pipefail
 
-      - name: Preparar archivo de publicación
-        env:
-          RELEASE_TAG: ${{ inputs.tag }}
-        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+
+          echo "Comprobando existencia del APK..."
+
+          if [ ! -f "$APK" ]; then
+            echo "::error::No se encontró el APK: $APK"
+            exit 1
+          fi
+
+          echo "Tamaño del APK:"
+          ls -lh "$APK"
+
+          echo "Comprobando apksigner..."
+
+          if [ ! -x "$APKSIGNER" ]; then
+            echo "::error::No se encontró apksigner: $APKSIGNER"
+            exit 1
+          fi
+
+          echo "Verificando firma y certificados..."
+
+          set +e
+          VERIFY_OUTPUT=$("$APKSIGNER" verify --verbose --print-certs "$APK" 2>&1)
+          VERIFY_RESULT=$?
           set -e
+
+          echo "$VERIFY_OUTPUT"
+
+          if [ "$VERIFY_RESULT" -ne 0 ]; then
+            echo "::error::La verificación de firma falló."
+            echo "Código de salida: $VERIFY_RESULT"
+            exit "$VERIFY_RESULT"
+          fi
+
+          echo "Firma del APK verificada correctamente."
+
+      # --------------------------------------------------
+      # 9. Preparar archivo de publicación
+      # --------------------------------------------------
+
+      - name: Preparar APK para Release
+        shell: bash
+        run: |
+          set -euo pipefail
+
           mkdir -p release-assets
-          cp app/build/outputs/apk/release/app-release.apk \
+
+          cp \
+            app/build/outputs/apk/release/app-release.apk \
             "release-assets/ContaMovil-${RELEASE_TAG}.apk"
 
-      - name: Guardar APK como artifact de respaldo
+          ls -lh release-assets/
+
+      # --------------------------------------------------
+      # 10. Guardar copia de seguridad
+      # --------------------------------------------------
+
+      - name: Guardar APK como artefacto
         uses: actions/upload-artifact@v4
         with:
-          name: ContaMovil-${{ inputs.tag }}
+          name: ContaMovil-${{ steps.version.outputs.tag }}
           path: release-assets/*.apk
           if-no-files-found: error
           retention-days: 30
 
-      - name: Crear GitHub Release y adjuntar APK
+      # --------------------------------------------------
+      # 11. Publicar GitHub Release
+      # --------------------------------------------------
+
+      - name: Crear GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ inputs.tag }}
+          tag_name: ${{ steps.version.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: ${{ inputs.release_name }}
           body: ${{ inputs.release_notes }}
           prerelease: ${{ inputs.release_type == 'pre-release' }}
           draft: false
           generate_release_notes: false
-          files: release-assets/*.apk
+          files: |
+            release-assets/*.apk
           fail_on_unmatched_files: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
