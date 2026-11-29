@@ -6,8 +6,9 @@ ContaMovil es una aplicación diseñada para facilitar el registro, organizació
 
 Su objetivo es proporcionar herramientas prácticas para la gestión contable, incluyendo administración de cuentas, comprobantes, libros, informes y consulta de normativa contable.
 
-<details>
-<summary><strong>Estado del proyecto</strong></summary>- Versión actual: 0.5.0
+Estado del proyecto
+
+- Versión actual: 0.5.0
 - Etiqueta: v0.5
 - Estado: Pre-release (versión preliminar)
 - Plataforma: Android
@@ -15,17 +16,44 @@ Su objetivo es proporcionar herramientas prácticas para la gestión contable, i
 
 Esta versión se encuentra en fase de pruebas. Se recomienda realizar copias de seguridad periódicas de la información.
 
-</details>---
+---
 
-✨ Características principales
+Índice de contenidos
 
-🏠 Inicio
+- "Características principales" (#características-principales)
+  - "Inicio" (#inicio)
+  - "Plan de cuentas" (#plan-de-cuentas)
+  - "Comprobantes" (#comprobantes)
+  - "Informes contables" (#informes-contables)
+  - "Exportación de informes" (#exportación-de-informes)
+  - "Normativa contable" (#normativa-contable)
+  - "Respaldo y conservación de datos" (#respaldo-y-conservación-de-datos)
+- "Instalación" (#instalación)
+- "Uso básico" (#uso-básico)
+- "Tecnologías utilizadas" (#tecnologías-utilizadas)
+- "Estructura del proyecto" (#estructura-del-proyecto)
+- "Compilar desde el código fuente" (#compilar-desde-el-código-fuente)
+  - "Requisitos" (#requisitos)
+  - "Compilación de prueba" (#compilación-de-prueba)
+  - "Publicación" (#publicación)
+- "Hoja de ruta" (#hoja-de-ruta)
+  - "Funcionalidades implementadas" (#funcionalidades-implementadas)
+  - "Desarrollo futuro" (#desarrollo-futuro)
+- "Consideraciones importantes" (#consideraciones-importantes)
+- "Contribuciones" (#contribuciones)
+- "Licencia" (#licencia)
+
+---
+
+Características principales
+
+Inicio
 
 - Pantalla principal con información general de la actividad contable.
 - Acceso organizado a las principales secciones de la aplicación.
 - Interfaz renovada con identidad visual propia.
 
-📚 Plan de cuentas
+Plan de cuentas
 
 - Nomenclador de cuentas cubano.
 - Estructuras de grupos, subgrupos, cuentas y subcuentas.
@@ -35,7 +63,7 @@ Esta versión se encuentra en fase de pruebas. Se recomienda realizar copias de 
 - Identificación de códigos fuera de los rangos establecidos.
 - Configuración de perfiles para entidades estatales y no estatales.
 
-🧾 Comprobantes
+Comprobantes
 
 - Registro de operaciones contables mediante partida doble.
 - Validación de igualdad entre débitos y créditos.
@@ -44,7 +72,7 @@ Esta versión se encuentra en fase de pruebas. Se recomienda realizar copias de 
 - Registro de fecha y hora de modificación.
 - Almacenamiento de importes en CUP.
 
-📊 Informes contables
+Informes contables
 
 - Libro diario.
 - Libro mayor, con saldo anterior y saldo corriente.
@@ -57,7 +85,7 @@ Esta versión se encuentra en fase de pruebas. Se recomienda realizar copias de 
 - Identificación de cuentas sin movimientos.
 - Detección de saldos contrarios y códigos fuera del nomenclador.
 
-📄 Exportación de informes
+Exportación de informes
 
 - Generación de documentos PDF.
 - Exportación a Excel (XLSX).
@@ -65,7 +93,7 @@ Esta versión se encuentra en fase de pruebas. Se recomienda realizar copias de 
 - Guardado de documentos mediante el selector de archivos de Android.
 - Posibilidad de compartir los informes generados.
 
-⚖️ Normativa contable
+Normativa contable
 
 - Sección dedicada a la consulta normativa.
 - Registro de versiones y modificaciones de cuentas.
@@ -74,7 +102,7 @@ Esta versión se encuentra en fase de pruebas. Se recomienda realizar copias de 
 - Consulta de estructuras contables según el perfil de entidad.
 - Referencias a las resoluciones incorporadas en los datos normativos del proyecto.
 
-💾 Respaldo y conservación de datos
+Respaldo y conservación de datos
 
 - Base de datos local mediante Room (SQLite).
 - Migraciones para adaptar la estructura de datos entre versiones.
@@ -84,7 +112,7 @@ Esta versión se encuentra en fase de pruebas. Se recomienda realizar copias de 
 
 ---
 
-📲 Instalación
+Instalación
 
 1. Accede a la sección "Releases" (../../releases).
 2. Selecciona la versión que deseas probar.
@@ -98,7 +126,7 @@ Requisitos mínimos: Android 8.0 (API 26).
 
 ---
 
-🚀 Uso básico
+Uso básico
 
 1. Cuentas: consulta el nomenclador y configura el perfil de entidad correspondiente.
 2. Comprobantes: registra operaciones seleccionando las cuentas e introduciendo los importes en débito y crédito.
@@ -109,7 +137,7 @@ Requisitos mínimos: Android 8.0 (API 26).
 
 ---
 
-🛠️ Tecnologías utilizadas
+Tecnologías utilizadas
 
 Área| Tecnología
 Lenguaje principal| Kotlin
@@ -124,7 +152,7 @@ Automatización| GitHub Actions
 
 ---
 
-🏗️ Estructura del proyecto
+Estructura del proyecto
 
 ContaMovil/
 │
@@ -153,7 +181,7 @@ ContaMovil/
 
 ---
 
-🧪 Compilar desde el código fuente
+Compilar desde el código fuente
 
 Requisitos
 
@@ -165,6 +193,8 @@ Requisitos
 Compilación de prueba
 
 Desde la raíz del proyecto:
+
+Ejecutar las pruebas unitarias:
 
 gradle test
 
@@ -184,7 +214,7 @@ El proyecto dispone de un workflow independiente para generar versiones prelimin
 
 ---
 
-🗺️ Hoja de ruta
+Hoja de ruta
 
 Funcionalidades implementadas
 
@@ -215,7 +245,7 @@ Desarrollo futuro
 
 ---
 
-⚠️ Consideraciones importantes
+Consideraciones importantes
 
 - ContaMovil es un proyecto independiente.
 - La aplicación funciona sin conexión a Internet.
@@ -226,7 +256,7 @@ Desarrollo futuro
 
 ---
 
-🤝 Contribuciones
+Contribuciones
 
 Las contribuciones, sugerencias y reportes de errores son bienvenidos.
 
@@ -241,7 +271,7 @@ También puedes utilizar la sección "Issues" (../../issues) para comunicar erro
 
 ---
 
-📜 Licencia
+Licencia
 
 Este proyecto se distribuye bajo la licencia MIT. Consulta el archivo "LICENSE" (LICENSE) para conocer sus condiciones.
 
