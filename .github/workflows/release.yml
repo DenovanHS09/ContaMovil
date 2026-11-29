@@ -1,3 +1,4 @@
+
 name: ContaMovil - Publicar Release
 
 on:
@@ -103,7 +104,6 @@ jobs:
           TAG="$RELEASE_TAG"
           VERSION="$APP_VERSION_NAME"
 
-          # Validar y capturar la etiqueta
           if [[ "$TAG" =~ ^v([0-9]+)\.([0-9]+)(\.([0-9]+))?$ ]]; then
             MAJOR="${BASH_REMATCH[1]}"
             MINOR="${BASH_REMATCH[2]}"
@@ -113,13 +113,11 @@ jobs:
             exit 1
           fi
 
-          # Validar versión Android
           if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
             echo "::error::Nombre de versión Android inválido."
             exit 1
           fi
 
-          # Calcular versionCode
           VERSION_CODE=$((MAJOR * 1000000 + MINOR * 1000 + PATCH))
 
           if (( VERSION_CODE <= 0 || VERSION_CODE > 2100000000 )); then
@@ -127,7 +125,6 @@ jobs:
             exit 1
           fi
 
-          # Comprobar que la etiqueta no exista
           if git tag --list | grep -Fxq "$TAG"; then
             echo "::error::La etiqueta $TAG ya existe."
             exit 1
@@ -173,21 +170,20 @@ jobs:
           yes | sdkmanager --licenses >/dev/null || true
 
       # -----------------------------------------------
-      # 5. Configurar Gradle
+      # 5. Configurar Gradle 8.9
       # -----------------------------------------------
 
-      - name: Configurar Gradle
+      - name: Configurar Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
-
-      - name: Dar permisos al Gradle Wrapper
-        run: chmod +x ./gradlew
+        with:
+          gradle-version: '8.9'
 
       # -----------------------------------------------
       # 6. Ejecutar pruebas unitarias
       # -----------------------------------------------
 
       - name: Ejecutar pruebas unitarias
-        run: ./gradlew test
+        run: gradle test
 
       # -----------------------------------------------
       # 7. Compilar APK Release
@@ -195,7 +191,7 @@ jobs:
 
       - name: Compilar APK de publicación
         run: |
-          ./gradlew assembleRelease \
+          gradle assembleRelease \
             -PappVersionName="${{ steps.version.outputs.version_name }}" \
             -PappVersionCode="${{ steps.version.outputs.version_code }}"
 
@@ -291,3 +287,4 @@ jobs:
           files: |
             release-assets/*.apk
           fail_on_unmatched_files: true
+          
