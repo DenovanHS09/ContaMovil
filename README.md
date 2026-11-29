@@ -1,94 +1,250 @@
-# ContaMovil
+📱 ContaMovil
 
-Aplicación de contabilidad para **Android** que funciona **sin conexión**, con base de datos local y el **nomenclador de cuentas cubano**. Pensada para llevar al teléfono el registro contable básico: plan de cuentas, comprobantes con partida doble, libros e informes.
+Aplicación de contabilidad para Android basada en el nomenclador de cuentas cubano.
 
-> **Estado:** versión de pruebas (`v0.4`, pre-release). Úsala con cuidado y haz respaldos con frecuencia.
+ContaMovil es una aplicación diseñada para facilitar el registro, organización y consulta de operaciones contables desde dispositivos Android. Funciona sin conexión a Internet y utiliza una base de datos local para almacenar la información.
 
-> **Aviso:** ContaMovil es un proyecto independiente. No contiene código, interfaz ni marca de ningún software comercial existente, y no sustituye el criterio de un contador. El nomenclador se basa en la Resolución 494/2016 del Ministerio de Finanzas y Precios, que puede haber sido modificada: **verifica siempre contra la versión vigente**.
+Su objetivo es proporcionar herramientas prácticas para la gestión contable, incluyendo administración de cuentas, comprobantes, libros, informes y consulta de normativa contable.
 
-## Qué hace hoy
+<details>
+<summary><strong>Estado del proyecto</strong></summary>- Versión actual: 0.5.0
+- Etiqueta: v0.5
+- Estado: Pre-release (versión preliminar)
+- Plataforma: Android
+- Compatibilidad: Android 8.0 (API 26) o superior.
 
-- **Plan de cuentas** con el nomenclador cubano (entidades estatales y no estatales): grupos, subgrupos, cuentas y subcuentas obligatorias.
-  - Árbol plegable con buscador por código o nombre.
-  - Alta de cuentas con **sugerencia automática de cuenta madre** según el rango del nomenclador, y aviso si el código queda fuera de rango.
-- **Comprobantes de operaciones** con **partida doble**: no deja guardar si los débitos no igualan a los créditos. Importes en CUP, guardados en centavos.
-- **Libro diario**, **libro mayor** (con saldo anterior y saldo corriente) y **balance de comprobación**, por rango de fechas.
-- **Respaldo y restauración** de toda la base de datos mediante un archivo que guardas donde quieras (Drive, correo, memoria externa). La restauración valida el archivo y conserva una copia de los datos previos.
-- Base de datos con **migraciones**: las actualizaciones se instalan encima sin perder datos.
+Esta versión se encuentra en fase de pruebas. Se recomienda realizar copias de seguridad periódicas de la información.
 
-## Instalación
+</details>---
 
-1. Ve a la sección [**Releases**](../../releases) y descarga el archivo `.apk` de la versión más reciente.
-2. Ábrelo en tu teléfono y permite la instalación de apps de fuentes desconocidas cuando Android lo pida.
-3. Requiere **Android 8.0 (API 26)** o superior.
+✨ Características principales
 
-Las versiones se firman con la misma clave, así que puedes instalar una encima de otra sin desinstalar.
+🏠 Inicio
 
-## Uso rápido
+- Pantalla principal con información general de la actividad contable.
+- Acceso organizado a las principales secciones de la aplicación.
+- Interfaz renovada con identidad visual propia.
 
-1. En **Cuentas**, toca **Nomenclador** y elige el tipo de entidad (estatal o no estatal).
-2. En **Comprobantes**, toca **+**, elige las cuentas, pon cada importe en débito o crédito y guarda cuando cuadre.
-3. En **Informes** consulta el diario, el mayor y el balance.
-4. En **Ajustes** crea un **respaldo** y guárdalo fuera del teléfono.
+📚 Plan de cuentas
 
-## Tecnología
+- Nomenclador de cuentas cubano.
+- Estructuras de grupos, subgrupos, cuentas y subcuentas.
+- Organización jerárquica de las cuentas.
+- Búsqueda por código o denominación.
+- Sugerencia automática de cuenta madre.
+- Identificación de códigos fuera de los rangos establecidos.
+- Configuración de perfiles para entidades estatales y no estatales.
 
-| Área | Tecnología |
-|---|---|
-| Lenguaje | Kotlin |
-| Interfaz | Jetpack Compose + Material 3 |
-| Base de datos | Room (SQLite) con migraciones |
-| Arquitectura | MVVM, repositorios y módulos Gradle |
-| Inyección de dependencias | Hilt |
-| Integración continua | GitHub Actions |
+🧾 Comprobantes
 
-## Estructura del repositorio
+- Registro de operaciones contables mediante partida doble.
+- Validación de igualdad entre débitos y créditos.
+- Edición de comprobantes existentes.
+- Conservación de la numeración original al editar.
+- Registro de fecha y hora de modificación.
+- Almacenamiento de importes en CUP.
 
-```
-├── app/                    # Punto de entrada, tema y firma
-├── core/database/          # Room: entidades, DAOs, migraciones, respaldo
-├── feature/contabilidad/   # Pantallas, ViewModels y repositorios
-├── docs/                   # Arquitectura y notas del nomenclador
-└── .github/workflows/      # Compilación automática del APK
-```
+📊 Informes contables
 
-## Compilar desde el código
+- Libro diario.
+- Libro mayor, con saldo anterior y saldo corriente.
+- Balance de comprobación.
+- Informe de saldos por niveles:
+  - Grupos.
+  - Subgrupos.
+  - Cuentas.
+  - Subcuentas.
+- Identificación de cuentas sin movimientos.
+- Detección de saldos contrarios y códigos fuera del nomenclador.
 
-Requisitos: JDK 17, Android SDK 35 y Gradle 8.9.
+📄 Exportación de informes
 
-```bash
+- Generación de documentos PDF.
+- Exportación a Excel (XLSX).
+- Formato de informes adaptado para su consulta e impresión.
+- Guardado de documentos mediante el selector de archivos de Android.
+- Posibilidad de compartir los informes generados.
+
+⚖️ Normativa contable
+
+- Sección dedicada a la consulta normativa.
+- Registro de versiones y modificaciones de cuentas.
+- Historial de cambios normativos.
+- Revisiones y auditoría del nomenclador.
+- Consulta de estructuras contables según el perfil de entidad.
+- Referencias a las resoluciones incorporadas en los datos normativos del proyecto.
+
+💾 Respaldo y conservación de datos
+
+- Base de datos local mediante Room (SQLite).
+- Migraciones para adaptar la estructura de datos entre versiones.
+- Respaldo de la información.
+- Restauración desde archivos de respaldo.
+- Validación del archivo antes de restaurar.
+
+---
+
+📲 Instalación
+
+1. Accede a la sección "Releases" (../../releases).
+2. Selecciona la versión que deseas probar.
+3. Descarga el archivo APK.
+4. Abre el archivo desde tu dispositivo Android.
+5. Autoriza la instalación desde fuentes externas si Android lo solicita.
+
+Requisitos mínimos: Android 8.0 (API 26).
+
+«Las versiones preliminares están destinadas a pruebas. Antes de actualizar, realiza un respaldo de tus datos.»
+
+---
+
+🚀 Uso básico
+
+1. Cuentas: consulta el nomenclador y configura el perfil de entidad correspondiente.
+2. Comprobantes: registra operaciones seleccionando las cuentas e introduciendo los importes en débito y crédito.
+3. Informes: consulta los libros contables y los estados de saldos.
+4. Exportación: genera informes en PDF o Excel para guardarlos o compartirlos.
+5. Normativa: consulta las referencias, versiones y revisiones del nomenclador.
+6. Ajustes: administra las opciones de la aplicación y realiza copias de seguridad.
+
+---
+
+🛠️ Tecnologías utilizadas
+
+Área| Tecnología
+Lenguaje principal| Kotlin
+Interfaz| Jetpack Compose
+Diseño| Material 3
+Base de datos| Room / SQLite
+Arquitectura| MVVM
+Inyección de dependencias| Hilt
+Procesamiento asíncrono| Kotlin Coroutines
+Compilación| Gradle 8.9
+Automatización| GitHub Actions
+
+---
+
+🏗️ Estructura del proyecto
+
+ContaMovil/
+│
+├── app/
+│   └── Aplicación Android, configuración y tema
+│
+├── core/
+│   └── database/
+│       └── Base de datos, entidades,
+│           DAOs, migraciones y respaldos
+│
+├── feature/
+│   └── contabilidad/
+│       └── Pantallas, ViewModels,
+│           repositorios y lógica contable
+│
+├── docs/
+│   └── Documentación técnica
+│
+├── gradle/
+│   └── Configuración de Gradle
+│
+└── .github/
+    └── workflows/
+        └── Automatización y publicación
+
+---
+
+🧪 Compilar desde el código fuente
+
+Requisitos
+
+- JDK 17.
+- Android SDK 35.
+- Android Build Tools 35.0.0.
+- Gradle 8.9.
+
+Compilación de prueba
+
+Desde la raíz del proyecto:
+
+gradle test
+
+Para generar una APK de depuración:
+
 gradle assembleDebug
-```
 
-El APK queda en `app/build/outputs/apk/debug/`. También puedes dejar que **GitHub Actions** lo compile: cada ejecución sube el APK como *artifact*.
+La APK se genera en:
 
-> **Seguridad:** el repositorio incluye una clave de firma de **depuración** para poder actualizar las pruebas sin desinstalar. No sirve para publicar en una tienda de aplicaciones; para eso se usará una clave privada guardada como secreto.
+app/build/outputs/apk/debug/
 
-## Hoja de ruta
+También se puede utilizar GitHub Actions para automatizar las pruebas y la compilación.
 
-- [x] Nomenclador de cuentas cubano
-- [x] Comprobantes con partida doble
-- [x] Libro diario, mayor y balance de comprobación
-- [x] Respaldo y restauración de datos
-- [x] Editar comprobantes existentes
-- [x] Saldos acumulados por subgrupo y grupo
-- [x] Exportar informes a PDF y Excel
-- [ ] Cifrado de la base de datos
-- [ ] Acceso con huella o PIN
-- [ ] Inventario y almacenes
-- [ ] Cobros, pagos, cuentas por cobrar y por pagar
-- [ ] Activos fijos, costos y nómina
-- [ ] Soporte multimoneda
+Publicación
 
-## Contribuir
+El proyecto dispone de un workflow independiente para generar versiones preliminares o publicaciones de ContaMovil mediante GitHub Actions.
 
-1. Haz un fork del repositorio.
-2. Crea una rama: `git checkout -b mejora/mi-cambio`
-3. Haz commit de tus cambios: `git commit -m "Describe tu cambio"`
-4. Sube la rama y abre un Pull Request.
+---
 
-Los *issues* son bienvenidos: errores, ideas o dudas sobre el nomenclador.
+🗺️ Hoja de ruta
 
-## Licencia
+Funcionalidades implementadas
 
-Distribuido bajo la licencia MIT. Consulta el archivo `LICENSE`.
+- [x] Nomenclador de cuentas cubano.
+- [x] Gestión de cuentas y subcuentas.
+- [x] Comprobantes con partida doble.
+- [x] Edición de comprobantes.
+- [x] Libro diario y libro mayor.
+- [x] Balance de comprobación.
+- [x] Informes de saldos por niveles.
+- [x] Exportación a PDF y Excel.
+- [x] Respaldo y restauración de datos.
+- [x] Consulta y revisión de normativa.
+- [x] Migraciones de base de datos.
+- [x] Interfaz renovada.
+
+Desarrollo futuro
+
+- [ ] Cifrado de la base de datos.
+- [ ] Acceso mediante PIN o autenticación biométrica.
+- [ ] Gestión de inventarios y almacenes.
+- [ ] Cobros y pagos.
+- [ ] Cuentas por cobrar y por pagar.
+- [ ] Activos fijos.
+- [ ] Contabilidad de costos.
+- [ ] Gestión de nóminas.
+- [ ] Soporte multimoneda.
+
+---
+
+⚠️ Consideraciones importantes
+
+- ContaMovil es un proyecto independiente.
+- La aplicación funciona sin conexión a Internet.
+- La información se almacena localmente en el dispositivo.
+- El nomenclador incorpora referencias a la normativa contable cubana, pero estas referencias no sustituyen la consulta de las disposiciones oficiales vigentes.
+- La aplicación es una herramienta de apoyo y no sustituye el criterio profesional de un especialista contable.
+- Se recomienda mantener copias de seguridad actualizadas.
+
+---
+
+🤝 Contribuciones
+
+Las contribuciones, sugerencias y reportes de errores son bienvenidos.
+
+Para colaborar:
+
+1. Realiza un fork del repositorio.
+2. Crea una rama para tus modificaciones.
+3. Realiza los cambios y sus correspondientes pruebas.
+4. Envía un Pull Request con una descripción de las modificaciones.
+
+También puedes utilizar la sección "Issues" (../../issues) para comunicar errores, proponer funcionalidades o compartir sugerencias.
+
+---
+
+📜 Licencia
+
+Este proyecto se distribuye bajo la licencia MIT. Consulta el archivo "LICENSE" (LICENSE) para conocer sus condiciones.
+
+---
+
+ContaMovil — Herramientas digitales para una gestión contable más organizada.
