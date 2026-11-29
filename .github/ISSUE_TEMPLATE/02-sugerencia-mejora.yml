@@ -1,0 +1,73 @@
+name: 💡 Sugerir una mejora
+description: Propón una idea o una mejora para ContaMovil.
+title: "[Mejora] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Agradecemos tus ideas. Ten en cuenta que **enviar una sugerencia no garantiza que se implemente**; todas se revisan y se valoran según su viabilidad y las prioridades del proyecto.
+
+        ⚠️ No publiques datos personales ni información contable real. Usa ejemplos ficticios.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área de la aplicación relacionada
+      options:
+        - Inicio
+        - Cuentas (plan de cuentas)
+        - Comprobantes
+        - Informes
+        - Libro diario, mayor o balance de comprobación
+        - Exportación (PDF o Excel)
+        - Respaldo y restauración
+        - Normativa
+        - Ajustes
+        - Aspecto visual o navegación
+        - Un módulo nuevo
+        - Otra
+    validations:
+      required: true
+  - type: textarea
+    id: problema
+    attributes:
+      label: Problema o necesidad
+      description: ¿Qué dificultad encuentras o qué te gustaría poder hacer?
+    validations:
+      required: true
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: Descripción de la propuesta
+      description: ¿Cómo imaginas que funcionaría?
+    validations:
+      required: true
+  - type: textarea
+    id: beneficios
+    attributes:
+      label: Beneficios esperados
+  - type: textarea
+    id: ejemplo
+    attributes:
+      label: Ejemplo de uso (opcional)
+      description: Un caso sencillo con datos ficticios.
+  - type: textarea
+    id: referencias
+    attributes:
+      label: Referencias visuales (opcional)
+      description: Imágenes, bocetos o ejemplos de otras apps. No incluyas datos reales.
+  - type: dropdown
+    id: importancia
+    attributes:
+      label: Importancia que le das a esta propuesta
+      options:
+        - Baja, sería agradable tenerla
+        - Media, me ayudaría bastante
+        - Alta, la necesito para mi trabajo
+  - type: checkboxes
+    id: privacidad
+    attributes:
+      label: Confirmación de privacidad
+      options:
+        - label: No incluí datos personales ni información contable real.
+          required: true

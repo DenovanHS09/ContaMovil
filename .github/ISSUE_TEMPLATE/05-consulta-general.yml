@@ -1,0 +1,35 @@
+name: 💬 Consulta general u otro asunto
+description: Preguntas o comentarios que no encajan en las otras categorías.
+title: "[Consulta] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Escribe aquí cualquier pregunta o comentario sobre ContaMovil.
+
+        ⚠️ No publiques datos personales, contraseñas, nombres de entidades o terceros, ni documentos contables reales. Usa ejemplos ficticios.
+  - type: input
+    id: tema
+    attributes:
+      label: Tema
+      placeholder: "Resume el asunto en pocas palabras"
+    validations:
+      required: true
+  - type: textarea
+    id: consulta
+    attributes:
+      label: Pregunta o comentario
+    validations:
+      required: true
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Contexto adicional (opcional)
+  - type: checkboxes
+    id: privacidad
+    attributes:
+      label: Confirmación de privacidad
+      options:
+        - label: No incluí datos personales ni información contable real.
+          required: true
