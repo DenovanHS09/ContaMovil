@@ -66,6 +66,8 @@
 | 📚 **Plan de cuentas** | Estructura jerárquica por grupos, subgrupos, cuentas y subcuentas, adaptada del nomenclador contable de referencia. |
 | 🧾 **Comprobantes** | Registro y edición de operaciones, conservación de la numeración original al editar y **validación de partida doble** (débitos = créditos). |
 | 📊 **Informes** | Saldos por niveles del plan de cuentas, detección de cuentas sin movimiento, saldos contrarios y códigos fuera del plan. |
+| 📒 **Libros contables** | Libro diario, libro mayor y balance de comprobación. |
+| 💾 **Respaldo** | Respaldo y restauración de los datos de la aplicación. |
 | 📤 **Exportación** | Informes en **PDF** y **Excel (XLSX)**, con opción de guardar y compartir los documentos. |
 | ⚖️ **Normativa** | Referencias normativas y sus modificaciones, revisión de cambios en las cuentas según su vigencia y herramientas de revisión del nomenclador. |
 
@@ -105,15 +107,12 @@
 
 ```text
 ContaMovil/
-├── .github/
-│   └── workflows/        # Automatización (CI)
-├── app/                  # Módulo principal de la aplicación
+├── .github/workflows/    # Compilación automática del APK
+├── app/                  # Punto de entrada, tema y firma
 ├── branding/             # Recursos de identidad visual
-├── core/
-│   └── database/         # Persistencia local (Room)
-├── docs/                 # Documentación
-├── feature/
-│   └── contabilidad/     # Funcionalidad contable
+├── core/database/        # Room: entidades, DAOs, migraciones y respaldo
+├── docs/                 # Arquitectura y notas del nomenclador
+├── feature/contabilidad/ # Pantallas, ViewModels y repositorios
 ├── gradle/
 ├── build.gradle.kts
 ├── gradle.properties
@@ -151,20 +150,30 @@ La APK generada se encuentra normalmente en `app/build/outputs/apk/debug/`.
 
 **Implementado**
 
-- [x] Aplicación Android nativa
-- [x] Persistencia local mediante Room
-- [x] Navegación principal
-- [x] Rediseño de Inicio y Cuentas
-- [x] Registro y edición de comprobantes
-- [x] Validación de partida doble
-- [x] Informes contables por niveles
-- [x] Exportación PDF y XLSX
+- [x] Aplicación Android nativa con persistencia local (Room)
+- [x] Nomenclador de cuentas cubano
+- [x] Comprobantes con partida doble y edición de comprobantes existentes
+- [x] Libro diario, mayor y balance de comprobación
+- [x] Respaldo y restauración de datos
+- [x] Saldos acumulados por subgrupo y grupo (informes por niveles)
+- [x] Exportación de informes a PDF y Excel (XLSX)
 - [x] Sección de información normativa
+- [x] Rediseño de Inicio y Cuentas
 - [x] Pruebas unitarias iniciales
 - [x] Publicación de la versión preliminar 0.5.0
 
 **Próximas etapas**
 
+*Seguridad*
+- [ ] Cifrado de la base de datos
+- [ ] Acceso con huella o PIN
+
+*Nuevos módulos contables*
+- [ ] Inventario y almacenes
+- [ ] Cobros, pagos, cuentas por cobrar y por pagar
+- [ ] Activos fijos, costos y nómina
+
+*Mejoras de la aplicación*
 - [ ] Modernización visual de Comprobantes, Informes y Ajustes
 - [ ] Ampliación de las pruebas funcionales
 - [ ] Mejoras en la gestión y actualización del nomenclador
@@ -186,7 +195,7 @@ La APK generada se encuentra normalmente en `app/build/outputs/apk/debug/`.
 3. Describe las modificaciones realizadas en tus commits.
 4. Envía un **Pull Request** para su revisión.
 
-¿Encontraste un error? Abre un [issue](https://github.com/DenovanHS09/ContaMovil/issues).
+Los [issues](https://github.com/DenovanHS09/ContaMovil/issues) son bienvenidos: errores, ideas o dudas sobre el nomenclador.
 
 ## 📄 Licencia
 
