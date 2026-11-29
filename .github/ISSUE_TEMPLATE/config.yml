@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 📦 Descargar la última versión (Releases)
+    url: https://github.com/DenovanHS09/ContaMovil/releases
+    about: Comprueba si ya existe una versión más reciente antes de reportar un problema.
+  - name: 📖 Leer el README del proyecto
+    url: https://github.com/DenovanHS09/ContaMovil#readme
+    about: Consulta las características, la instalación y las consideraciones de la versión preliminar.
