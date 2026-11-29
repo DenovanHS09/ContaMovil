@@ -1,5 +1,8 @@
 package com.contamovil.feature.contabilidad.ui
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -18,6 +22,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,9 +30,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -37,6 +44,10 @@ import com.contamovil.feature.contabilidad.data.FORMATO_FECHA
 import com.contamovil.feature.contabilidad.data.formatCentavos
 import com.contamovil.feature.contabilidad.data.formatSaldo
 import com.contamovil.feature.contabilidad.data.nombreNivel
+import com.contamovil.feature.contabilidad.export.Exportador
+import com.contamovil.feature.contabilidad.export.Formato
+import com.contamovil.feature.contabilidad.export.Reporte
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 private fun fechaCorta(epochDia: Long): String =
@@ -53,6 +64,83 @@ fun InformesScreen(vm: InformesViewModel = hiltViewModel()) {
     val cuentaMayor by vm.cuentaMayor.collectAsStateWithLifecycle()
 
     LaunchedEffect(vista, cuentaMayor) { vm.actualizar(vista) }
+
+    var nivelSaldos by rememberSaveable { mutableIntStateOf(2) }
+    var ocultarVacias by rememberSaveable { mutableStateOf(true) }
+    var mostrarExportar by rememberSaveable { mutableStateOf(false) }
+    var pendiente by remember { mutableStateOf<Reporte?>(null) }
+    val contexto = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    fun aviso(texto: String) = Toast.makeText(contexto, texto, Toast.LENGTH_LONG).show()
+
+    val guardarPdf = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(Formato.PDF.mime)
+    ) { uri ->
+        val r = pendiente
+        if (uri != null && r != null) {
+            scope.launch {
+                aviso(if (Exportador.guardar(contexto, uri, r, Formato.PDF)) "PDF guardado" else "No se pudo guardar el PDF")
+            }
+        }
+    }
+    val guardarExcel = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(Formato.EXCEL.mime)
+    ) { uri ->
+        val r = pendiente
+        if (uri != null && r != null) {
+            scope.launch {
+                aviso(if (Exportador.guardar(contexto, uri, r, Formato.EXCEL)) "Excel guardado" else "No se pudo guardar el Excel")
+            }
+        }
+    }
+
+    /** Informe de la vista actual, o null (con aviso) si todavía no hay nada que exportar. */
+    fun preparar(): Reporte? {
+        val r = vm.reporte(vista, nivelSaldos, ocultarVacias)
+        if (r == null) {
+            aviso(
+                if (vista == 1) "Elige una cuenta y pulsa Consultar antes de exportar"
+                else "No hay datos para exportar. Pulsa Consultar primero"
+            )
+        }
+        return r
+    }
+
+    fun guardar(formato: Formato) {
+        mostrarExportar = false
+        val r = preparar() ?: return
+        pendiente = r
+        val nombre = Exportador.nombreArchivo(r, formato)
+        if (formato == Formato.PDF) guardarPdf.launch(nombre) else guardarExcel.launch(nombre)
+    }
+
+    fun compartir(formato: Formato) {
+        mostrarExportar = false
+        val r = preparar() ?: return
+        scope.launch {
+            val envio = Exportador.compartir(contexto, r, formato)
+            if (envio != null) contexto.startActivity(envio) else aviso("No se pudo preparar el archivo")
+        }
+    }
+
+    if (mostrarExportar) {
+        AlertDialog(
+            onDismissRequest = { mostrarExportar = false },
+            title = { Text("Exportar este informe") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Se exporta lo que ves en pantalla, con el período de la última consulta.")
+                    TextButton(onClick = { guardar(Formato.PDF) }) { Text("Guardar como PDF") }
+                    TextButton(onClick = { guardar(Formato.EXCEL) }) { Text("Guardar como Excel") }
+                    TextButton(onClick = { compartir(Formato.PDF) }) { Text("Compartir PDF") }
+                    TextButton(onClick = { compartir(Formato.EXCEL) }) { Text("Compartir Excel") }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { mostrarExportar = false }) { Text("Cancelar") } }
+        )
+    }
 
     Scaffold(topBar = { TopAppBar(title = { Text("Informes") }) }) { padding ->
         Column(
@@ -75,16 +163,21 @@ fun InformesScreen(vm: InformesViewModel = hiltViewModel()) {
                 OutlinedTextField(
                     value = desde, onValueChange = vm::setDesde,
                     label = { Text("Desde") }, singleLine = true,
+                    supportingText = { Text("dd/mm/aaaa") },
                     modifier = Modifier.weight(1f)
                 )
                 OutlinedTextField(
                     value = hasta, onValueChange = vm::setHasta,
                     label = { Text("Hasta") }, singleLine = true,
+                    supportingText = { Text("dd/mm/aaaa") },
                     modifier = Modifier.weight(1f)
                 )
             }
-            Button(onClick = { vm.actualizar(vista) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Consultar (dd/mm/aaaa)")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { vm.actualizar(vista) }, modifier = Modifier.weight(1f)) { Text("Consultar") }
+                OutlinedButton(onClick = { mostrarExportar = true }, modifier = Modifier.weight(1f)) {
+                    Text("Exportar")
+                }
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
@@ -92,7 +185,13 @@ fun InformesScreen(vm: InformesViewModel = hiltViewModel()) {
                 0 -> DiarioVista(vm)
                 1 -> MayorVista(vm)
                 2 -> BalanceVista(vm)
-                else -> SaldosVista(vm)
+                else -> SaldosVista(
+                    vm = vm,
+                    nivel = nivelSaldos,
+                    onNivel = { nivelSaldos = it },
+                    ocultarVacias = ocultarVacias,
+                    onOcultarVacias = { ocultarVacias = it }
+                )
             }
         }
     }
@@ -245,10 +344,14 @@ private fun BalanceVista(vm: InformesViewModel) {
 
 /** Saldos acumulados hacia arriba: cada grupo, subgrupo y cuenta suma los de todo lo que contiene. */
 @Composable
-private fun SaldosVista(vm: InformesViewModel) {
+private fun SaldosVista(
+    vm: InformesViewModel,
+    nivel: Int,
+    onNivel: (Int) -> Unit,
+    ocultarVacias: Boolean,
+    onOcultarVacias: (Boolean) -> Unit
+) {
     val datos by vm.saldos.collectAsStateWithLifecycle()
-    var nivel by rememberSaveable { mutableIntStateOf(2) }
-    var ocultarVacias by rememberSaveable { mutableStateOf(true) }
 
     val d = datos
     if (d == null) {
@@ -265,11 +368,11 @@ private fun SaldosVista(vm: InformesViewModel) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         for (n in 1..minOf(d.nivelMaximo, 6)) {
-            FilterChip(selected = nivel == n, onClick = { nivel = n }, label = { Text(nombreNivel(n)) })
+            FilterChip(selected = nivel == n, onClick = { onNivel(n) }, label = { Text(nombreNivel(n)) })
         }
         FilterChip(
             selected = ocultarVacias,
-            onClick = { ocultarVacias = !ocultarVacias },
+            onClick = { onOcultarVacias(!ocultarVacias) },
             label = { Text("Solo con saldo o movimiento") }
         )
     }

@@ -10,6 +10,8 @@ import com.contamovil.feature.contabilidad.data.CuentaRepository
 import com.contamovil.feature.contabilidad.data.FORMATO_FECHA
 import com.contamovil.feature.contabilidad.data.InformeRepository
 import com.contamovil.feature.contabilidad.data.SaldosPorNiveles
+import com.contamovil.feature.contabilidad.export.Reporte
+import com.contamovil.feature.contabilidad.export.ReporteBuilder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,6 +20,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import javax.inject.Inject
 
@@ -60,6 +64,9 @@ class InformesViewModel @Inject constructor(
     private val _saldos = MutableStateFlow<SaldosPorNiveles?>(null)
     val saldos: StateFlow<SaldosPorNiveles?> = _saldos
 
+    /** Período (día epoch desde, hasta) de la última consulta válida: es el que llevan los informes exportados. */
+    private var rangoConsultado: Pair<Long, Long>? = null
+
     private val _cuentaMayor = MutableStateFlow<CuentaEntity?>(null)
     val cuentaMayor: StateFlow<CuentaEntity?> = _cuentaMayor
 
@@ -90,6 +97,7 @@ class InformesViewModel @Inject constructor(
             return
         }
         _error.value = null
+        rangoConsultado = d to h
 
         viewModelScope.launch {
             when (vista) {
@@ -101,6 +109,27 @@ class InformesViewModel @Inject constructor(
                 2 -> _balance.value = repo.balance(d, h)
                 else -> _saldos.value = repo.saldosPorNiveles(d, h)
             }
+        }
+    }
+
+    /**
+     * Informe de la vista indicada, listo para exportar, con los mismos datos y período de la última consulta.
+     * Devuelve null si aún no hay nada que exportar.
+     */
+    fun reporte(vista: Int, nivelSaldos: Int, ocultarVacias: Boolean): Reporte? {
+        val (d, h) = rangoConsultado ?: return null
+        val generado = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+        return when (vista) {
+            0 -> _diario.value.takeIf { it.isNotEmpty() }?.let { ReporteBuilder.diario(it, d, h, generado) }
+            1 -> {
+                val cuenta = _cuentaMayor.value
+                val mayor = _mayor.value
+                if (cuenta == null || mayor == null) null
+                else ReporteBuilder.mayor("${cuenta.codigo} ${cuenta.nombre}", mayor, d, h, generado)
+            }
+            2 -> _balance.value.takeIf { it.isNotEmpty() }?.let { ReporteBuilder.balance(it, d, h, generado) }
+            else -> _saldos.value?.takeIf { it.nodos.isNotEmpty() }
+                ?.let { ReporteBuilder.saldos(it, nivelSaldos, ocultarVacias, d, h, generado) }
         }
     }
 
