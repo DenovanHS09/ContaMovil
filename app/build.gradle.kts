@@ -1,3 +1,4 @@
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -14,13 +15,19 @@ android {
         applicationId = "com.contamovil"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+
+        // VersionCode configurable desde GitHub Actions
+        versionCode = providers.gradleProperty("appVersionCode")
+            .orElse("1")
+            .get()
+            .toInt()
+
+        // VersionName configurable desde GitHub Actions
+        versionName = providers.gradleProperty("appVersionName")
+            .orElse("0.1.0")
+            .get()
     }
 
-    // Firma fija de depuración: todas las compilaciones llevan la misma firma,
-    // así Android permite instalar una versión encima de otra sin perder datos.
-    // (Solo para pruebas. Para publicar en Play Store se usará otra clave privada.)
     signingConfigs {
         getByName("debug") {
             storeFile = file("contamovil-debug.p12")
@@ -33,9 +40,15 @@ android {
 
     buildTypes {
         release {
+            // Firma de prueba para distribución controlada
+            signingConfig = signingConfigs.getByName("debug")
+
             isMinifyEnabled = true
+
             proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
+                getDefaultProguardFile(
+                    "proguard-android-optimize.txt"
+                ),
                 "proguard-rules.pro"
             )
         }
@@ -45,8 +58,14 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    buildFeatures {
+        compose = true
+    }
 }
 
 dependencies {
@@ -56,10 +75,13 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.activity.compose)
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
+
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

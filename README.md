@@ -1,94 +1,228 @@
+<div align="center">
+
+<!-- Si tienes un logo en /branding, descomenta y ajusta la ruta:
+<img src="branding/logo.png" alt="Logo de ContaMovil" width="120">
+-->
+
 # ContaMovil
 
-Aplicación de contabilidad para **Android** que funciona **sin conexión**, con base de datos local y el **nomenclador de cuentas cubano**. Pensada para llevar al teléfono el registro contable básico: plan de cuentas, comprobantes con partida doble, libros e informes.
+**Gestión contable cubana en tu bolsillo: registra, consulta y analiza tu información contable desde Android, incluso sin conexión.**
 
-> **Estado:** versión de pruebas (`v0.4`, pre-release). Úsala con cuidado y haz respaldos con frecuencia.
+[![Versión](https://img.shields.io/badge/versión-0.5.0-blue)](https://github.com/DenovanHS09/ContaMovil/releases)
+[![Estado](https://img.shields.io/badge/estado-pre--release-orange)](#-consideraciones)
+[![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)](#-instalación)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)](#-tecnologías)
+[![Licencia](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
 
-> **Aviso:** ContaMovil es un proyecto independiente. No contiene código, interfaz ni marca de ningún software comercial existente, y no sustituye el criterio de un contador. El nomenclador se basa en la Resolución 494/2016 del Ministerio de Finanzas y Precios, que puede haber sido modificada: **verifica siempre contra la versión vigente**.
+[⬇️ Descargar](https://github.com/DenovanHS09/ContaMovil/releases) ·
+[✨ Características](#-características) ·
+[🛠️ Compilar](#%EF%B8%8F-compilación-desde-el-código-fuente) ·
+[🤝 Contribuir](#-contribuciones)
 
-## Qué hace hoy
+</div>
 
-- **Plan de cuentas** con el nomenclador cubano (entidades estatales y no estatales): grupos, subgrupos, cuentas y subcuentas obligatorias.
-  - Árbol plegable con buscador por código o nombre.
-  - Alta de cuentas con **sugerencia automática de cuenta madre** según el rango del nomenclador, y aviso si el código queda fuera de rango.
-- **Comprobantes de operaciones** con **partida doble**: no deja guardar si los débitos no igualan a los créditos. Importes en CUP, guardados en centavos.
-- **Libro diario**, **libro mayor** (con saldo anterior y saldo corriente) y **balance de comprobación**, por rango de fechas.
-- **Respaldo y restauración** de toda la base de datos mediante un archivo que guardas donde quieras (Drive, correo, memoria externa). La restauración valida el archivo y conserva una copia de los datos previos.
-- Base de datos con **migraciones**: las actualizaciones se instalan encima sin perder datos.
+---
 
-## Instalación
+## 📖 Acerca del proyecto
 
-1. Ve a la sección [**Releases**](../../releases) y descarga el archivo `.apk` de la versión más reciente.
-2. Ábrelo en tu teléfono y permite la instalación de apps de fuentes desconocidas cuando Android lo pida.
-3. Requiere **Android 8.0 (API 26)** o superior.
+**ContaMovil** es una aplicación Android nativa, desarrollada con **Kotlin** y **Jetpack Compose**, que facilita el registro, la consulta y el análisis de información contable desde el teléfono. Utiliza un plan de cuentas (nomenclador) de referencia y valida el principio de **partida doble** en cada comprobante.
 
-Las versiones se firman con la misma clave, así que puedes instalar una encima de otra sin desinstalar.
-
-## Uso rápido
-
-1. En **Cuentas**, toca **Nomenclador** y elige el tipo de entidad (estatal o no estatal).
-2. En **Comprobantes**, toca **+**, elige las cuentas, pon cada importe en débito o crédito y guarda cuando cuadre.
-3. En **Informes** consulta el diario, el mayor y el balance.
-4. En **Ajustes** crea un **respaldo** y guárdalo fuera del teléfono.
-
-## Tecnología
-
-| Área | Tecnología |
+| | |
 |---|---|
-| Lenguaje | Kotlin |
-| Interfaz | Jetpack Compose + Material 3 |
-| Base de datos | Room (SQLite) con migraciones |
-| Arquitectura | MVVM, repositorios y módulos Gradle |
-| Inyección de dependencias | Hilt |
-| Integración continua | GitHub Actions |
+| **Versión actual** | 0.5.0 (`v0.5`) |
+| **Estado** | Pre-release |
+| **Plataforma** | Android 8.0 o superior (API 26) |
+| **Datos** | Almacenamiento local con Room |
 
-## Estructura del repositorio
+<!-- 📸 Añade aquí capturas de pantalla para que el README gane mucho impacto visual:
+<p align="center">
+  <img src="docs/screenshots/inicio.png" width="22%" alt="Inicio">
+  <img src="docs/screenshots/cuentas.png" width="22%" alt="Plan de cuentas">
+  <img src="docs/screenshots/comprobantes.png" width="22%" alt="Comprobantes">
+  <img src="docs/screenshots/informes.png" width="22%" alt="Informes">
+</p>
+-->
 
+## 📑 Tabla de contenidos
+
+- [Características](#-características)
+- [Instalación](#-instalación)
+- [Uso básico](#-uso-básico)
+- [Tecnologías](#-tecnologías)
+- [Estructura del proyecto](#-estructura-del-proyecto)
+- [Compilación desde el código fuente](#%EF%B8%8F-compilación-desde-el-código-fuente)
+- [Hoja de ruta](#%EF%B8%8F-hoja-de-ruta)
+- [Consideraciones](#-consideraciones)
+- [Reportar errores y sugerencias](#-reportar-errores-y-sugerencias)
+- [Contribuciones](#-contribuciones)
+- [Licencia](#-licencia)
+
+---
+
+## ✨ Características
+
+| Módulo | Qué ofrece |
+|---|---|
+| 🏠 **Inicio** | Resumen general de la actividad contable, acceso rápido a las secciones y navegación simplificada con diseño renovado. |
+| 📚 **Plan de cuentas** | Estructura jerárquica por grupos, subgrupos, cuentas y subcuentas, adaptada del nomenclador contable de referencia. |
+| 🧾 **Comprobantes** | Registro y edición de operaciones, conservación de la numeración original al editar y **validación de partida doble** (débitos = créditos). |
+| 📊 **Informes** | Saldos por niveles del plan de cuentas, detección de cuentas sin movimiento, saldos contrarios y códigos fuera del plan. |
+| 📒 **Libros contables** | Libro diario, libro mayor y balance de comprobación. |
+| 💾 **Respaldo** | Respaldo y restauración de los datos de la aplicación. |
+| 📤 **Exportación** | Informes en **PDF** y **Excel (XLSX)**, con opción de guardar y compartir los documentos. |
+| ⚖️ **Normativa** | Referencias normativas y sus modificaciones, revisión de cambios en las cuentas según su vigencia y herramientas de revisión del nomenclador. |
+
+## 📲 Instalación
+
+**Requisitos:** dispositivo Android 8.0 (API 26) o superior.
+
+1. Ve a la sección de [**Releases**](https://github.com/DenovanHS09/ContaMovil/releases).
+2. Descarga la APK de la versión más reciente.
+3. Ábrela en tu dispositivo y permite la instalación desde orígenes desconocidos si Android lo solicita.
+
+> [!WARNING]
+> Esta es una versión preliminar. Úsala con fines de prueba y conserva copias de seguridad de la información importante.
+
+## 🚀 Uso básico
+
+1. Instala y abre **ContaMovil**.
+2. En **Inicio**, consulta la información general.
+3. En **Cuentas**, revisa el plan contable.
+4. En **Comprobantes**, registra o consulta operaciones.
+5. En **Informes**, analiza los resultados y expórtalos si lo necesitas.
+6. En **Normativa**, consulta la información contable disponible.
+
+## 🧰 Tecnologías
+
+| Tecnología | Función |
+|---|---|
+| **Kotlin** | Lenguaje principal |
+| **Jetpack Compose** | Interfaz de usuario |
+| **Material 3** | Componentes visuales |
+| **Room** | Persistencia de datos local |
+| **MVVM** | Arquitectura de la aplicación |
+| **Hilt** | Inyección de dependencias |
+| **Gradle** | Construcción del proyecto |
+
+## 🗂️ Estructura del proyecto
+
+```text
+ContaMovil/
+├── .github/workflows/    # Compilación automática del APK
+├── app/                  # Punto de entrada, tema y firma
+├── branding/             # Recursos de identidad visual
+├── core/database/        # Room: entidades, DAOs, migraciones y respaldo
+├── docs/                 # Arquitectura y notas del nomenclador
+├── feature/contabilidad/ # Pantallas, ViewModels y repositorios
+├── gradle/
+├── build.gradle.kts
+├── gradle.properties
+├── settings.gradle.kts
+└── LICENSE
 ```
-├── app/                    # Punto de entrada, tema y firma
-├── core/database/          # Room: entidades, DAOs, migraciones, respaldo
-├── feature/contabilidad/   # Pantallas, ViewModels y repositorios
-├── docs/                   # Arquitectura y notas del nomenclador
-└── .github/workflows/      # Compilación automática del APK
-```
 
-## Compilar desde el código
+## 🛠️ Compilación desde el código fuente
 
-Requisitos: JDK 17, Android SDK 35 y Gradle 8.9.
+<details>
+<summary><b>Requisitos de desarrollo</b></summary>
+
+- Android Studio
+- JDK 17
+- Android SDK 35
+- Gradle 8.9
+
+</details>
 
 ```bash
+# 1. Clonar el repositorio
+git clone https://github.com/DenovanHS09/ContaMovil.git
+cd ContaMovil
+
+# 2. Ejecutar las pruebas
+gradle test
+
+# 3. Generar la APK de depuración
 gradle assembleDebug
 ```
 
-El APK queda en `app/build/outputs/apk/debug/`. También puedes dejar que **GitHub Actions** lo compile: cada ejecución sube el APK como *artifact*.
+La APK generada se encuentra normalmente en `app/build/outputs/apk/debug/`.
 
-> **Seguridad:** el repositorio incluye una clave de firma de **depuración** para poder actualizar las pruebas sin desinstalar. No sirve para publicar en una tienda de aplicaciones; para eso se usará una clave privada guardada como secreto.
+## 🗺️ Hoja de ruta
 
-## Hoja de ruta
+**Implementado**
 
+- [x] Aplicación Android nativa con persistencia local (Room)
 - [x] Nomenclador de cuentas cubano
-- [x] Comprobantes con partida doble
+- [x] Comprobantes con partida doble y edición de comprobantes existentes
 - [x] Libro diario, mayor y balance de comprobación
 - [x] Respaldo y restauración de datos
-- [x] Editar comprobantes existentes
-- [x] Saldos acumulados por subgrupo y grupo
-- [x] Exportar informes a PDF y Excel
+- [x] Saldos acumulados por subgrupo y grupo (informes por niveles)
+- [x] Exportación de informes a PDF y Excel (XLSX)
+- [x] Sección de información normativa
+- [x] Rediseño de Inicio y Cuentas
+- [x] Pruebas unitarias iniciales
+- [x] Publicación de la versión preliminar 0.5.0
+
+**Próximas etapas**
+
+*Seguridad*
 - [ ] Cifrado de la base de datos
 - [ ] Acceso con huella o PIN
+
+*Nuevos módulos contables*
 - [ ] Inventario y almacenes
 - [ ] Cobros, pagos, cuentas por cobrar y por pagar
 - [ ] Activos fijos, costos y nómina
-- [ ] Soporte multimoneda
 
-## Contribuir
+*Mejoras de la aplicación*
+- [ ] Modernización visual de Comprobantes, Informes y Ajustes
+- [ ] Ampliación de las pruebas funcionales
+- [ ] Mejoras en la gestión y actualización del nomenclador
+- [ ] Evaluación de integración con sistemas contables externos
 
-1. Haz un fork del repositorio.
-2. Crea una rama: `git checkout -b mejora/mi-cambio`
-3. Haz commit de tus cambios: `git commit -m "Describe tu cambio"`
-4. Sube la rama y abre un Pull Request.
+## ⚠️ Consideraciones
 
-Los *issues* son bienvenidos: errores, ideas o dudas sobre el nomenclador.
+- ContaMovil está en desarrollo; la versión 0.5.0 es preliminar y puede contener errores.
+- Comprueba los resultados contables antes de usarlos en procesos oficiales.
+- Contrasta las referencias normativas incluidas con las disposiciones oficiales vigentes.
+- Conserva copias de seguridad de tus datos importantes.
 
-## Licencia
+## 🐞 Reportar errores y sugerencias
 
-Distribuido bajo la licencia MIT. Consulta el archivo `LICENSE`.
+¿Encontraste un fallo, tienes una idea o una duda? Abre un issue desde el formulario guiado:
+
+[**➕ Crear un nuevo issue**](https://github.com/DenovanHS09/ContaMovil/issues/new/choose)
+
+| Si quieres... | Elige la plantilla |
+|---|---|
+| Informar de un fallo o comportamiento inesperado | 🐞 **Reportar un error** |
+| Proponer una idea o mejora | 💡 **Sugerir una mejora** |
+| Consultar o comunicar algo sobre cuentas, saldos, nomenclador o normativa | 📒 **Consulta o incidencia contable/normativa** |
+| Resolver problemas de instalación, apertura o compatibilidad con tu dispositivo | 📱 **Instalación o compatibilidad** |
+| Hacer cualquier otra pregunta | 💬 **Consulta general u otro asunto** |
+
+**Para que podamos ayudarte mejor, indica:**
+- La versión de ContaMovil y la sección de la app donde ocurre.
+- Los pasos para reproducir el problema, lo que esperabas y lo que ocurrió.
+- En temas contables, un **ejemplo numérico ficticio** y, si la conoces, la norma de referencia.
+
+> [!IMPORTANT]
+> Los issues son **públicos**. No publiques datos personales, contraseñas, documentos contables reales ni nombres de entidades, clientes o terceros. Usa datos ficticios o anonimizados.
+
+> [!NOTE]
+> Enviar una sugerencia no garantiza que se implemente. Una diferencia contable o normativa no siempre es un fallo del programa; se revisa antes de clasificarla.
+
+## 🤝 Contribuciones
+
+¡Las contribuciones, sugerencias y reportes de errores son bienvenidos!
+
+1. Haz un **fork** del repositorio.
+2. Crea una rama para tus cambios (`git checkout -b mi-mejora`).
+3. Describe las modificaciones realizadas en tus commits.
+4. Envía un **Pull Request** para su revisión.
+
+Para errores, ideas o dudas sobre el nomenclador, consulta [Reportar errores y sugerencias](#-reportar-errores-y-sugerencias).
+
+## 📄 Licencia
+
+Distribuido bajo la licencia **MIT**. Consulta el archivo [LICENSE](LICENSE) para más información.

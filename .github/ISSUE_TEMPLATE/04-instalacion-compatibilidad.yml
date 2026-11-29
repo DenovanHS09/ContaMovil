@@ -1,0 +1,73 @@
+name: 📱 Instalación o compatibilidad
+description: Problemas al instalar, abrir o actualizar la app, o en tu dispositivo.
+title: "[Compatibilidad] "
+labels: ["compatibility"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Cuéntanos qué ocurre en tu dispositivo. Si no conoces algún dato, puedes dejarlo en blanco o escribir "No lo sé".
+
+        ⚠️ No publiques datos personales ni capturas con información contable real.
+  - type: dropdown
+    id: version
+    attributes:
+      label: Versión de ContaMovil
+      options:
+        - 0.5.0 (v0.5, pre-release)
+        - Otra versión
+        - No lo sé
+    validations:
+      required: true
+  - type: input
+    id: dispositivo
+    attributes:
+      label: Marca y modelo del dispositivo
+      description: Suele verse en Ajustes > Acerca del teléfono.
+      placeholder: "Ej.: Samsung Galaxy A12"
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Versión de Android
+      placeholder: "Ej.: Android 11"
+    validations:
+      required: true
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: Tipo de problema
+      options:
+        - No se puede instalar
+        - No abre
+        - Se cierra inesperadamente
+        - Problema al actualizar
+        - Una función no responde en mi dispositivo
+        - Otro
+    validations:
+      required: true
+  - type: textarea
+    id: descripcion
+    attributes:
+      label: Descripción de lo que ocurre
+      description: ¿Qué hacías y qué pasó?
+    validations:
+      required: true
+  - type: textarea
+    id: mensajes
+    attributes:
+      label: Mensajes de error (opcional)
+      description: Copia el texto exacto si aparece alguno.
+  - type: textarea
+    id: capturas
+    attributes:
+      label: Capturas (opcional)
+      description: Puedes adjuntar imágenes. Revisa que no muestren datos sensibles.
+  - type: checkboxes
+    id: privacidad
+    attributes:
+      label: Confirmación de privacidad
+      options:
+        - label: No incluí datos personales ni información contable real.
+          required: true
