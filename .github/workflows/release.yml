@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Etiqueta de la versión (ejemplo: v0.5)"
+        description: "Etiqueta de versión (ejemplo: v0.5)"
         required: true
         default: "v0.5"
         type: string
@@ -25,18 +25,36 @@ on:
         description: "Descripción de los cambios"
         required: true
         default: |
-          ContaMovil 0.5
+          ContaMovil 0.5 - Nueva experiencia contable y herramientas avanzadas
 
-          Novedades:
-          - Rediseño de la pantalla de inicio.
-          - Modernización de las pantallas internas.
+          INTERFAZ RENOVADA
+          - Nueva pantalla de inicio.
+          - Navegación reorganizada en cinco secciones.
+          - Nuevo diseño visual y rediseño de Cuentas.
+
+          GESTIÓN DE COMPROBANTES
+          - Edición de comprobantes existentes.
+          - Conservación de la numeración original.
+          - Validación de partida doble.
+          - Registro de fecha y hora de modificación.
+
+          INFORMES Y EXPORTACIÓN
           - Exportación de informes a PDF y Excel.
-          - Nuevos informes de saldos por niveles.
-          - Edición de comprobantes con validación de partida doble.
-          - Registro de modificaciones de comprobantes.
-          - Nueva sección de normativa contable.
-          - Mejoras en el nomenclador y perfil de entidad.
-          - Nuevas pruebas unitarias y mejoras internas.
+          - Guardado y posibilidad de compartir documentos.
+          - Nuevo informe de saldos por niveles.
+          - Identificación de cuentas sin movimientos y saldos contrarios.
+
+          NORMATIVA CONTABLE
+          - Nueva sección de normativa.
+          - Historial de versiones y cambios de cuentas.
+          - Auditoría del nomenclador.
+          - Perfiles de entidades estatales y no estatales.
+
+          MEJORAS TÉCNICAS
+          - Actualización de la base de datos Room.
+          - Nuevas migraciones para conservar los datos.
+          - Incorporación de 29 pruebas unitarias.
+          - Mejoras en el proceso de compilación.
         type: string
 
       release_type:
@@ -63,18 +81,18 @@ jobs:
       APP_VERSION_NAME: ${{ inputs.version_name }}
 
     steps:
-      # --------------------------------------------------
-      # 1. Obtener código
-      # --------------------------------------------------
+      # -----------------------------------------------
+      # 1. Descargar repositorio
+      # -----------------------------------------------
 
       - name: Descargar repositorio
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      # --------------------------------------------------
+      # -----------------------------------------------
       # 2. Validar versión y etiqueta
-      # --------------------------------------------------
+      # -----------------------------------------------
 
       - name: Validar datos de publicación
         id: version
@@ -85,20 +103,23 @@ jobs:
           TAG="$RELEASE_TAG"
           VERSION="$APP_VERSION_NAME"
 
-          if [[ ! "$TAG" =~ ^v([0-9]+)\.([0-9]+)(\.([0-9]+))?$ ]]; then
+          # Validar y capturar la etiqueta
+          if [[ "$TAG" =~ ^v([0-9]+)\.([0-9]+)(\.([0-9]+))?$ ]]; then
+            MAJOR="${BASH_REMATCH[1]}"
+            MINOR="${BASH_REMATCH[2]}"
+            PATCH="${BASH_REMATCH[4]:-0}"
+          else
             echo "::error::Etiqueta inválida. Usa v0.5, v0.5.1 o v1.0.0"
             exit 1
           fi
 
+          # Validar versión Android
           if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
             echo "::error::Nombre de versión Android inválido."
             exit 1
           fi
 
-          MAJOR="${BASH_REMATCH[1]}"
-          MINOR="${BASH_REMATCH[2]}"
-          PATCH="${BASH_REMATCH[4]:-0}"
-
+          # Calcular versionCode
           VERSION_CODE=$((MAJOR * 1000000 + MINOR * 1000 + PATCH))
 
           if (( VERSION_CODE <= 0 || VERSION_CODE > 2100000000 )); then
@@ -106,6 +127,7 @@ jobs:
             exit 1
           fi
 
+          # Comprobar que la etiqueta no exista
           if git tag --list | grep -Fxq "$TAG"; then
             echo "::error::La etiqueta $TAG ya existe."
             exit 1
@@ -119,9 +141,9 @@ jobs:
           echo "Versión Android: $VERSION"
           echo "Código Android: $VERSION_CODE"
 
-      # --------------------------------------------------
-      # 3. Configurar Java
-      # --------------------------------------------------
+      # -----------------------------------------------
+      # 3. Configurar Java 17
+      # -----------------------------------------------
 
       - name: Configurar Java 17
         uses: actions/setup-java@v4
@@ -129,9 +151,9 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # --------------------------------------------------
+      # -----------------------------------------------
       # 4. Configurar Android SDK
-      # --------------------------------------------------
+      # -----------------------------------------------
 
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v4
@@ -150,9 +172,9 @@ jobs:
 
           yes | sdkmanager --licenses >/dev/null || true
 
-      # --------------------------------------------------
+      # -----------------------------------------------
       # 5. Configurar Gradle
-      # --------------------------------------------------
+      # -----------------------------------------------
 
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -160,16 +182,16 @@ jobs:
       - name: Dar permisos al Gradle Wrapper
         run: chmod +x ./gradlew
 
-      # --------------------------------------------------
-      # 6. Ejecutar pruebas
-      # --------------------------------------------------
+      # -----------------------------------------------
+      # 6. Ejecutar pruebas unitarias
+      # -----------------------------------------------
 
       - name: Ejecutar pruebas unitarias
         run: ./gradlew test
 
-      # --------------------------------------------------
+      # -----------------------------------------------
       # 7. Compilar APK Release
-      # --------------------------------------------------
+      # -----------------------------------------------
 
       - name: Compilar APK de publicación
         run: |
@@ -177,9 +199,9 @@ jobs:
             -PappVersionName="${{ steps.version.outputs.version_name }}" \
             -PappVersionCode="${{ steps.version.outputs.version_code }}"
 
-      # --------------------------------------------------
+      # -----------------------------------------------
       # 8. Verificar APK y firma
-      # --------------------------------------------------
+      # -----------------------------------------------
 
       - name: Verificar firma del APK
         shell: bash
@@ -223,9 +245,9 @@ jobs:
 
           echo "Firma del APK verificada correctamente."
 
-      # --------------------------------------------------
+      # -----------------------------------------------
       # 9. Preparar archivo de publicación
-      # --------------------------------------------------
+      # -----------------------------------------------
 
       - name: Preparar APK para Release
         shell: bash
@@ -240,9 +262,9 @@ jobs:
 
           ls -lh release-assets/
 
-      # --------------------------------------------------
+      # -----------------------------------------------
       # 10. Guardar copia de seguridad
-      # --------------------------------------------------
+      # -----------------------------------------------
 
       - name: Guardar APK como artefacto
         uses: actions/upload-artifact@v4
@@ -252,9 +274,9 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # --------------------------------------------------
+      # -----------------------------------------------
       # 11. Publicar GitHub Release
-      # --------------------------------------------------
+      # -----------------------------------------------
 
       - name: Crear GitHub Release
         uses: softprops/action-gh-release@v3
