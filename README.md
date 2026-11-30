@@ -8,7 +8,7 @@
 
 **Gestión contable cubana en tu bolsillo: registra, consulta y analiza tu información contable desde Android, incluso sin conexión.**
 
-[![Versión](https://img.shields.io/badge/versión-0.5.0-blue)](https://github.com/DenovanHS09/ContaMovil/releases)
+[![Versión](https://img.shields.io/badge/versión-0.6.0-blue)](https://github.com/DenovanHS09/ContaMovil/releases)
 [![Estado](https://img.shields.io/badge/estado-pre--release-orange)](#-consideraciones)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)](#-instalación)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)](#-tecnologías)
@@ -29,7 +29,7 @@
 
 | | |
 |---|---|
-| **Versión actual** | 0.5.0 (`v0.5`) |
+| **Versión actual** | 0.6.0 (`v0.6`) |
 | **Estado** | Pre-release |
 | **Plataforma** | Android 8.0 o superior (API 26) |
 | **Datos** | Almacenamiento local con Room |
@@ -46,6 +46,7 @@
 ## 📑 Tabla de contenidos
 
 - [Características](#-características)
+- [Novedades de la versión 0.6.0](#-novedades-de-la-versión-060)
 - [Instalación](#-instalación)
 - [Uso básico](#-uso-básico)
 - [Tecnologías](#-tecnologías)
@@ -64,6 +65,11 @@
 | Módulo | Qué ofrece |
 |---|---|
 | 🏠 **Inicio** | Resumen general de la actividad contable, acceso rápido a las secciones y navegación simplificada con diseño renovado. |
+| 🏢 **Perfil empresarial** | Perfil de empresa o negocio con clasificación jerárquica e identidad personalizable. |
+| 🧩 **Módulos** | Panel de acceso a los módulos de la app. Inventarios, Nóminas y Cobros y Pagos están en preparación. |
+| 🎨 **Apariencia** | Tema claro, oscuro o del sistema, tamaño de texto y familia tipográfica (incluida Google Sans Flex), con preferencias persistentes. |
+| ⚙️ **Configuración** | Menú por categorías: Empresa, Apariencia, Configuración contable, Informes y documentos, Actualizaciones, Datos y respaldos y Acerca de ContaMovil. |
+| 🔄 **Actualizaciones** | Consulta de nuevas publicaciones en GitHub, novedades de cada versión y opción de recibir versiones preliminares. |
 | 📚 **Plan de cuentas** | Estructura jerárquica por grupos, subgrupos, cuentas y subcuentas, adaptada del nomenclador contable de referencia. |
 | 🧾 **Comprobantes** | Registro y edición de operaciones, conservación de la numeración original al editar y **validación de partida doble** (débitos = créditos). |
 | 📊 **Informes** | Saldos por niveles del plan de cuentas, detección de cuentas sin movimiento, saldos contrarios y códigos fuera del plan. |
@@ -72,6 +78,17 @@
 | 📤 **Exportación** | Informes en **PDF** y **Excel (XLSX)**, con opción de guardar y compartir los documentos. |
 | ⚖️ **Normativa** | Referencias normativas y sus modificaciones, revisión de cambios en las cuentas según su vigencia y herramientas de revisión del nomenclador. |
 
+## 🆕 Novedades de la versión 0.6.0
+
+> Versión preliminar publicada el 30 de noviembre de 2026. Consulta las [notas completas en Releases](https://github.com/DenovanHS09/ContaMovil/releases/tag/v0.6).
+
+- 🏢 **Perfil empresarial:** perfil de empresa o negocio con clasificación jerárquica e identidad personalizable. Se prepara la asignación de nomencladores según el perfil.
+- 🧩 **Panel de módulos:** organización modular para futuras ampliaciones, con los apartados de Inventarios, Nóminas y Cobros y Pagos en preparación.
+- 🎨 **Personalización:** tema claro, oscuro o del sistema, tamaño de texto y familia tipográfica.
+- ⚙️ **Configuración reorganizada** por categorías.
+- 🔄 **Actualizaciones desde la app:** consulta de nuevas publicaciones, novedades de cada versión, preferencia de versiones preliminares y descarga del APK con inicio de la instalación bajo autorización del usuario.
+- 🛠️ **Mejoras técnicas:** mejor organización interna, arquitectura preparada para nuevos módulos y conservación de los datos contables existentes.
+
 ## 📲 Instalación
 
 **Requisitos:** dispositivo Android 8.0 (API 26) o superior.
@@ -79,6 +96,8 @@
 1. Ve a la sección de [**Releases**](https://github.com/DenovanHS09/ContaMovil/releases).
 2. Descarga la APK de la versión más reciente.
 3. Ábrela en tu dispositivo y permite la instalación desde orígenes desconocidos si Android lo solicita.
+
+Desde la versión 0.6.0, la app también puede consultar nuevas publicaciones en GitHub y descargar el APK con tu autorización. Según las notas de la versión, los datos contables existentes se conservan.
 
 > [!WARNING]
 > Esta es una versión preliminar. Úsala con fines de prueba y conserva copias de seguridad de la información importante.
@@ -91,6 +110,7 @@
 4. En **Comprobantes**, registra o consulta operaciones.
 5. En **Informes**, analiza los resultados y expórtalos si lo necesitas.
 6. En **Normativa**, consulta la información contable disponible.
+7. En **Configuración**, personaliza la apariencia, gestiona los respaldos y busca actualizaciones.
 
 ## 🧰 Tecnologías
 
@@ -160,8 +180,13 @@ La APK generada se encuentra normalmente en `app/build/outputs/apk/debug/`.
 - [x] Exportación de informes a PDF y Excel (XLSX)
 - [x] Sección de información normativa
 - [x] Rediseño de Inicio y Cuentas
+- [x] Perfil empresarial y clasificación de la empresa
+- [x] Panel de módulos
+- [x] Personalización de la apariencia (tema, tamaño de texto y tipografía)
+- [x] Configuración reorganizada por categorías
+- [x] Consulta de actualizaciones desde GitHub
 - [x] Pruebas unitarias iniciales
-- [x] Publicación de la versión preliminar 0.5.0
+- [x] Publicación de las versiones preliminares 0.5.0 y 0.6.0
 
 **Próximas etapas**
 
@@ -169,20 +194,22 @@ La APK generada se encuentra normalmente en `app/build/outputs/apk/debug/`.
 - [ ] Cifrado de la base de datos
 - [ ] Acceso con huella o PIN
 
-*Nuevos módulos contables*
-- [ ] Inventario y almacenes
-- [ ] Cobros, pagos, cuentas por cobrar y por pagar
-- [ ] Activos fijos, costos y nómina
+*Nuevos módulos contables (apartados ya preparados en el panel de módulos)*
+- [ ] Inventarios
+- [ ] Nóminas
+- [ ] Cobros y Pagos (cuentas por cobrar y por pagar)
+- [ ] Activos fijos y costos
+- [ ] Asignación de nomencladores según el perfil empresarial
 
 *Mejoras de la aplicación*
-- [ ] Modernización visual de Comprobantes, Informes y Ajustes
+- [ ] Modernización visual de Comprobantes e Informes
 - [ ] Ampliación de las pruebas funcionales
 - [ ] Mejoras en la gestión y actualización del nomenclador
 - [ ] Evaluación de integración con sistemas contables externos
 
 ## ⚠️ Consideraciones
 
-- ContaMovil está en desarrollo; la versión 0.5.0 es preliminar y puede contener errores.
+- ContaMovil está en desarrollo; la versión 0.6.0 es preliminar y puede contener errores.
 - Comprueba los resultados contables antes de usarlos en procesos oficiales.
 - Contrasta las referencias normativas incluidas con las disposiciones oficiales vigentes.
 - Conserva copias de seguridad de tus datos importantes.
