@@ -12,17 +12,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,10 +28,6 @@ import com.contamovil.feature.contabilidad.data.formatCentavos
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-
-private val Navy = Color(0xFF071D3A)
-private val Teal = Color(0xFF168C89)
-private val Muted = Color(0xFF667581)
 
 @Composable
 fun InicioScreen(
@@ -49,35 +42,35 @@ fun InicioScreen(
     ).replaceFirstChar { it.uppercase(Locale("es")) }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(Color(0xFFF5F6F4)),
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             Column {
-                Text("CONTAMOVIL", color = Teal, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Text("CONTAMOVIL", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                Text("Tu contabilidad,\nbajo control", color = Navy, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text("Tu contabilidad,\nbajo control", color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(5.dp))
-                Text(fecha, color = Muted, style = MaterialTheme.typography.bodyMedium)
+                Text(fecha, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
         }
         item {
             Card(
                 shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = Navy),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(20.dp)) {
-                    Text("COMPROBANTES REGISTRADOS", color = Color(0xFFB8D6D4), style = MaterialTheme.typography.labelMedium)
+                    Text("COMPROBANTES REGISTRADOS", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.82f), style = MaterialTheme.typography.labelMedium)
                     Spacer(Modifier.height(6.dp))
-                    Text(comprobantes.size.toString(), color = Color.White, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
-                    Text("Asientos contables guardados", color = Color(0xFFD7E1E8), style = MaterialTheme.typography.bodySmall)
+                    Text(comprobantes.size.toString(), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
+                    Text("Asientos contables guardados", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
         item {
-            Text("Accesos rápidos", color = Navy, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Accesos rápidos", color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 QuickAction("Plan de\ncuentas", Modifier.weight(1f), onCuentas)
@@ -87,17 +80,17 @@ fun InicioScreen(
         }
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Actividad reciente", color = Navy, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("Últimos 5", color = Muted, style = MaterialTheme.typography.labelMedium)
+                Text("Actividad reciente", color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Últimos 5", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
             }
         }
         if (comprobantes.isEmpty()) {
             item {
-                Surface(shape = RoundedCornerShape(16.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+                Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(18.dp)) {
-                        Text("Todavía no hay comprobantes", color = Navy, fontWeight = FontWeight.SemiBold)
+                        Text("Todavía no hay comprobantes", color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(4.dp))
-                        Text("Cuando registres uno, aparecerá aquí.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        Text("Cuando registres uno, aparecerá aquí.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -106,15 +99,15 @@ fun InicioScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Row(Modifier.padding(15.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
-                            Text("Comprobante N.º ${item.numero}", color = Teal, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                            Text(item.concepto, color = Navy, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(LocalDate.ofEpochDay(item.fecha).format(DateTimeFormatter.ofPattern("dd/MM/yyyy")), color = Muted, style = MaterialTheme.typography.bodySmall)
+                            Text("Comprobante N.º ${item.numero}", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                            Text(item.concepto, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(LocalDate.ofEpochDay(item.fecha).format(DateTimeFormatter.ofPattern("dd/MM/yyyy")), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                         }
-                        Text("${formatCentavos(item.total)} CUP", color = Navy, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                        Text("${formatCentavos(item.total)} CUP", color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
@@ -128,13 +121,13 @@ private fun QuickAction(label: String, modifier: Modifier, onClick: () -> Unit) 
         onClick = onClick,
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(Modifier.padding(vertical = 16.dp, horizontal = 9.dp)) {
-            Text("↗", color = Teal, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("↗", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
-            Text(label, color = Navy, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            Text(label, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
         }
     }
 }

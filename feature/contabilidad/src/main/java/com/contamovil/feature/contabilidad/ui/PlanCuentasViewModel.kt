@@ -108,7 +108,11 @@ class PlanCuentasViewModel @Inject constructor(
     /** Guarda el tipo de entidad y carga el nomenclador con la variante de patrimonio que le corresponde. */
     fun cargarNomenclador(tipo: TipoEntidad) {
         viewModelScope.launch {
-            perfil.guardar(tipo)
+            val guardado = perfil.guardar(tipo)
+            if (!guardado) {
+                _error.value = "No se puede cambiar la variante del nomenclador porque ya existen operaciones contables."
+                return@launch
+            }
             repo.cargarNomenclador(tipo.varianteNomenclador())
         }
     }
