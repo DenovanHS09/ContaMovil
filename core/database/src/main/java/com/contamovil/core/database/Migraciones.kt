@@ -167,3 +167,26 @@ val MIGRACION_6_7 = object : Migration(6, 7) {
         db.execSQL("ALTER TABLE `comprobantes` ADD COLUMN `modificadoEn` INTEGER")
     }
 }
+
+
+/**
+ * v7 -> v8: amplía el perfil empresarial. Todas las columnas nuevas son nullable
+ * (salvo estadoValidacion con valor por defecto) para conservar perfiles existentes.
+ * No modifica cuentas, comprobantes ni asientos.
+ */
+val MIGRACION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `perfil_entidad` ADD COLUMN `nombreNegocio` TEXT")
+        db.execSQL("ALTER TABLE `perfil_entidad` ADD COLUMN `direccion` TEXT")
+        db.execSQL("ALTER TABLE `perfil_entidad` ADD COLUMN `titularidad` TEXT")
+        db.execSQL("ALTER TABLE `perfil_entidad` ADD COLUMN `formaJuridica` TEXT")
+        db.execSQL("ALTER TABLE `perfil_entidad` ADD COLUMN `tamano` TEXT")
+        db.execSQL("ALTER TABLE `perfil_entidad` ADD COLUMN `organismo` TEXT")
+        db.execSQL("ALTER TABLE `perfil_entidad` ADD COLUMN `actividadPrincipal` TEXT")
+        db.execSQL("ALTER TABLE `perfil_entidad` ADD COLUMN `regimenContable` TEXT")
+        db.execSQL("ALTER TABLE `perfil_entidad` ADD COLUMN `nomencladorId` TEXT")
+        db.execSQL("ALTER TABLE `perfil_entidad` ADD COLUMN `variantePatrimonial` TEXT")
+        db.execSQL("ALTER TABLE `perfil_entidad` ADD COLUMN `estadoValidacion` TEXT NOT NULL DEFAULT 'PENDIENTE'")
+        db.execSQL("ALTER TABLE `perfil_entidad` ADD COLUMN `logo` BLOB")
+    }
+}

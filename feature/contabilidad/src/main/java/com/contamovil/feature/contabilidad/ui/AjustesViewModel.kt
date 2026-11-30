@@ -38,7 +38,13 @@ class AjustesViewModel @Inject constructor(
         .stateIn<TipoEntidad?>(viewModelScope, SharingStarted.Lazily, null)
 
     fun guardarTipoEntidad(tipo: TipoEntidad) {
-        viewModelScope.launch { perfil.guardar(tipo) }
+        viewModelScope.launch {
+            val guardado = perfil.guardar(tipo)
+            _ui.update {
+                it.copy(mensaje = if (guardado) "Tipo de entidad actualizado."
+                    else "No se puede cambiar la clasificación porque ya existen operaciones contables.")
+            }
+        }
     }
 
     fun exportar(destino: Uri) {

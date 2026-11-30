@@ -17,6 +17,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +28,15 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 
 @Composable
-fun ContabilidadScreen(vm: ComprobantesViewModel = hiltViewModel()) {
+fun ContabilidadScreen(
+    vm: ComprobantesViewModel = hiltViewModel(),
+    perfilVm: PerfilInicialViewModel = hiltViewModel()
+) {
+    val perfil by perfilVm.perfil.collectAsState()
+    if (perfil == null) {
+        PerfilInicialScreen(vm = perfilVm)
+        return
+    }
     var pestana by rememberSaveable { mutableIntStateOf(0) }
     var creando by rememberSaveable { mutableStateOf(false) }
 
