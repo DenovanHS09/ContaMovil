@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 
 @Composable
@@ -36,36 +38,52 @@ fun ContabilidadScreen(vm: ComprobantesViewModel = hiltViewModel()) {
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
-                NavigationBar {
+                NavigationBar(
+                    containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
+                    contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+                    tonalElevation = 3.dp
+                ) {
+                    val navColors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.onPrimaryContainer,
+                        selectedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                        indicatorColor = androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer,
+                        unselectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     NavigationBarItem(
                         selected = pestana == 0,
                         onClick = { pestana = 0 },
                         icon = { Icon(Icons.Default.Home, contentDescription = null) },
-                        label = { Text("Inicio") }
+                        label = { Text("Inicio") },
+                        colors = navColors
                     )
                     NavigationBarItem(
                         selected = pestana == 1,
                         onClick = { pestana = 1 },
                         icon = { Icon(Icons.Default.Menu, contentDescription = null) },
-                        label = { Text("Cuentas") }
+                        label = { Text("Cuentas") },
+                        colors = navColors
                     )
                     NavigationBarItem(
                         selected = pestana == 2,
                         onClick = { pestana = 2 },
                         icon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                        label = { Text("Comprob.") }
+                        label = { Text("Comprob.") },
+                        colors = navColors
                     )
                     NavigationBarItem(
                         selected = pestana == 3,
                         onClick = { pestana = 3 },
                         icon = { Icon(Icons.Default.DateRange, contentDescription = null) },
-                        label = { Text("Informes") }
+                        label = { Text("Informes") },
+                        colors = navColors
                     )
                     NavigationBarItem(
                         selected = pestana == 4,
                         onClick = { pestana = 4 },
                         icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                        label = { Text("Ajustes") }
+                        label = { Text("Ajustes") },
+                        colors = navColors
                     )
                 }
             }
