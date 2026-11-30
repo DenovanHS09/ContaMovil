@@ -3,12 +3,11 @@ package com.contamovil.feature.contabilidad.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.contamovil.core.database.entity.EstadoValidacionPerfil
+import com.contamovil.core.database.entity.PerfilEntidadEntity
 import com.contamovil.core.database.entity.TitularidadEntidad
 import com.contamovil.feature.contabilidad.data.PerfilRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -31,7 +30,22 @@ class PerfilInicialViewModel @Inject constructor(
 ) : ViewModel() {
     private val _ui = MutableStateFlow(PerfilInicialState())
     val ui: StateFlow<PerfilInicialState> = _ui
-    val perfil = repository.perfil.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    // null puede significar "aún no se ha leído la base de datos" o "no existe perfil".
+    // Este estado separado evita mostrar el asistente de configuración durante el arranque.
+    private val _perfil = MutableStateFlow<PerfilEntidadEntity?>(null)
+    val perfil: StateFlow<PerfilEntidadEntity?> = _perfil
+
+    private val _perfilCargado = MutableStateFlow(false)
+    val perfilCargado: StateFlow<Boolean> = _perfilCargado
+
+    init {
+        viewModelScope.launch {
+            repository.perfil.collect { valor ->
+                _perfil.value = valor
+                _perfilCargado.value = true
+            }
+        }
+    }
 
     fun nombre(v: String) = _ui.update { it.copy(nombre = v, error = null) }
     fun direccion(v: String) = _ui.update { it.copy(direccion = v) }

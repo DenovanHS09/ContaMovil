@@ -20,3 +20,8 @@
 ## Compatibilidad
 
 No se modifica el esquema Room ni se requiere una nueva migración. El campo `logo` y los demás datos del perfil fueron añadidos en la Fase 1 (versión de base de datos 8). Los cambios de esta fase reutilizan esa estructura.
+
+
+### Corrección de arranque (FIX 1)
+
+Se separa el estado de carga de la existencia del perfil. La pantalla principal espera la primera lectura de Room antes de decidir si debe mostrar el asistente inicial. Esto evita el parpadeo del formulario de configuración al iniciar la aplicación cuando ya existe un perfil guardado.
