@@ -3,18 +3,22 @@ package com.contamovil.feature.contabilidad.ui
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,142 +28,210 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.contamovil.feature.contabilidad.data.nombreVisible
-import com.contamovil.feature.contabilidad.data.textoVariante
+import com.contamovil.feature.contabilidad.ui.theme.AparienciaPreferencias
+import com.contamovil.feature.contabilidad.ui.theme.TEMA_SISTEMA
+import com.contamovil.feature.contabilidad.ui.theme.TEMA_CLARO
+import com.contamovil.feature.contabilidad.ui.theme.TEMA_OSCURO
+import com.contamovil.feature.contabilidad.ui.theme.TEXTO_SISTEMA
+import com.contamovil.feature.contabilidad.ui.theme.FUENTE_ROBOTO
+import com.contamovil.feature.contabilidad.ui.theme.FUENTE_GOOGLE_SANS_FLEX
+import com.contamovil.feature.contabilidad.ui.theme.FUENTE_SERIF
+import com.contamovil.feature.contabilidad.ui.theme.FUENTE_MONO
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private const val SIETE_DIAS_MS = 7L * 24 * 60 * 60 * 1000
+private const val EMPRESA = "Empresa"
+private const val APARIENCIA = "Apariencia"
+private const val CONTABILIDAD = "Configuración contable"
+private const val INFORMES = "Informes y documentos"
+private const val ACTUALIZACIONES = "Actualizaciones"
+private const val RESPALDOS = "Datos y respaldos"
+private const val ACERCA = "Acerca de ContaMovil"
+
+private data class CategoriaAjustes(val titulo: String, val descripcion: String)
+private val categoriasAjustes = listOf(
+    CategoriaAjustes(EMPRESA, "Perfil, identidad y clasificación empresarial"),
+    CategoriaAjustes(APARIENCIA, "Tema, tamaño de texto y tipografía"),
+    CategoriaAjustes(CONTABILIDAD, "Nomencladores y normativa aplicable"),
+    CategoriaAjustes(INFORMES, "Preferencias para informes y documentos"),
+    CategoriaAjustes(ACTUALIZACIONES, "Versiones estables, preliminares y novedades"),
+    CategoriaAjustes(RESPALDOS, "Crear y restaurar copias de seguridad"),
+    CategoriaAjustes(ACERCA, "Información de la aplicación y del proyecto")
+)
 
 private fun textoUltimoRespaldo(ms: Long): String =
-    if (ms == 0L) {
-        "Último respaldo: nunca. ¡Crea uno cuanto antes!"
-    } else {
-        "Último respaldo: " + Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault())
-            .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
-    }
+    if (ms == 0L) "Último respaldo: nunca. ¡Crea uno cuanto antes!"
+    else "Último respaldo: " + Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault())
+        .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun AjustesContenido(onVerNormativa: () -> Unit, onEditarPerfil: () -> Unit, vm: AjustesViewModel = hiltViewModel()) {
+private fun AjustesCategoriaScreen(
+    categoria: String,
+    onVerNormativa: () -> Unit,
+    onEditarPerfil: () -> Unit,
+    modifier: Modifier = Modifier,
+    vm: AjustesViewModel = hiltViewModel()
+) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val tipo by vm.tipoEntidad.collectAsStateWithLifecycle()
     val perfil by vm.perfilCompleto.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val apariencia = AparienciaPreferencias.config
+    val crearArchivo = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) {
+        uri -> if (uri != null) vm.exportar(uri)
+    }
+    val abrirArchivo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
+        uri -> if (uri != null) vm.pedirRestaurar(uri)
+    }
+    val desactualizado = ui.ultimoRespaldo == 0L || System.currentTimeMillis() - ui.ultimoRespaldo > SIETE_DIAS_MS
 
-    val crearArchivo = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/octet-stream")
-    ) { uri -> if (uri != null) vm.exportar(uri) }
-
-    val abrirArchivo = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri -> if (uri != null) vm.pedirRestaurar(uri) }
-
-    val desactualizado = ui.ultimoRespaldo == 0L ||
-        System.currentTimeMillis() - ui.ultimoRespaldo > SIETE_DIAS_MS
-
-    Scaffold(topBar = { TopAppBar(title = { Text("Ajustes") }) }) { padding ->
-        Column(
-            Modifier.padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text("Respaldo de datos", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "El respaldo es un archivo con todas tus cuentas y comprobantes. " +
-                    "Guárdalo fuera del teléfono (Drive, correo u otra memoria) para no perderlo " +
-                    "si cambias de equipo o desinstalas la app."
-            )
-            Text(
-                textoUltimoRespaldo(ui.ultimoRespaldo),
-                color = if (desactualizado) MaterialTheme.colorScheme.error
-                else MaterialTheme.colorScheme.onSurface
-            )
-            Button(
-                onClick = { crearArchivo.launch("contamovil-respaldo-${LocalDate.now()}.db") },
-                enabled = !ui.trabajando,
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Crear respaldo") }
-            OutlinedButton(
-                onClick = { abrirArchivo.launch(arrayOf("*/*")) },
-                enabled = !ui.trabajando,
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Restaurar respaldo") }
-            if (ui.trabajando) CircularProgressIndicator()
-            ui.mensaje?.let { Text(it) }
-
-            Text("Perfil empresarial", style = MaterialTheme.typography.titleMedium)
-            Text(perfil?.nombreNegocio?.takeIf { it.isNotBlank() } ?: "Sin nombre configurado")
-            Text(
-                perfil?.let { p ->
-                    listOfNotNull(p.formaJuridica, p.titularidad, p.organismo).joinToString(" · ").ifBlank { "Clasificación pendiente" }
-                } ?: "Completa los datos de tu entidad."
-            )
-            OutlinedButton(onClick = onEditarPerfil, modifier = Modifier.fillMaxWidth()) {
-                Text("Editar perfil empresarial")
+    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        when (categoria) {
+            APARIENCIA -> {
+                Text("Personaliza la experiencia visual de ContaMovil.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Card { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Tema", style = MaterialTheme.typography.titleMedium)
+                    listOf(TEMA_SISTEMA to "Seguir el sistema", TEMA_CLARO to "Claro", TEMA_OSCURO to "Oscuro").forEach { (valor, etiqueta) ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = apariencia.tema == valor, onClick = { AparienciaPreferencias.guardarTema(context, valor) })
+                            Text(etiqueta)
+                        }
+                    }
+                    Text("Tamaño del texto", style = MaterialTheme.typography.titleMedium)
+                    listOf(TEXTO_SISTEMA to "Seguir Android", "muy_pequeno" to "Muy pequeño", "pequeno" to "Pequeño", "normal" to "Normal", "grande" to "Grande", "muy_grande" to "Muy grande").forEach { (valor, etiqueta) ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = apariencia.escalaTexto == valor, onClick = { AparienciaPreferencias.guardarTexto(context, valor) })
+                            Text(etiqueta)
+                        }
+                    }
+                    Text("Familia tipográfica", style = MaterialTheme.typography.titleMedium)
+                    listOf(FUENTE_ROBOTO to "Roboto", FUENTE_GOOGLE_SANS_FLEX to "Google Sans Flex", FUENTE_SERIF to "Serif", FUENTE_MONO to "Monoespaciada").forEach { (valor, etiqueta) ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = apariencia.familiaFuente == valor, onClick = { AparienciaPreferencias.guardarFuente(context, valor) })
+                            Text(etiqueta)
+                        }
+                    }
+                    Text("Google Sans Flex se incluye con sus pesos tipográficos. Inter y Source Sans 3 podrán añadirse en una actualización posterior.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } }
             }
-            Text(
-                tipo?.let { "Compatibilidad contable anterior: ${it.nombreVisible()}." }.orEmpty(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text("Normativa", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "Consulta las normas que sustentan el nomenclador, qué cambió cada una y el historial de cada cuenta."
-            )
-            OutlinedButton(onClick = onVerNormativa, modifier = Modifier.fillMaxWidth()) {
-                Text("Normativa del nomenclador")
+            EMPRESA -> {
+                Card { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Perfil empresarial", style = MaterialTheme.typography.titleMedium)
+                    Text(perfil?.nombreNegocio?.takeIf { it.isNotBlank() } ?: "Sin nombre configurado")
+                    Text(perfil?.let { p -> listOfNotNull(p.formaJuridica, p.titularidad, p.organismo).joinToString(" · ").ifBlank { "Clasificación pendiente" } } ?: "Completa los datos de tu entidad.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedButton(onClick = onEditarPerfil, modifier = Modifier.fillMaxWidth()) { Text("Editar perfil empresarial") }
+                    Text(tipo?.let { "Compatibilidad contable anterior: ${it.nombreVisible()}." }.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } }
+            }
+            CONTABILIDAD -> {
+                Card { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Normativa del nomenclador", style = MaterialTheme.typography.titleMedium)
+                    Text("Consulta las normas que sustentan el nomenclador, qué cambió cada una y el historial de cada cuenta.")
+                    OutlinedButton(onClick = onVerNormativa, modifier = Modifier.fillMaxWidth()) { Text("Administrar normativa") }
+                } }
+                Text("La asignación del plan contable debe respetar la clasificación del perfil empresarial y la documentación normativa verificada.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            INFORMES -> {
+                Card { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Informes y documentos", style = MaterialTheme.typography.titleMedium)
+                    Text("Aquí se agruparán las preferencias de presentación y exportación de informes PDF y Excel.")
+                    Text("La personalización de encabezados con el nombre y logotipo de la empresa se incorporará cuando se complete la integración con los generadores de documentos.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } }
+            }
+            ACTUALIZACIONES -> ActualizadorGitHub()
+            RESPALDOS -> {
+                Card { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Copias de seguridad", style = MaterialTheme.typography.titleMedium)
+                    Text("El respaldo contiene tus cuentas y comprobantes. Guárdalo fuera del teléfono para evitar pérdidas si cambias de equipo o desinstalas la aplicación.")
+                    Text(textoUltimoRespaldo(ui.ultimoRespaldo), color = if (desactualizado) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                    Button(onClick = { crearArchivo.launch("contamovil-respaldo-${LocalDate.now()}.db") }, enabled = !ui.trabajando, modifier = Modifier.fillMaxWidth()) { Text("Crear respaldo") }
+                    OutlinedButton(onClick = { abrirArchivo.launch(arrayOf("*/*")) }, enabled = !ui.trabajando, modifier = Modifier.fillMaxWidth()) { Text("Restaurar respaldo") }
+                    if (ui.trabajando) CircularProgressIndicator()
+                    ui.mensaje?.let { Text(it) }
+                } }
+            }
+            ACERCA -> {
+                Card { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("ContaMovil", style = MaterialTheme.typography.titleLarge)
+                    val version = rememberVersionApp()
+                    Text("Versión instalada: $version")
+                    Text("Aplicación contable para Android. Proyecto en desarrollo.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Repositorio: github.com/DenovanHS09/ContaMovil", style = MaterialTheme.typography.bodySmall)
+                } }
             }
         }
     }
 
-
     ui.pendiente?.let {
-        AlertDialog(
-            onDismissRequest = { vm.cancelarRestaurar() },
-            title = { Text("¿Restaurar respaldo?") },
-            text = {
-                Text(
-                    "Se reemplazarán TODOS los datos actuales (cuentas y comprobantes) por los del " +
-                        "respaldo. Antes se guardará una copia de tus datos actuales dentro de la app. " +
-                        "Después la app se reiniciará."
-                )
-            },
+        AlertDialog(onDismissRequest = { vm.cancelarRestaurar() }, title = { Text("¿Restaurar respaldo?") },
+            text = { Text("Se reemplazarán TODOS los datos actuales (cuentas y comprobantes) por los del respaldo. Antes se guardará una copia de tus datos actuales dentro de la app. Después la app se reiniciará.") },
             confirmButton = { TextButton(onClick = { vm.confirmarRestaurar() }) { Text("Restaurar") } },
-            dismissButton = { TextButton(onClick = { vm.cancelarRestaurar() }) { Text("Cancelar") } }
-        )
+            dismissButton = { TextButton(onClick = { vm.cancelarRestaurar() }) { Text("Cancelar") } })
     }
-
     ui.reinicio?.let { mensaje ->
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text("Reinicio necesario") },
-            text = { Text(mensaje) },
-            confirmButton = { TextButton(onClick = { vm.reiniciar() }) { Text("Reiniciar app") } }
-        )
+        AlertDialog(onDismissRequest = {}, title = { Text("Reinicio necesario") }, text = { Text(mensaje) },
+            confirmButton = { TextButton(onClick = { vm.reiniciar() }) { Text("Reiniciar app") } })
     }
 }
 
 @Composable
+private fun rememberVersionApp(): String {
+    val context = LocalContext.current
+    return androidx.compose.runtime.remember {
+        try { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "desconocida" }
+        catch (_: Exception) { "desconocida" }
+    }
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
 fun AjustesScreen() {
+    var categoria by rememberSaveable { mutableStateOf<String?>(null) }
     var verNormativa by rememberSaveable { mutableStateOf(false) }
     var editarPerfil by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = categoria != null || verNormativa || editarPerfil) {
+        when { verNormativa -> verNormativa = false; editarPerfil -> editarPerfil = false; else -> categoria = null }
+    }
     when {
-        editarPerfil -> {
-            BackHandler { editarPerfil = false }
-            PerfilEmpresarialScreen(onVolver = { editarPerfil = false })
+        editarPerfil -> PerfilEmpresarialScreen(onVolver = { editarPerfil = false })
+        verNormativa -> NormativaScreen(onVolver = { verNormativa = false })
+        else -> Scaffold(topBar = {
+            TopAppBar(title = { Text(categoria ?: "Configuración") }, navigationIcon = {
+                if (categoria != null) TextButton(onClick = { categoria = null }) { Text("Volver") }
+            })
+        }) { padding ->
+            if (categoria == null) {
+                Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Organiza y personaliza ContaMovil desde estas categorías.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    categoriasAjustes.forEach { item ->
+                        Card(modifier = Modifier.fillMaxWidth().clickable { categoria = item.titulo }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(item.titulo, style = MaterialTheme.typography.titleMedium)
+                                    Text(item.descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+            } else {
+                AjustesCategoriaScreen(categoria = categoria!!,
+                    onVerNormativa = { verNormativa = true },
+                    onEditarPerfil = { editarPerfil = true },
+                    modifier = Modifier.padding(padding))
+            }
         }
-        verNormativa -> {
-            BackHandler { verNormativa = false }
-            NormativaScreen(onVolver = { verNormativa = false })
-        }
-        else -> AjustesContenido(
-            onVerNormativa = { verNormativa = true },
-            onEditarPerfil = { editarPerfil = true }
-        )
     }
 }
