@@ -18,6 +18,8 @@ const val TEMA_OSCURO = "oscuro"
 const val TEXTO_SISTEMA = "sistema"
 const val FUENTE_ROBOTO = "roboto"
 const val FUENTE_GOOGLE_SANS_FLEX = "google_sans_flex"
+const val FUENTE_INTER = "inter"
+const val FUENTE_SOURCE_SANS_PRO = "source_sans_pro"
 const val FUENTE_SERIF = "serif"
 const val FUENTE_MONO = "mono"
 

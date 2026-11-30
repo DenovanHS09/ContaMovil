@@ -42,6 +42,8 @@ import com.contamovil.feature.contabilidad.ui.theme.TEMA_OSCURO
 import com.contamovil.feature.contabilidad.ui.theme.TEXTO_SISTEMA
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_ROBOTO
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_GOOGLE_SANS_FLEX
+import com.contamovil.feature.contabilidad.ui.theme.FUENTE_INTER
+import com.contamovil.feature.contabilidad.ui.theme.FUENTE_SOURCE_SANS_PRO
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_SERIF
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_MONO
 import java.time.Instant
@@ -85,6 +87,9 @@ private fun AjustesCategoriaScreen(
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val tipo by vm.tipoEntidad.collectAsStateWithLifecycle()
+    val planVm: PlanCuentasViewModel = hiltViewModel()
+    val tipoPlan by planVm.tipoEntidad.collectAsStateWithLifecycle()
+    var mostrarSelectorNomenclador by rememberSaveable { mutableStateOf(false) }
     val perfil by vm.perfilCompleto.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val apariencia = AparienciaPreferencias.config
@@ -116,13 +121,13 @@ private fun AjustesCategoriaScreen(
                         }
                     }
                     Text("Familia tipográfica", style = MaterialTheme.typography.titleMedium)
-                    listOf(FUENTE_ROBOTO to "Roboto", FUENTE_GOOGLE_SANS_FLEX to "Google Sans Flex", FUENTE_SERIF to "Serif", FUENTE_MONO to "Monoespaciada").forEach { (valor, etiqueta) ->
+                    listOf(FUENTE_ROBOTO to "Roboto", FUENTE_GOOGLE_SANS_FLEX to "Google Sans Flex", FUENTE_INTER to "Inter", FUENTE_SOURCE_SANS_PRO to "Source Sans Pro", FUENTE_SERIF to "Serif", FUENTE_MONO to "Monoespaciada").forEach { (valor, etiqueta) ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(selected = apariencia.familiaFuente == valor, onClick = { AparienciaPreferencias.guardarFuente(context, valor) })
                             Text(etiqueta)
                         }
                     }
-                    Text("Google Sans Flex se incluye con sus pesos tipográficos. Inter y Source Sans 3 podrán añadirse en una actualización posterior.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Google Sans Flex, Inter y Source Sans Pro se incluyen localmente para funcionar sin conexión.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } }
             }
             EMPRESA -> {
@@ -136,9 +141,12 @@ private fun AjustesCategoriaScreen(
             }
             CONTABILIDAD -> {
                 Card { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Normativa del nomenclador", style = MaterialTheme.typography.titleMedium)
-                    Text("Consulta las normas que sustentan el nomenclador, qué cambió cada una y el historial de cada cuenta.")
-                    OutlinedButton(onClick = onVerNormativa, modifier = Modifier.fillMaxWidth()) { Text("Administrar normativa") }
+                    Text("Plan de cuentas y nomenclador", style = MaterialTheme.typography.titleMedium)
+                    Text("La carga del nomenclador se administra desde aquí. La selección depende del perfil empresarial y no sustituye la verificación de las normas aplicables.")
+                    OutlinedButton(onClick = { mostrarSelectorNomenclador = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Seleccionar o cargar nomenclador")
+                    }
+                    OutlinedButton(onClick = onVerNormativa, modifier = Modifier.fillMaxWidth()) { Text("Consultar normativa y revisiones") }
                 } }
                 Text("La asignación del plan contable debe respetar la clasificación del perfil empresarial y la documentación normativa verificada.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -182,6 +190,20 @@ private fun AjustesCategoriaScreen(
     ui.reinicio?.let { mensaje ->
         AlertDialog(onDismissRequest = {}, title = { Text("Reinicio necesario") }, text = { Text(mensaje) },
             confirmButton = { TextButton(onClick = { vm.reiniciar() }) { Text("Reiniciar app") } })
+    }
+
+    if (mostrarSelectorNomenclador) {
+        SelectorTipoEntidadDialog(
+            titulo = "Nomenclador de cuentas",
+            explicacion = "Selecciona la variante correspondiente a tu entidad. Si existen operaciones contables, la aplicación impedirá cambiar la variante para proteger la integridad de los registros.",
+            actual = tipoPlan,
+            textoConfirmar = "Cargar nomenclador",
+            onElegir = {
+                planVm.cargarNomenclador(it)
+                mostrarSelectorNomenclador = false
+            },
+            onCerrar = { mostrarSelectorNomenclador = false }
+        )
     }
 }
 
