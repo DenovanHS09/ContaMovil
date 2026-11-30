@@ -14,7 +14,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -22,6 +22,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -30,13 +32,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlin.math.roundToInt
 
 private const val REPOSITORIO_API = "https://api.github.com/repos/DenovanHS09/ContaMovil/releases?per_page=30"
 private const val PREF_ACTUALIZADOR = "contamovil_actualizador"
@@ -49,9 +56,12 @@ private data class PublicacionContaMovil(
     val preliminar: Boolean,
     val apkUrl: String,
     val apkNombre: String,
+    val apkBytes: Long,
     val versionCode: Long
 )
 
+private fun formatoMb(bytes: Long): String =
+    if (bytes < 0L) "Tamaño no disponible" else "%.1f MB".format(bytes / 1_048_576.0)
 
 @Suppress("DEPRECATION")
 private fun versionCodeInstalado(context: Context): Long {
@@ -103,6 +113,7 @@ private fun consultarPublicaciones(incluirPreliminares: Boolean): PublicacionCon
                 preliminar = preliminar,
                 apkUrl = selected.optString("browser_download_url"),
                 apkNombre = selected.optString("name"),
+                apkBytes = selected.optLong("size", -1L),
                 versionCode = versionCodeDesdeTag(tag)
             )
         }
@@ -112,9 +123,17 @@ private fun consultarPublicaciones(incluirPreliminares: Boolean): PublicacionCon
     }
 }
 
-private fun descargarApk(context: Context, publicacion: PublicacionContaMovil): File {
+private suspend fun descargarApk(
+    context: Context,
+    publicacion: PublicacionContaMovil,
+    onProgress: (descargados: Long, total: Long) -> Unit
+): File = withContext(Dispatchers.IO) {
+    val coroutineContext = currentCoroutineContext()
     val folder = File(context.cacheDir, "updates").apply { mkdirs() }
-    val target = File(folder, publicacion.apkNombre.replace(Regex("[^A-Za-z0-9._-]"), "_"))
+    val safeName = publicacion.apkNombre.replace(Regex("[^A-Za-z0-9._-]"), "_")
+    val target = File(folder, safeName)
+    val partial = File(folder, "$safeName.part")
+    partial.delete()
     val connection = (URL(publicacion.apkUrl).openConnection() as HttpURLConnection).apply {
         connectTimeout = 15000
         readTimeout = 30000
@@ -122,15 +141,38 @@ private fun descargarApk(context: Context, publicacion: PublicacionContaMovil): 
         setRequestProperty("User-Agent", "ContaMovil-Android")
     }
     try {
-        connection.inputStream.use { input -> target.outputStream().use { output -> input.copyTo(output) } }
+        connection.connect()
+        val total = connection.contentLengthLong.takeIf { it > 0L } ?: publicacion.apkBytes
+        var descargados = 0L
+        connection.inputStream.use { input ->
+            partial.outputStream().buffered().use { output ->
+                val buffer = ByteArray(32 * 1024)
+                while (true) {
+                    coroutineContext.ensureActive()
+                    val leidos = input.read(buffer)
+                    if (leidos < 0) break
+                    output.write(buffer, 0, leidos)
+                    descargados += leidos
+                    onProgress(descargados, total)
+                }
+            }
+        }
+        coroutineContext.ensureActive()
+        if (!partial.exists() || partial.length() < 100_000L) {
+            error("La descarga del APK está incompleta o no es válida.")
+        }
+        target.delete()
+        if (!partial.renameTo(target)) error("No se pudo preparar el archivo descargado.")
+        target
+    } catch (cancelada: CancellationException) {
+        partial.delete()
+        throw cancelada
+    } catch (e: Exception) {
+        partial.delete()
+        throw e
     } finally {
         connection.disconnect()
     }
-    if (!target.exists() || target.length() < 100_000L) {
-        target.delete()
-        error("La descarga del APK está incompleta o no es válida.")
-    }
-    return target
 }
 
 private fun instalarApk(context: Context, archivo: File) {
@@ -158,10 +200,14 @@ fun ActualizadorGitHub() {
     var incluirPreliminares by remember { mutableStateOf(prefs.getBoolean(KEY_PRELIMINARES, false)) }
     var buscando by remember { mutableStateOf(false) }
     var descargando by remember { mutableStateOf(false) }
+    var progreso by remember { mutableFloatStateOf(0f) }
+    var bytesDescargados by remember { mutableLongStateOf(0L) }
+    var bytesTotales by remember { mutableLongStateOf(-1L) }
     var mensaje by remember { mutableStateOf("Comprueba si existe una versión nueva publicada en GitHub.") }
     var publicacion by remember { mutableStateOf<PublicacionContaMovil?>(null) }
     var apkDescargado by remember { mutableStateOf<File?>(null) }
     var confirmarDescarga by remember { mutableStateOf(false) }
+    var descargaJob by remember { mutableStateOf<Job?>(null) }
     val versionInstalada = remember {
         try { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "desconocida" }
         catch (_: Exception) { "desconocida" }
@@ -185,7 +231,7 @@ fun ActualizadorGitHub() {
                     publicacion = null
                     apkDescargado = null
                     mensaje = if (it) "Se buscarán versiones estables y preliminares." else "Solo se buscarán versiones estables."
-                })
+                }, enabled = !descargando)
             }
             Button(
                 onClick = {
@@ -207,15 +253,35 @@ fun ActualizadorGitHub() {
                     }
                 }, enabled = !buscando && !descargando, modifier = Modifier.fillMaxWidth()
             ) { Text("Buscar actualizaciones") }
-            if (buscando || descargando) CircularProgressIndicator()
+            if (buscando) Text("Consultando publicaciones…", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(mensaje, style = MaterialTheme.typography.bodySmall)
             publicacion?.let { release ->
                 Text(release.nombre, style = MaterialTheme.typography.titleMedium)
                 Text("${release.tag} · ${if (release.preliminar) "Preliminar" else "Estable"}", style = MaterialTheme.typography.labelMedium)
+                Text("Tamaño del APK: ${formatoMb(release.apkBytes)}", style = MaterialTheme.typography.labelMedium)
                 Text(release.notas, style = MaterialTheme.typography.bodySmall)
                 Button(onClick = { confirmarDescarga = true }, enabled = !descargando, modifier = Modifier.fillMaxWidth()) {
                     Text("Descargar actualización")
                 }
+            }
+            if (descargando) {
+                val porcentaje = if (bytesTotales > 0L) ((bytesDescargados * 100f) / bytesTotales).roundToInt().coerceIn(0, 100) else null
+                if (porcentaje != null) {
+                    Text("Descargando: $porcentaje% · ${formatoMb(bytesDescargados)} / ${formatoMb(bytesTotales)}", style = MaterialTheme.typography.bodyMedium)
+                    LinearProgressIndicator(progreso, modifier = Modifier.fillMaxWidth())
+                } else {
+                    Text("Descargando: ${formatoMb(bytesDescargados)} · tamaño total desconocido", style = MaterialTheme.typography.bodyMedium)
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+                OutlinedButton(
+                    onClick = {
+                        descargaJob?.cancel()
+                        descargaJob = null
+                        descargando = false
+                        mensaje = "Descarga cancelada. El archivo parcial se eliminará."
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Cancelar descarga") }
             }
             apkDescargado?.let { archivo ->
                 OutlinedButton(onClick = { instalarApk(context, archivo) }, modifier = Modifier.fillMaxWidth()) {
@@ -225,22 +291,35 @@ fun ActualizadorGitHub() {
         }
     }
     if (confirmarDescarga) {
+        val release = publicacion
         AlertDialog(
             onDismissRequest = { confirmarDescarga = false },
             title = { Text("Descargar actualización") },
-            text = { Text("Se descargará el APK de ${publicacion?.tag}. La instalación requerirá tu confirmación en Android.") },
+            text = { Text("Se descargará ${release?.apkNombre ?: "el APK"} (${release?.let { formatoMb(it.apkBytes) } ?: "tamaño desconocido"}). La instalación requerirá tu confirmación en Android.") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmarDescarga = false
-                    val release = publicacion ?: return@TextButton
+                    val seleccion = publicacion ?: return@TextButton
+                    progreso = 0f
+                    bytesDescargados = 0L
+                    bytesTotales = seleccion.apkBytes
                     descargando = true
-                    scope.launch {
+                    descargaJob = scope.launch {
                         try {
-                            apkDescargado = withContext(Dispatchers.IO) { descargarApk(context, release) }
-                            mensaje = "Descarga completada. Pulsa Instalar APK descargado para continuar."
+                            apkDescargado = descargarApk(context, seleccion) { actual, total ->
+                                bytesDescargados = actual
+                                bytesTotales = total
+                                if (total > 0L) progreso = (actual.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                            }
+                            mensaje = "Descarga completada (${formatoMb(apkDescargado?.length() ?: 0L)}). Pulsa Instalar APK descargado para continuar."
+                        } catch (_: CancellationException) {
+                            mensaje = "Descarga cancelada."
                         } catch (e: Exception) {
                             mensaje = "No se pudo descargar el APK: ${e.localizedMessage ?: "error de descarga"}"
-                        } finally { descargando = false }
+                        } finally {
+                            descargando = false
+                            descargaJob = null
+                        }
                     }
                 }) { Text("Descargar") }
             },

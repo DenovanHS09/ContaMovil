@@ -17,6 +17,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,34 +65,49 @@ private val modulosContaMovil = listOf(
         descripcion = "Gestión de cobros, pagos y obligaciones",
         simbolo = "⇄",
         disponible = false
-    )
+    ),
+    ModuloPanel("facturacion", "Facturación", "Ventas, facturas y documentos comerciales", "▤", false),
+    ModuloPanel("compras", "Compras", "Proveedores, pedidos y recepción de mercancías", "🛒", false),
+    ModuloPanel("produccion", "Producción", "Procesos productivos, órdenes y costos", "⚙", false),
+    ModuloPanel("activos", "Activos fijos", "Control y depreciación de activos", "▣", false),
+    ModuloPanel("gestion", "Gestión empresarial", "Indicadores, análisis y control de gestión", "▥", false)
 )
 
 @Composable
 fun PanelModulosScreen(
-    onAbrirContabilidad: () -> Unit
+    onAbrirContabilidad: () -> Unit,
+    onAbrirAjustes: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 20.dp)
     ) {
-        Spacer(Modifier.height(28.dp))
-        Text(
-            text = "ContaMovil",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
-        )
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "ContaMovil",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            IconButton(onClick = onAbrirAjustes) {
+                Icon(Icons.Default.Settings, contentDescription = "Abrir configuración", tint = MaterialTheme.colorScheme.onSurface)
+            }
+        }
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "Sistema de gestión empresarial",
+            text = "Gestión contable y empresarial",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Selecciona el módulo en el que deseas trabajar.",
+            text = "Accede a tus herramientas de trabajo.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -108,7 +127,7 @@ fun PanelModulosScreen(
                 shape = RoundedCornerShape(50)
             ) {
                 Text(
-                    text = "1 disponible",
+                    text = "${modulosContaMovil.count { it.disponible }} activo · ${modulosContaMovil.count { !it.disponible }} previstos",
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -144,12 +163,8 @@ private fun ModuloCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (modulo.disponible) {
-                MaterialTheme.colorScheme.surface
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-            },
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+            containerColor = MaterialTheme.colorScheme.surface,
+            disabledContainerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = if (modulo.disponible) 2.dp else 0.dp)
     ) {
@@ -162,18 +177,14 @@ private fun ModuloCard(
             Surface(
                 modifier = Modifier.size(44.dp),
                 shape = RoundedCornerShape(14.dp),
-                color = if (modulo.disponible) {
-                    MaterialTheme.colorScheme.primaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surface
-                }
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (modulo.disponible) 1f else 0.62f)
             ) {
                 androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
                     Text(
                         text = modulo.simbolo,
                         style = MaterialTheme.typography.headlineSmall,
                         color = if (modulo.disponible) MaterialTheme.colorScheme.onPrimaryContainer
-                        else MaterialTheme.colorScheme.onSurfaceVariant
+                        else MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -187,12 +198,12 @@ private fun ModuloCard(
                 text = modulo.descripcion,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                minLines = 3
+                minLines = 2
             )
             Surface(
                 shape = RoundedCornerShape(50),
                 color = if (modulo.disponible) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surface
+                else MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Text(
                     text = if (modulo.disponible) "Disponible" else "Próximamente",

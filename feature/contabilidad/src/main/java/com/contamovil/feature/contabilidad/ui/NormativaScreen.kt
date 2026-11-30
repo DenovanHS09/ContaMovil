@@ -1,6 +1,7 @@
 package com.contamovil.feature.contabilidad.ui
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -95,33 +98,36 @@ fun NormativaScreen(onVolver: () -> Unit, vm: NormativaViewModel = hiltViewModel
 private fun NormasVista(vm: NormativaViewModel) {
     val normas by vm.normas.collectAsStateWithLifecycle()
     if (normas.isEmpty()) {
-        Text("Cargando normativa…")
+        Text("No hay disposiciones cargadas o todavía se están consultando.", color = MaterialTheme.colorScheme.onSurfaceVariant)
     } else {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(normas, key = { it.id }) { n ->
+                var expandida by rememberSaveable(n.id) { mutableStateOf(false) }
                 val fuente = n.gaceta + (n.identificador?.let { " ($it)" } ?: "")
-                OutlinedCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable { expandida = !expandida },
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("Resolución ${n.numero}/${n.anio}", style = MaterialTheme.typography.titleMedium)
+                        Text(n.titulo, style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            "Res. ${n.numero}/${n.anio} · ${etiqueta(n.estado.name)}",
-                            style = MaterialTheme.typography.titleSmall
+                            "${etiqueta(n.estado.name)} · Verificación: ${etiqueta(n.verificacion.name)}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
                         )
-                        Text(n.titulo)
-                        Text("Instrumento: ${etiqueta(n.instrumento.name)}", style = MaterialTheme.typography.bodySmall)
-                        Text("Fuente: $fuente", style = MaterialTheme.typography.bodySmall)
-                        Text(
-                            "Firma: ${fechaUi(n.fechaFirma)} · Publicación: ${fechaUi(n.fechaPublicacion)} · " +
-                                "Vigencia: ${fechaUi(n.fechaVigencia)}",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        n.derogadaPorCodigo?.let {
-                            Text("Derogada por: $it", style = MaterialTheme.typography.bodySmall)
+                        Text(if (expandida) "Ocultar detalles ▲" else "Ver fuente, fechas y observaciones ▼", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (expandida) {
+                            androidx.compose.material3.HorizontalDivider()
+                            Text("Instrumento: ${etiqueta(n.instrumento.name)}", style = MaterialTheme.typography.bodySmall)
+                            Text("Fuente: $fuente", style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                "Firma: ${fechaUi(n.fechaFirma)} · Publicación: ${fechaUi(n.fechaPublicacion)} · Vigencia: ${fechaUi(n.fechaVigencia)}",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            n.derogadaPorCodigo?.let { Text("Derogada por: $it", style = MaterialTheme.typography.bodySmall) }
+                            n.observaciones?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                         }
-                        Text(
-                            "Verificación: ${etiqueta(n.verificacion.name)}",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        n.observaciones?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                     }
                 }
             }

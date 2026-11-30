@@ -51,22 +51,13 @@ import com.contamovil.feature.contabilidad.data.sugerirMadre
 fun PlanCuentasScreen(vm: PlanCuentasViewModel = hiltViewModel()) {
     val filas by vm.filas.collectAsStateWithLifecycle()
     val todas by vm.cuentas.collectAsStateWithLifecycle()
-    val tipoEntidad by vm.tipoEntidad.collectAsStateWithLifecycle()
     val busqueda by vm.busqueda.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
     var mostrarDialogo by remember { mutableStateOf(false) }
-    var mostrarNomenclador by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Cuentas") },
-                actions = {
-                    TextButton(onClick = { mostrarNomenclador = true }) {
-                        Text("Nomenclador")
-                    }
-                }
-            )
+            TopAppBar(title = { Text("Cuentas") })
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { vm.limpiarError(); mostrarDialogo = true }) {
@@ -157,7 +148,7 @@ fun PlanCuentasScreen(vm: PlanCuentasViewModel = hiltViewModel()) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("Todavía no hay cuentas", style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "Carga el nomenclador cubano desde el botón superior o crea una cuenta con el botón +.",
+                                "Carga el nomenclador desde Ajustes, en Configuración contable, o crea una cuenta con el botón +.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -211,18 +202,7 @@ fun PlanCuentasScreen(vm: PlanCuentasViewModel = hiltViewModel()) {
         )
     }
 
-    if (mostrarNomenclador) {
-        SelectorTipoEntidadDialog(
-            titulo = "Nomenclador de cuentas (Cuba)",
-            explicacion = "Carga el nomenclador de la Resolución 494/2016 y sus modificaciones. " +
-                "Elige tu tipo de entidad: define la variante del patrimonio (grupo 30). " +
-                "Si ya existen cuentas con el mismo código, no se tocan.",
-            actual = tipoEntidad,
-            textoConfirmar = "Cargar",
-            onElegir = { vm.cargarNomenclador(it); mostrarNomenclador = false },
-            onCerrar = { mostrarNomenclador = false }
-        )
-    }
+
 }
 
 /** Tarjeta de cuenta dentro del árbol jerárquico. */
@@ -240,9 +220,9 @@ private fun FilaCuentaItem(
         modifier = Modifier.fillMaxWidth().padding(start = sangria.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (cuenta.nivel <= 1) MaterialTheme.colorScheme.surface
-            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f)
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),

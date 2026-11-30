@@ -8,15 +8,28 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.view.View
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Density
+
+private tailrec fun Context.buscarActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.buscarActivity()
+    else -> null
+}
 
 /** Paleta oficial de ContaMovil. Mantener los colores de producto centralizados aquí. */
 private val ContaMovilLightColors = lightColorScheme(
@@ -91,6 +104,19 @@ private val ContaMovilShapes = Shapes(
 
 private val ContaMovilTypography = Typography()
 
+private val Inter = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+    Font(R.font.inter_bold, FontWeight.Bold)
+)
+
+private val SourceSansPro = FontFamily(
+    Font(R.font.source_sans_pro_regular, FontWeight.Normal),
+    Font(R.font.source_sans_pro_semibold, FontWeight.SemiBold),
+    Font(R.font.source_sans_pro_bold, FontWeight.Bold)
+)
+
 private val GoogleSansFlex = FontFamily(
     Font(R.font.google_sans_flex_thin, FontWeight.Thin),
     Font(R.font.google_sans_flex_extralight, FontWeight.ExtraLight),
@@ -123,6 +149,7 @@ private fun Typography.conFuente(fuente: FontFamily) = copy(
 
 /** Tema configurable. Las preferencias se guardan fuera de la base de datos contable. */
 @Composable
+@Suppress("DEPRECATION")
 fun ContaMovilTheme(content: @Composable () -> Unit) {
     val config = AparienciaPreferencias.config
     val oscuro = when (config.tema) {
@@ -132,6 +159,8 @@ fun ContaMovilTheme(content: @Composable () -> Unit) {
     }
     val fuente = when (config.familiaFuente) {
         FUENTE_GOOGLE_SANS_FLEX -> GoogleSansFlex
+        FUENTE_INTER -> Inter
+        FUENTE_SOURCE_SANS_PRO -> SourceSansPro
         FUENTE_SERIF -> FontFamily.Serif
         FUENTE_MONO -> FontFamily.Monospace
         else -> FontFamily.SansSerif
@@ -144,6 +173,17 @@ fun ContaMovilTheme(content: @Composable () -> Unit) {
         else -> 1.0f
     }
     val density = LocalDensity.current
+    val view = LocalView.current
+    SideEffect {
+        val activity = view.context.buscarActivity()
+        activity?.window?.let { window ->
+            window.statusBarColor = (if (oscuro) ContaMovilDarkColors.background else ContaMovilLightColors.background).toArgb()
+            window.navigationBarColor = (if (oscuro) ContaMovilDarkColors.surface else ContaMovilLightColors.surface).toArgb()
+            window.decorView.systemUiVisibility = if (oscuro) 0 else (
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            )
+        }
+    }
     CompositionLocalProvider(
         LocalDensity provides Density(density.density, density.fontScale * escala)
     ) {
