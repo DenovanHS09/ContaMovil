@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.contamovil.core.database.RespaldoManager
 import com.contamovil.core.database.entity.TipoEntidad
+import com.contamovil.core.database.entity.PerfilEntidadEntity
 import com.contamovil.feature.contabilidad.data.PerfilRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,16 +37,9 @@ class AjustesViewModel @Inject constructor(
 
     val tipoEntidad: StateFlow<TipoEntidad?> = perfil.tipo
         .stateIn<TipoEntidad?>(viewModelScope, SharingStarted.Lazily, null)
+    val perfilCompleto: StateFlow<PerfilEntidadEntity?> = perfil.perfil
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun guardarTipoEntidad(tipo: TipoEntidad) {
-        viewModelScope.launch {
-            val guardado = perfil.guardar(tipo)
-            _ui.update {
-                it.copy(mensaje = if (guardado) "Tipo de entidad actualizado."
-                    else "No se puede cambiar la clasificación porque ya existen operaciones contables.")
-            }
-        }
-    }
 
     fun exportar(destino: Uri) {
         _ui.update { it.copy(trabajando = true, mensaje = null) }

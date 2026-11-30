@@ -47,10 +47,10 @@ private fun textoUltimoRespaldo(ms: Long): String =
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AjustesContenido(onVerNormativa: () -> Unit, vm: AjustesViewModel = hiltViewModel()) {
+private fun AjustesContenido(onVerNormativa: () -> Unit, onEditarPerfil: () -> Unit, vm: AjustesViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val tipo by vm.tipoEntidad.collectAsStateWithLifecycle()
-    var cambiandoTipo by rememberSaveable { mutableStateOf(false) }
+    val perfil by vm.perfilCompleto.collectAsStateWithLifecycle()
 
     val crearArchivo = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream")
@@ -92,14 +92,21 @@ private fun AjustesContenido(onVerNormativa: () -> Unit, vm: AjustesViewModel = 
             if (ui.trabajando) CircularProgressIndicator()
             ui.mensaje?.let { Text(it) }
 
-            Text("Tipo de entidad", style = MaterialTheme.typography.titleMedium)
+            Text("Perfil empresarial", style = MaterialTheme.typography.titleMedium)
+            Text(perfil?.nombreNegocio?.takeIf { it.isNotBlank() } ?: "Sin nombre configurado")
             Text(
-                tipo?.let { "${it.nombreVisible()}. Patrimonio (grupo 30): variante ${it.textoVariante()}." }
-                    ?: "Sin definir. Se te pedirá al cargar el nomenclador."
+                perfil?.let { p ->
+                    listOfNotNull(p.formaJuridica, p.titularidad, p.organismo).joinToString(" · ").ifBlank { "Clasificación pendiente" }
+                } ?: "Completa los datos de tu entidad."
             )
-            OutlinedButton(onClick = { cambiandoTipo = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("Cambiar tipo de entidad")
+            OutlinedButton(onClick = onEditarPerfil, modifier = Modifier.fillMaxWidth()) {
+                Text("Editar perfil empresarial")
             }
+            Text(
+                tipo?.let { "Compatibilidad contable anterior: ${it.nombreVisible()}." }.orEmpty(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Text("Normativa", style = MaterialTheme.typography.titleMedium)
             Text(
                 "Consulta las normas que sustentan el nomenclador, qué cambió cada una y el historial de cada cuenta."
@@ -110,17 +117,6 @@ private fun AjustesContenido(onVerNormativa: () -> Unit, vm: AjustesViewModel = 
         }
     }
 
-    if (cambiandoTipo) {
-        SelectorTipoEntidadDialog(
-            titulo = "Tipo de entidad",
-            explicacion = "Cambia tu perfil y las normas que se muestran. Si pasas de estatal a no estatal " +
-                "(o al revés), las cuentas del grupo 30 ya cargadas no se reemplazan.",
-            actual = tipo,
-            textoConfirmar = "Guardar",
-            onElegir = { vm.guardarTipoEntidad(it); cambiandoTipo = false },
-            onCerrar = { cambiandoTipo = false }
-        )
-    }
 
     ui.pendiente?.let {
         AlertDialog(
@@ -151,10 +147,19 @@ private fun AjustesContenido(onVerNormativa: () -> Unit, vm: AjustesViewModel = 
 @Composable
 fun AjustesScreen() {
     var verNormativa by rememberSaveable { mutableStateOf(false) }
-    if (verNormativa) {
-        BackHandler { verNormativa = false }
-        NormativaScreen(onVolver = { verNormativa = false })
-    } else {
-        AjustesContenido(onVerNormativa = { verNormativa = true })
+    var editarPerfil by rememberSaveable { mutableStateOf(false) }
+    when {
+        editarPerfil -> {
+            BackHandler { editarPerfil = false }
+            PerfilEmpresarialScreen(onVolver = { editarPerfil = false })
+        }
+        verNormativa -> {
+            BackHandler { verNormativa = false }
+            NormativaScreen(onVolver = { verNormativa = false })
+        }
+        else -> AjustesContenido(
+            onVerNormativa = { verNormativa = true },
+            onEditarPerfil = { editarPerfil = true }
+        )
     }
 }
