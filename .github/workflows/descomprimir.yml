@@ -1,5 +1,5 @@
 
-name: Aplicar actualizacion ContaMovil y compilar APK
+name: Aplicar actualizacion ContaMovil 0.7.0
 
 on:
   workflow_dispatch:
@@ -8,29 +8,35 @@ on:
         description: "Nombre del ZIP subido a la raiz del repositorio"
         required: true
         default: "contamovil-update.zip"
+        type: string
 
 permissions:
   contents: write
 
+concurrency:
+  group: contamovil-update-fix-070
+  cancel-in-progress: false
+
 jobs:
   actualizar-y-compilar:
-    name: Actualizar proyecto y generar APK
+    name: Actualizar y compilar ContaMovil
     runs-on: ubuntu-latest
 
-    if: github.ref == 'refs/heads/dev'
+    if: github.ref == 'refs/heads/fix/0.7.0'
 
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
         with:
-          ref: dev
+          ref: fix/0.7.0
           fetch-depth: 0
 
       - name: Validar y extraer ZIP
         env:
           UPDATE_ZIP: ${{ inputs.archivo }}
+        shell: bash
         run: |
-          set -e
+          set -euo pipefail
 
           python3 - <<'PY'
           import os
@@ -45,6 +51,9 @@ jobs:
           if root not in archive.parents or not archive.is_file():
               raise SystemExit("ERROR: No se encontro el ZIP.")
 
+          if not zipfile.is_zipfile(archive):
+              raise SystemExit("ERROR: El archivo no es un ZIP valido.")
+
           if staging.exists():
               shutil.rmtree(staging)
 
@@ -52,15 +61,18 @@ jobs:
 
           with zipfile.ZipFile(archive, "r") as z:
               for info in z.infolist():
-                  name = info.filename
-                  path = PurePosixPath(name)
+                  path = PurePosixPath(info.filename)
 
                   if path.is_absolute() or ".." in path.parts:
-                      raise SystemExit(f"Ruta no permitida: {name}")
+                      raise SystemExit(
+                          f"Ruta no permitida: {info.filename}"
+                      )
 
                   mode = info.external_attr >> 16
                   if (mode & 0o170000) == 0o120000:
-                      raise SystemExit(f"Enlace simbolico no permitido: {name}")
+                      raise SystemExit(
+                          f"Enlace simbolico no permitido: {info.filename}"
+                      )
 
               z.extractall(staging)
 
@@ -72,17 +84,12 @@ jobs:
 
           candidates = list(dict.fromkeys(candidates))
 
-          if len(candidates) == 1:
-              source = candidates[0]
-          elif (
-              (staging / "settings.gradle.kts").is_file()
-              or (staging / "settings.gradle").is_file()
-          ):
-              source = staging
-          else:
+          if len(candidates) != 1:
               raise SystemExit(
-                  "ERROR: No se encontro un proyecto Gradle valido."
+                  "ERROR: No se pudo identificar un unico proyecto Gradle."
               )
+
+          source = candidates[0]
 
           for item in source.iterdir():
               destination = root / item.name
@@ -110,7 +117,7 @@ jobs:
                   shutil.copy2(item, destination)
 
           print("Proyecto extraido correctamente.")
-          print("Los workflows existentes se han conservado.")
+          print("Los workflows existentes se conservaron.")
           print(f"Origen detectado: {source}")
           PY
 
@@ -124,23 +131,25 @@ jobs:
         uses: android-actions/setup-android@v4
         with:
           packages: platform-tools
-          accept-android-sdk-licenses: true
 
-      - name: Instalar Android SDK 35
+      - name: Instalar componentes Android
+        shell: bash
         run: |
-          set -e
-          yes | sdkmanager --licenses || true
-          sdkmanager \
-            "platform-tools" \
+          set -euo pipefail
+
+          sdkmanager --install \
             "platforms;android-35" \
-            "build-tools;35.0.0"
+            "build-tools;35.0.0" \
+            "platform-tools"
+
+          yes | sdkmanager --licenses >/dev/null || true
 
       - name: Configurar Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
 
-      - name: Ejecutar pruebas
+      - name: Ejecutar pruebas unitarias
         run: gradle test
 
       - name: Compilar APK Debug
@@ -150,27 +159,32 @@ jobs:
         env:
           UPDATE_ZIP: ${{ inputs.archivo }}
         run: |
+          set -euo pipefail
           rm -f "$UPDATE_ZIP"
           rm -rf _contamovil_staging
 
-      - name: Guardar cambios en rama dev
+      - name: Guardar cambios en fix/0.7.0
+        shell: bash
         run: |
+          set -euo pipefail
+
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
 
           git add -A
 
           if git diff --cached --quiet; then
             echo "No hay cambios nuevos para guardar."
           else
-            git commit -m "Actualizar ContaMovil y redisenar interfaz"
-            git push origin dev
+            git commit -m "Implementar anulacion de comprobantes 0.7.0"
+            git push origin HEAD:fix/0.7.0
           fi
 
-      - name: Publicar APK
+      - name: Publicar APK de prueba
         uses: actions/upload-artifact@v4
         with:
-          name: ContaMovil-dev-redisenado
+          name: ContaMovil-0.7.0-anulacion
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
