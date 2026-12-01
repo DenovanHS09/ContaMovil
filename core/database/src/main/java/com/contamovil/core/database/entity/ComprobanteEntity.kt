@@ -17,5 +17,9 @@ data class ComprobanteEntity(
     val concepto: String,
     val creadoEn: Long,
     /** Momento (ms) de la última edición; null si nunca se ha editado. */
-    val modificadoEn: Long? = null
+    val modificadoEn: Long? = null,
+    /** Momento (ms) de anulación; null mientras el comprobante está vigente. */
+    val anuladoEn: Long? = null,
+    /** Motivo obligatorio de la anulación. */
+    val motivoAnulacion: String? = null
 )

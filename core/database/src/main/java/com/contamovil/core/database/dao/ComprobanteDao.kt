@@ -21,7 +21,9 @@ data class ComprobanteResumen(
     val fecha: Long,
     val concepto: String,
     val total: Long,
-    val modificadoEn: Long? = null
+    val modificadoEn: Long? = null,
+    val anuladoEn: Long? = null,
+    val motivoAnulacion: String? = null
 )
 
 data class LineaDetalle(
@@ -78,8 +80,11 @@ abstract class ComprobanteDao {
     @Query("SELECT * FROM asientos WHERE comprobanteId = :id ORDER BY id")
     abstract suspend fun asientosDe(id: Long): List<AsientoEntity>
 
-    @Query("UPDATE comprobantes SET fecha = :fecha, concepto = :concepto, modificadoEn = :ahora WHERE id = :id")
-    protected abstract suspend fun actualizarCabecera(id: Long, fecha: Long, concepto: String, ahora: Long)
+    @Query("UPDATE comprobantes SET fecha = :fecha, concepto = :concepto, modificadoEn = :ahora WHERE id = :id AND anuladoEn IS NULL")
+    protected abstract suspend fun actualizarCabecera(id: Long, fecha: Long, concepto: String, ahora: Long): Int
+
+    @Query("UPDATE comprobantes SET anuladoEn = :ahora, motivoAnulacion = :motivo WHERE id = :id AND anuladoEn IS NULL")
+    abstract suspend fun anular(id: Long, ahora: Long, motivo: String): Int
 
     @Query("DELETE FROM asientos WHERE comprobanteId = :id")
     protected abstract suspend fun borrarAsientos(id: Long)
@@ -93,7 +98,8 @@ abstract class ComprobanteDao {
         require(lineas.sumOf { it.debito } == lineas.sumOf { it.credito }) {
             "El comprobante no cuadra: débitos distintos de créditos"
         }
-        actualizarCabecera(id, fecha, concepto, System.currentTimeMillis())
+        val actualizadas = actualizarCabecera(id, fecha, concepto, System.currentTimeMillis())
+        check(actualizadas == 1) { "El comprobante no existe o está anulado y no puede editarse" }
         borrarAsientos(id)
         insertarAsientos(
             lineas.map {
@@ -108,14 +114,13 @@ abstract class ComprobanteDao {
         )
     }
 
-    /** Borra el comprobante; sus líneas se borran en cascada. */
-    @Query("DELETE FROM comprobantes WHERE id = :id")
-    abstract suspend fun eliminar(id: Long)
+    /** No existe eliminación física de comprobantes: se conservan cabecera y asientos. */
 
     @Query(
         """
         SELECT c.id AS id, c.numero AS numero, c.fecha AS fecha, c.concepto AS concepto,
-               COALESCE(SUM(a.debito), 0) AS total, c.modificadoEn AS modificadoEn
+               COALESCE(SUM(a.debito), 0) AS total, c.modificadoEn AS modificadoEn,
+               c.anuladoEn AS anuladoEn, c.motivoAnulacion AS motivoAnulacion
         FROM comprobantes c
         LEFT JOIN asientos a ON a.comprobanteId = c.id
         GROUP BY c.id

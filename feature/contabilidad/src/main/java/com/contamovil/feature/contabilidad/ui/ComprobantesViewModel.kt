@@ -84,7 +84,7 @@ class ComprobantesViewModel @Inject constructor(
     /** Carga un comprobante existente en el formulario. [onListo] se llama cuando ya se puede mostrar. */
     fun editar(comprobante: ComprobanteResumen, onListo: () -> Unit) {
         viewModelScope.launch {
-            val e = repo.cargarParaEditar(comprobante.id) ?: return@launch
+            val e = repo.cargarParaEditar(comprobante.id) ?: run { _form.update { it.copy(error = "Un comprobante anulado no se puede editar") }; return@launch }
             val lineas = e.lineas.mapIndexed { i, l ->
                 LineaForm(
                     id = i + 1,
@@ -194,7 +194,14 @@ class ComprobantesViewModel @Inject constructor(
 
     suspend fun detalle(id: Long): List<LineaDetalle> = repo.detalle(id)
 
-    fun eliminar(id: Long) {
-        viewModelScope.launch { repo.eliminar(id) }
+    fun anular(id: Long, motivo: String, onTerminado: (Boolean, String?) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val ok = repo.anular(id, motivo)
+                onTerminado(ok, if (ok) null else "El comprobante ya fue anulado o no existe")
+            } catch (e: Exception) {
+                onTerminado(false, e.message ?: "No se pudo anular el comprobante")
+            }
+        }
     }
 }

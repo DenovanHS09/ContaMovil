@@ -104,6 +104,9 @@ fun ComprobantesScreen(
                                 Text("COMPROBANTE N.º ${c.numero}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                                 Text(fechaTexto(c.fecha), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                            if (c.anuladoEn != null) {
+                                Text("ANULADO", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error)
+                            }
                             Text(c.concepto, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -135,7 +138,9 @@ private fun DetalleComprobanteDialog(
     onEditar: () -> Unit
 ) {
     var lineas by remember { mutableStateOf<List<LineaDetalle>?>(null) }
-    var confirmarBorrado by remember { mutableStateOf(false) }
+    var confirmarAnulacion by remember { mutableStateOf(false) }
+    var motivoAnulacion by remember { mutableStateOf("") }
+    var errorAnulacion by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(comprobante.id) { lineas = vm.detalle(comprobante.id) }
 
     AlertDialog(
@@ -149,6 +154,10 @@ private fun DetalleComprobanteDialog(
                 Text("${fechaTexto(comprobante.fecha)} · ${comprobante.concepto}")
                 comprobante.modificadoEn?.let {
                     Text("Modificado: ${fechaHoraTexto(it)}", style = MaterialTheme.typography.bodySmall)
+                }
+                comprobante.anuladoEn?.let {
+                    Text("ANULADO: ${fechaHoraTexto(it)}", color = MaterialTheme.colorScheme.error)
+                    Text("Motivo: ${comprobante.motivoAnulacion.orEmpty()}")
                 }
                 lineas?.forEach { l ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -168,28 +177,45 @@ private fun DetalleComprobanteDialog(
         },
         confirmButton = {
             Row {
-                TextButton(onClick = onEditar) { Text("Editar") }
+                if (comprobante.anuladoEn == null) {
+                    TextButton(onClick = onEditar) { Text("Editar") }
+                    TextButton(onClick = { confirmarAnulacion = true }) { Text("Anular") }
+                }
                 TextButton(onClick = onCerrar) { Text("Cerrar") }
             }
-        },
-        dismissButton = { TextButton(onClick = { confirmarBorrado = true }) { Text("Eliminar") } }
+        }
     )
 
-    if (confirmarBorrado) {
+    if (confirmarAnulacion) {
         AlertDialog(
-            onDismissRequest = { confirmarBorrado = false },
-            title = { Text("¿Eliminar el comprobante?") },
+            onDismissRequest = { confirmarAnulacion = false },
+            title = { Text("Anular comprobante N.º ${comprobante.numero}") },
             text = {
-                Text("Se eliminará el comprobante N.º ${comprobante.numero} con todas sus líneas. No se puede deshacer.")
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("El comprobante y sus asientos se conservarán en el historial, pero dejarán de afectar los informes contables. Esta acción no se puede deshacer.")
+                    OutlinedTextField(
+                        value = motivoAnulacion,
+                        onValueChange = { motivoAnulacion = it; errorAnulacion = null },
+                        label = { Text("Motivo de anulación") },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2
+                    )
+                    errorAnulacion?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    vm.eliminar(comprobante.id)
-                    confirmarBorrado = false
-                    onCerrar()
-                }) { Text("Eliminar") }
+                    if (motivoAnulacion.isBlank()) {
+                        errorAnulacion = "Debes indicar el motivo de anulación"
+                    } else {
+                        vm.anular(comprobante.id, motivoAnulacion) { ok, error ->
+                            if (ok) { confirmarAnulacion = false; onCerrar() }
+                            else errorAnulacion = error
+                        }
+                    }
+                }) { Text("Confirmar anulación") }
             },
-            dismissButton = { TextButton(onClick = { confirmarBorrado = false }) { Text("Cancelar") } }
+            dismissButton = { TextButton(onClick = { confirmarAnulacion = false }) { Text("Cancelar") } }
         )
     }
 }

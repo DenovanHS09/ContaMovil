@@ -42,7 +42,7 @@ interface InformeDao {
         FROM asientos a
         JOIN comprobantes c ON c.id = a.comprobanteId
         JOIN cuentas cu ON cu.id = a.cuentaId
-        WHERE c.fecha BETWEEN :desde AND :hasta
+        WHERE c.anuladoEn IS NULL AND c.fecha BETWEEN :desde AND :hasta
         ORDER BY c.fecha, c.numero, a.id
         """
     )
@@ -54,7 +54,7 @@ interface InformeDao {
         SELECT COALESCE(SUM(a.debito - a.credito), 0)
         FROM asientos a
         JOIN comprobantes c ON c.id = a.comprobanteId
-        WHERE a.cuentaId = :cuentaId AND c.fecha < :desde
+        WHERE c.anuladoEn IS NULL AND a.cuentaId = :cuentaId AND c.fecha < :desde
         """
     )
     suspend fun saldoAnterior(cuentaId: Long, desde: Long): Long
@@ -65,7 +65,7 @@ interface InformeDao {
                a.descripcion AS descripcion, a.debito AS debito, a.credito AS credito
         FROM asientos a
         JOIN comprobantes c ON c.id = a.comprobanteId
-        WHERE a.cuentaId = :cuentaId AND c.fecha BETWEEN :desde AND :hasta
+        WHERE c.anuladoEn IS NULL AND a.cuentaId = :cuentaId AND c.fecha BETWEEN :desde AND :hasta
         ORDER BY c.fecha, c.numero, a.id
         """
     )
@@ -80,7 +80,7 @@ interface InformeDao {
         FROM asientos a
         JOIN comprobantes c ON c.id = a.comprobanteId
         JOIN cuentas cu ON cu.id = a.cuentaId
-        WHERE c.fecha <= :hasta
+        WHERE c.anuladoEn IS NULL AND c.fecha <= :hasta
         GROUP BY cu.id
         ORDER BY cu.codigo
         """

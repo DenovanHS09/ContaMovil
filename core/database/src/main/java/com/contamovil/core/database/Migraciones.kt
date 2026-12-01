@@ -190,3 +190,12 @@ val MIGRACION_7_8 = object : Migration(7, 8) {
         db.execSQL("ALTER TABLE `perfil_entidad` ADD COLUMN `logo` BLOB")
     }
 }
+
+
+/** v8 -> v9: incorpora anulación trazable sin borrar comprobantes ni asientos. */
+val MIGRACION_8_9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `comprobantes` ADD COLUMN `anuladoEn` INTEGER")
+        db.execSQL("ALTER TABLE `comprobantes` ADD COLUMN `motivoAnulacion` TEXT")
+    }
+}
