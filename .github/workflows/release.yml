@@ -7,29 +7,19 @@ on:
       tag:
         description: "Etiqueta de versión"
         required: true
-        default: "v0.7.0"
+        default: "v0.7.1"
         type: string
 
       version_name:
         description: "Versión visible de Android"
         required: true
-        default: "0.7.0"
+        default: "0.7.1"
         type: string
 
       release_name:
         description: "Nombre de la publicación"
         required: true
-        default: "ContaMovil 0.7.0"
-        type: string
-
-      release_notes:
-        description: "Descripción de los cambios"
-        required: true
-        default: |
-          ContaMovil 0.7.0
-
-          Novedades y correcciones de esta versión.
-          Consulta la descripción definitiva antes de publicar.
+        default: "ContaMovil 0.7.1 – Anulación de comprobantes y mejoras en la integridad contable"
         type: string
 
       release_type:
@@ -59,7 +49,7 @@ jobs:
     name: Compilar y verificar ContaMovil
     runs-on: ubuntu-latest
 
-    if: github.ref == 'refs/heads/fix/0.7.0'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/0.7.0'
 
     env:
       RELEASE_TAG: ${{ inputs.tag }}
@@ -72,7 +62,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Validar datos de publicación
+      - name: Validar datos y notas de publicación
         id: version
         shell: bash
         run: |
@@ -80,6 +70,7 @@ jobs:
 
           TAG="$RELEASE_TAG"
           VERSION="$APP_VERSION_NAME"
+          NOTES_FILE=".github/release-notes/${TAG}.md"
 
           if [[ "$TAG" =~ ^v([0-9]+)\.([0-9]+)(\.([0-9]+))?$ ]]; then
             MAJOR="${BASH_REMATCH[1]}"
@@ -109,6 +100,11 @@ jobs:
             exit 1
           fi
 
+          if [[ ! -s "$NOTES_FILE" ]]; then
+            echo "::error::No existe el archivo de notas $NOTES_FILE o está vacío."
+            exit 1
+          fi
+
           if [[ "$PUBLICAR_RELEASE" == "true" ]] &&
              git tag --list | grep -Fxq "$TAG"; then
             echo "::error::La etiqueta $TAG ya existe."
@@ -118,10 +114,12 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version_name=$VERSION" >> "$GITHUB_OUTPUT"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "notes_file=$NOTES_FILE" >> "$GITHUB_OUTPUT"
 
           echo "Etiqueta: $TAG"
           echo "Versión Android: $VERSION"
           echo "Código Android: $VERSION_CODE"
+          echo "Notas: $NOTES_FILE"
           echo "Publicación solicitada: $PUBLICAR_RELEASE"
 
       - name: Configurar Java 17
@@ -295,7 +293,7 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: ${{ inputs.release_name }}
-          body: ${{ inputs.release_notes }}
+          body_path: ${{ steps.version.outputs.notes_file }}
           prerelease: ${{ inputs.release_type == 'pre-release' }}
           draft: false
           generate_release_notes: false
