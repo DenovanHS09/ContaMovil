@@ -5,63 +5,37 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Etiqueta de versión (ejemplo: v0.5)"
+        description: "Etiqueta de versión"
         required: true
-        default: "v0.5"
+        default: "v0.7.0"
         type: string
 
       version_name:
         description: "Versión visible de Android"
         required: true
-        default: "0.5.0"
+        default: "0.7.0"
         type: string
 
       release_name:
         description: "Nombre de la publicación"
         required: true
-        default: "ContaMovil 0.5"
+        default: "ContaMovil 0.7.0"
         type: string
 
       release_notes:
         description: "Descripción de los cambios"
         required: true
         default: |
-          ContaMovil 0.5 - Nueva experiencia contable y herramientas avanzadas
+          ContaMovil 0.7.0
 
-          INTERFAZ RENOVADA
-          - Nueva pantalla de inicio.
-          - Navegación reorganizada en cinco secciones.
-          - Nuevo diseño visual y rediseño de Cuentas.
-
-          GESTIÓN DE COMPROBANTES
-          - Edición de comprobantes existentes.
-          - Conservación de la numeración original.
-          - Validación de partida doble.
-          - Registro de fecha y hora de modificación.
-
-          INFORMES Y EXPORTACIÓN
-          - Exportación de informes a PDF y Excel.
-          - Guardado y posibilidad de compartir documentos.
-          - Nuevo informe de saldos por niveles.
-          - Identificación de cuentas sin movimientos y saldos contrarios.
-
-          NORMATIVA CONTABLE
-          - Nueva sección de normativa.
-          - Historial de versiones y cambios de cuentas.
-          - Auditoría del nomenclador.
-          - Perfiles de entidades estatales y no estatales.
-
-          MEJORAS TÉCNICAS
-          - Actualización de la base de datos Room.
-          - Nuevas migraciones para conservar los datos.
-          - Incorporación de 29 pruebas unitarias.
-          - Mejoras en el proceso de compilación.
+          Novedades y correcciones de esta versión.
+          Consulta la descripción definitiva antes de publicar.
         type: string
 
       release_type:
         description: "Tipo de publicación"
         required: true
-        default: "release"
+        default: "pre-release"
         type: choice
         options:
           - release
@@ -75,25 +49,22 @@ jobs:
     name: Compilar y publicar ContaMovil
     runs-on: ubuntu-latest
 
-    if: github.ref == 'refs/heads/main'
+    # Durante esta etapa solo trabajamos en esta rama.
+    if: github.ref == 'refs/heads/fix/0.7.0'
 
     env:
       RELEASE_TAG: ${{ inputs.tag }}
       APP_VERSION_NAME: ${{ inputs.version_name }}
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
 
     steps:
-      # -----------------------------------------------
-      # 1. Descargar repositorio
-      # -----------------------------------------------
-
       - name: Descargar repositorio
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      # -----------------------------------------------
-      # 2. Validar versión y etiqueta
-      # -----------------------------------------------
 
       - name: Validar datos de publicación
         id: version
@@ -109,12 +80,19 @@ jobs:
             MINOR="${BASH_REMATCH[2]}"
             PATCH="${BASH_REMATCH[4]:-0}"
           else
-            echo "::error::Etiqueta inválida. Usa v0.5, v0.5.1 o v1.0.0"
+            echo "::error::Etiqueta inválida."
             exit 1
           fi
 
-          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
-            echo "::error::Nombre de versión Android inválido."
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Versión Android inválida."
+            exit 1
+          fi
+
+          TAG_VERSION="$MAJOR.$MINOR.$PATCH"
+
+          if [[ "$VERSION" != "$TAG_VERSION" ]]; then
+            echo "::error::La etiqueta y la versión Android no coinciden."
             exit 1
           fi
 
@@ -134,23 +112,11 @@ jobs:
           echo "version_name=$VERSION" >> "$GITHUB_OUTPUT"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
 
-          echo "Etiqueta: $TAG"
-          echo "Versión Android: $VERSION"
-          echo "Código Android: $VERSION_CODE"
-
-      # -----------------------------------------------
-      # 3. Configurar Java 17
-      # -----------------------------------------------
-
       - name: Configurar Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
-      # -----------------------------------------------
-      # 4. Configurar Android SDK
-      # -----------------------------------------------
 
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v4
@@ -169,25 +135,38 @@ jobs:
 
           yes | sdkmanager --licenses >/dev/null || true
 
-      # -----------------------------------------------
-      # 5. Configurar Gradle 8.9
-      # -----------------------------------------------
-
       - name: Configurar Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: "8.9"
 
-      # -----------------------------------------------
-      # 6. Ejecutar pruebas unitarias
-      # -----------------------------------------------
+      - name: Comprobar secretos y nueva clave
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Falta el secreto $name."
+              exit 1
+            fi
+          done
+
+          KEYSTORE="$RUNNER_TEMP/contamovil-release.p12"
+
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          chmod 600 "$KEYSTORE"
+
+          keytool -list \
+            -keystore "$KEYSTORE" \
+            -storetype PKCS12 \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -alias "$KEY_ALIAS" >/dev/null
+
+          echo "La nueva clave y el alias son válidos."
 
       - name: Ejecutar pruebas unitarias
         run: gradle test
-
-      # -----------------------------------------------
-      # 7. Compilar APK Release
-      # -----------------------------------------------
 
       - name: Compilar APK de publicación
         run: |
@@ -195,84 +174,80 @@ jobs:
             -PappVersionName="${{ steps.version.outputs.version_name }}" \
             -PappVersionCode="${{ steps.version.outputs.version_code }}"
 
-      # -----------------------------------------------
-      # 8. Verificar APK y firma
-      # -----------------------------------------------
-
-      - name: Verificar firma del APK
+      - name: Verificar APK y certificado
         shell: bash
         run: |
           set -euo pipefail
 
           APK="app/build/outputs/apk/release/app-release.apk"
           APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          KEYSTORE="$RUNNER_TEMP/contamovil-release.p12"
 
-          echo "Comprobando existencia del APK..."
+          test -f "$APK"
+          test -x "$APKSIGNER"
 
-          if [ ! -f "$APK" ]; then
-            echo "::error::No se encontró el APK: $APK"
-            exit 1
-          fi
-
-          echo "Tamaño del APK:"
-          ls -lh "$APK"
-
-          echo "Comprobando apksigner..."
-
-          if [ ! -x "$APKSIGNER" ]; then
-            echo "::error::No se encontró apksigner: $APKSIGNER"
-            exit 1
-          fi
-
-          echo "Verificando firma y certificados..."
-
-          set +e
-          VERIFY_OUTPUT=$("$APKSIGNER" verify --verbose --print-certs "$APK" 2>&1)
-          VERIFY_RESULT=$?
-          set -e
+          VERIFY_OUTPUT=$(
+            "$APKSIGNER" verify --verbose --print-certs "$APK" 2>&1
+          )
 
           echo "$VERIFY_OUTPUT"
 
-          if [ "$VERIFY_RESULT" -ne 0 ]; then
-            echo "::error::La verificación de firma falló."
-            echo "Código de salida: $VERIFY_RESULT"
-            exit "$VERIFY_RESULT"
+          EXPECTED_CERT=$(
+            keytool -exportcert \
+              -keystore "$KEYSTORE" \
+              -storetype PKCS12 \
+              -storepass "$KEYSTORE_PASSWORD" \
+              -alias "$KEY_ALIAS" |
+              sha256sum | awk '{print toupper($1)}'
+          )
+
+          ACTUAL_CERT=$(
+            printf '%s\n' "$VERIFY_OUTPUT" |
+              sed -nE \
+                's/.*certificate SHA-256 digest: ([[:xdigit:]]+).*/\1/ip' |
+              head -n 1 |
+              tr '[:lower:]' '[:upper:]'
+          )
+
+          if [[ -z "$ACTUAL_CERT" ]]; then
+            echo "::error::No se pudo obtener el certificado del APK."
+            exit 1
           fi
 
-          echo "Firma del APK verificada correctamente."
+          if [[ "$EXPECTED_CERT" != "$ACTUAL_CERT" ]]; then
+            echo "::error::El certificado del APK no coincide con la nueva clave."
+            exit 1
+          fi
 
-      # -----------------------------------------------
-      # 9. Preparar archivo de publicación
-      # -----------------------------------------------
+          echo "Certificado de publicación comprobado correctamente."
 
-      - name: Preparar APK para Release
+      - name: Preparar archivos de publicación
         shell: bash
         run: |
           set -euo pipefail
 
           mkdir -p release-assets
 
-          cp \
-            app/build/outputs/apk/release/app-release.apk \
-            "release-assets/ContaMovil-${RELEASE_TAG}.apk"
+          APK="app/build/outputs/apk/release/app-release.apk"
+          DEST="release-assets/ContaMovil-${RELEASE_TAG}.apk"
 
-          ls -lh release-assets/
+          cp "$APK" "$DEST"
 
-      # -----------------------------------------------
-      # 10. Guardar copia de seguridad
-      # -----------------------------------------------
+          cd release-assets
+          sha256sum "$(basename "$DEST")" \
+            > "$(basename "$DEST").sha256"
 
-      - name: Guardar APK como artefacto
+          ls -lh
+
+      - name: Guardar APK y checksum como artefacto
         uses: actions/upload-artifact@v4
         with:
           name: ContaMovil-${{ steps.version.outputs.tag }}
-          path: release-assets/*.apk
+          path: |
+            release-assets/*.apk
+            release-assets/*.sha256
           if-no-files-found: error
           retention-days: 30
-
-      # -----------------------------------------------
-      # 11. Publicar GitHub Release
-      # -----------------------------------------------
 
       - name: Crear GitHub Release
         uses: softprops/action-gh-release@v3
@@ -286,5 +261,5 @@ jobs:
           generate_release_notes: false
           files: |
             release-assets/*.apk
+            release-assets/*.sha256
           fail_on_unmatched_files: true
-          
