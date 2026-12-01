@@ -138,12 +138,12 @@ jobs:
         run: |
           set -euo pipefail
 
+          yes | sdkmanager --licenses >/dev/null || true
+
           sdkmanager --install \
             "platforms;android-35" \
             "build-tools;35.0.0" \
             "platform-tools"
-
-          yes | sdkmanager --licenses >/dev/null || true
 
       - name: Configurar Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
@@ -308,3 +308,4 @@ jobs:
         run: |
           rm -f "$RUNNER_TEMP/contamovil-release.p12"
           rm -f app/build/secure-signing/contamovil-release.p12
+          
