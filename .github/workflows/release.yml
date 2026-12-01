@@ -67,18 +67,10 @@ jobs:
       PUBLICAR_RELEASE: ${{ inputs.publicar }}
 
     steps:
-      # -----------------------------------------------
-      # 1. Descargar repositorio
-      # -----------------------------------------------
-
       - name: Descargar repositorio
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      # -----------------------------------------------
-      # 2. Validar versión y etiqueta
-      # -----------------------------------------------
 
       - name: Validar datos de publicación
         id: version
@@ -132,19 +124,11 @@ jobs:
           echo "Código Android: $VERSION_CODE"
           echo "Publicación solicitada: $PUBLICAR_RELEASE"
 
-      # -----------------------------------------------
-      # 3. Configurar Java 17
-      # -----------------------------------------------
-
       - name: Configurar Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
-      # -----------------------------------------------
-      # 4. Configurar Android SDK
-      # -----------------------------------------------
 
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v4
@@ -163,18 +147,10 @@ jobs:
 
           yes | sdkmanager --licenses >/dev/null || true
 
-      # -----------------------------------------------
-      # 5. Configurar Gradle
-      # -----------------------------------------------
-
       - name: Configurar Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-
-      # -----------------------------------------------
-      # 6. Comprobar secretos y nueva clave
-      # -----------------------------------------------
 
       - name: Comprobar secretos y nueva clave
         shell: bash
@@ -196,6 +172,7 @@ jobs:
           KEYSTORE="$RUNNER_TEMP/contamovil-release.p12"
 
           printf '%s' "$KEYSTORE_BASE64" |
+            tr -d '[:space:]' |
             base64 --decode > "$KEYSTORE"
 
           chmod 600 "$KEYSTORE"
@@ -206,26 +183,10 @@ jobs:
             -storepass "$KEYSTORE_PASSWORD" \
             -alias "$KEY_ALIAS" >/dev/null
 
-          keytool -keypasswd \
-            -keystore "$KEYSTORE" \
-            -storetype PKCS12 \
-            -storepass "$KEYSTORE_PASSWORD" \
-            -keypass "$KEY_PASSWORD" \
-            -alias "$KEY_ALIAS" \
-            -new "$KEY_PASSWORD" >/dev/null
-
           echo "La clave y el alias son válidos."
-
-      # -----------------------------------------------
-      # 7. Ejecutar pruebas unitarias
-      # -----------------------------------------------
 
       - name: Ejecutar pruebas unitarias
         run: gradle test
-
-      # -----------------------------------------------
-      # 8. Compilar APK Release
-      # -----------------------------------------------
 
       - name: Compilar APK de publicación
         shell: bash
@@ -240,10 +201,6 @@ jobs:
           gradle assembleRelease \
             -PappVersionName="${{ steps.version.outputs.version_name }}" \
             -PappVersionCode="${{ steps.version.outputs.version_code }}"
-
-      # -----------------------------------------------
-      # 9. Verificar APK y certificado
-      # -----------------------------------------------
 
       - name: Verificar APK y certificado
         shell: bash
@@ -302,11 +259,7 @@ jobs:
 
           echo "Certificado de publicación comprobado correctamente."
 
-      # -----------------------------------------------
-      # 10. Preparar APK y SHA-256
-      # -----------------------------------------------
-
-      - name: Preparar archivos de publicación
+      - name: Preparar APK y SHA-256
         shell: bash
         run: |
           set -euo pipefail
@@ -325,10 +278,6 @@ jobs:
 
           ls -lh
 
-      # -----------------------------------------------
-      # 11. Guardar artefactos de prueba
-      # -----------------------------------------------
-
       - name: Guardar APK y checksum como artefacto
         uses: actions/upload-artifact@v4
         with:
@@ -338,10 +287,6 @@ jobs:
             release-assets/*.sha256
           if-no-files-found: error
           retention-days: 30
-
-      # -----------------------------------------------
-      # 12. Publicar GitHub Release (opcional)
-      # -----------------------------------------------
 
       - name: Crear GitHub Release
         if: inputs.publicar
@@ -358,10 +303,6 @@ jobs:
             release-assets/*.apk
             release-assets/*.sha256
           fail_on_unmatched_files: true
-
-      # -----------------------------------------------
-      # 13. Limpiar clave temporal del runner
-      # -----------------------------------------------
 
       - name: Limpiar archivos de firma
         if: always()
