@@ -1,3 +1,4 @@
+
 # Built application files
 *.apk
 *.aar
@@ -60,6 +61,9 @@ obj/
 # Keystores and signing (NUNCA subir al repositorio)
 *.jks
 *.keystore
+*.p12
+*.pfx
+*.key
 keystore.properties
 signing.properties
 
@@ -69,7 +73,7 @@ google-services.json
 .env
 secrets.properties
 
-# Room: esquemas exportados (quita esta línea si quieres versionarlos; es recomendable)
+# Room: esquemas exportados
 # schemas/
 
 # Bases de datos locales y respaldos de prueba

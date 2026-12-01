@@ -1,10 +1,33 @@
 
+import java.util.Base64
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+}
+
+// Recuperar la nueva firma desde los secretos de GitHub Actions.
+val releaseKeystoreBase64 = System.getenv("KEYSTORE_BASE64")
+val releaseKeystorePassword = System.getenv("KEYSTORE_PASSWORD")
+val releaseKeyAlias = System.getenv("KEY_ALIAS")
+val releaseKeyPassword = System.getenv("KEY_PASSWORD")
+
+// La clave se almacena únicamente dentro del directorio build.
+val releaseKeystoreFile =
+    layout.buildDirectory.file("secure-signing/contamovil-release.p12")
+        .get().asFile
+
+if (!releaseKeystoreBase64.isNullOrBlank()) {
+    val contenido = releaseKeystoreBase64
+        .replace("\\s".toRegex(), "")
+
+    val bytes = Base64.getDecoder().decode(contenido)
+
+    releaseKeystoreFile.parentFile.mkdirs()
+    releaseKeystoreFile.writeBytes(bytes)
 }
 
 android {
@@ -16,32 +39,29 @@ android {
         minSdk = 26
         targetSdk = 35
 
-        // VersionCode configurable desde GitHub Actions
         versionCode = providers.gradleProperty("appVersionCode")
             .orElse("1")
             .get()
             .toInt()
 
-        // VersionName configurable desde GitHub Actions
         versionName = providers.gradleProperty("appVersionName")
             .orElse("0.1.0")
             .get()
     }
 
     signingConfigs {
-        getByName("debug") {
-            storeFile = file("contamovil-debug.p12")
-            storePassword = "android"
-            keyAlias = "contamovil"
-            keyPassword = "android"
+        create("release") {
+            storeFile = releaseKeystoreFile
+            storePassword = releaseKeystorePassword.orEmpty()
+            keyAlias = releaseKeyAlias.orEmpty()
+            keyPassword = releaseKeyPassword.orEmpty()
             storeType = "pkcs12"
         }
     }
 
     buildTypes {
         release {
-            // Firma de prueba para distribución controlada
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
 
             isMinifyEnabled = true
 

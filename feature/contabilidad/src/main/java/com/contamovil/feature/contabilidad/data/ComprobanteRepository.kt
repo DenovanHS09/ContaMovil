@@ -39,6 +39,7 @@ class ComprobanteRepository @Inject constructor(
     /** Carga un comprobante con sus cuentas completas para rellenar el formulario de edición. */
     suspend fun cargarParaEditar(id: Long): ComprobanteEditable? {
         val cabecera = dao.obtener(id) ?: return null
+        if (cabecera.anuladoEn != null) return null
         val lineas = dao.asientosDe(id).map { a ->
             val cuenta = cuentas.obtener(a.cuentaId) ?: return null
             LineaEditable(cuenta, a.debito, a.credito, a.descripcion)
@@ -48,5 +49,8 @@ class ComprobanteRepository @Inject constructor(
 
     suspend fun detalle(id: Long): List<LineaDetalle> = dao.detalle(id)
 
-    suspend fun eliminar(id: Long) = dao.eliminar(id)
+    suspend fun anular(id: Long, motivo: String): Boolean {
+        require(motivo.isNotBlank()) { "Indica el motivo de la anulación" }
+        return dao.anular(id, System.currentTimeMillis(), motivo.trim()) == 1
+    }
 }
