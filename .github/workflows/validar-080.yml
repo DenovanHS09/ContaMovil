@@ -1,0 +1,191 @@
+
+name: ContaMovil 0.8.0 - Validación
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Versión Android"
+        required: true
+        default: "0.8.0"
+        type: string
+      version_code:
+        description: "Código interno Android"
+        required: true
+        default: "8000"
+        type: string
+
+  push:
+    branches:
+      - stabilization/0.8.0
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contamovil-validation-080
+  cancel-in-progress: true
+
+jobs:
+  validar:
+    name: Pruebas y compilación
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Instalar componentes Android
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          yes | sdkmanager --licenses >/dev/null || true
+
+          sdkmanager --install \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "platform-tools"
+
+      - name: Configurar Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Ejecutar pruebas unitarias
+        run: gradle test
+
+      - name: Comprobar secretos de firma
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Falta el secreto $name."
+              exit 1
+            fi
+          done
+
+          KEYSTORE="$RUNNER_TEMP/contamovil-release.p12"
+
+          printf '%s' "$KEYSTORE_BASE64" |
+            tr -d '[:space:]' |
+            base64 --decode > "$KEYSTORE"
+
+          chmod 600 "$KEYSTORE"
+
+          keytool -list \
+            -keystore "$KEYSTORE" \
+            -storetype PKCS12 \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -alias "$KEY_ALIAS" >/dev/null
+
+          echo "Firma oficial y alias comprobados."
+
+      - name: Compilar APK Release firmado
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          gradle assembleRelease \
+            -PappVersionName="${{ inputs.version_name }}" \
+            -PappVersionCode="${{ inputs.version_code }}"
+
+      - name: Verificar certificado del APK
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+
+          APK="app/build/outputs/apk/release/app-release.apk"
+          KEYSTORE="$RUNNER_TEMP/contamovil-release.p12"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+
+          "$APKSIGNER" verify --verbose --print-certs "$APK" \
+            > "$RUNNER_TEMP/apk-signature.txt" 2>&1
+
+          cat "$RUNNER_TEMP/apk-signature.txt"
+
+          EXPECTED=$(
+            keytool -exportcert \
+              -keystore "$KEYSTORE" \
+              -storetype PKCS12 \
+              -storepass "$KEYSTORE_PASSWORD" \
+              -alias "$KEY_ALIAS" |
+              sha256sum | awk '{print toupper($1)}'
+          )
+
+          ACTUAL=$(
+            sed -nE \
+              's/.*certificate SHA-256 digest: ([[:xdigit:]]+).*/\1/ip' \
+              "$RUNNER_TEMP/apk-signature.txt" |
+              head -n 1 |
+              tr '[:lower:]' '[:upper:]'
+          )
+
+          if [[ -z "$ACTUAL" || "$EXPECTED" != "$ACTUAL" ]]; then
+            echo "::error::El certificado del APK no coincide."
+            exit 1
+          fi
+
+          echo "Certificado oficial verificado correctamente."
+
+      - name: Preparar APK y SHA-256
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p release-assets
+
+          cp app/build/outputs/apk/release/app-release.apk \
+            "release-assets/ContaMovil-${{ inputs.version_name }}-validacion.apk"
+
+          cd release-assets
+
+          sha256sum *.apk > ContaMovil.sha256
+
+          ls -lh
+
+      - name: Guardar APK como artefacto
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ContaMovil-0.8.0-release-validacion
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Limpiar archivos de firma
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$RUNNER_TEMP/contamovil-release.p12"
+          rm -f app/build/secure-signing/contamovil-release.p12
