@@ -583,12 +583,15 @@ fun ActualizadorGitHub() {
                         descargaJob = scope.launch {
                             try {
                                 apkDescargado = descargarApk(context, seleccion) { actual, total ->
-                                    bytesDescargados = actual
-                                    bytesTotales = total
-                                    if (total > 0L) {
-                                        progreso = (actual.toFloat() / total.toFloat())
-                                            .coerceIn(0f, 1f)
-                                    }
+    scope.launch {
+        bytesDescargados = actual
+        bytesTotales = total
+
+        if (total > 0L) {
+            progreso = (actual.toFloat() / total.toFloat())
+                .coerceIn(0f, 1f)
+        }
+    }
                                 }
 
                                 mensaje =
