@@ -43,6 +43,7 @@ import org.json.JSONArray
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import kotlin.math.roundToInt
 
 private const val REPOSITORIO_API = "https://api.github.com/repos/DenovanHS09/ContaMovil/releases?per_page=30"
@@ -57,6 +58,7 @@ private data class PublicacionContaMovil(
     val apkUrl: String,
     val apkNombre: String,
     val apkBytes: Long,
+    val checksumUrl: String,
     val versionCode: Long
 )
 
@@ -96,15 +98,19 @@ private fun consultarPublicaciones(incluirPreliminares: Boolean): PublicacionCon
             if (preliminar && !incluirPreliminares) continue
             val assets = release.optJSONArray("assets") ?: continue
             var apk: org.json.JSONObject? = null
+            val checksums = mutableMapOf<String, String>()
             for (j in 0 until assets.length()) {
                 val candidate = assets.getJSONObject(j)
                 val name = candidate.optString("name")
-                if (name.endsWith(".apk", ignoreCase = true) && candidate.optString("state") == "uploaded") {
+                if (candidate.optString("state") != "uploaded") continue
+                if (name.endsWith(".apk", ignoreCase = true) && apk == null) {
                     apk = candidate
-                    break
+                } else if (name.endsWith(".apk.sha256", ignoreCase = true)) {
+                    checksums[name.removeSuffix(".sha256")] = candidate.optString("browser_download_url")
                 }
             }
             val selected = apk ?: continue
+            val checksumUrl = checksums[selected.optString("name")]?.takeIf { it.isNotBlank() } ?: continue
             val tag = release.optString("tag_name")
             return PublicacionContaMovil(
                 tag = tag,
@@ -114,6 +120,7 @@ private fun consultarPublicaciones(incluirPreliminares: Boolean): PublicacionCon
                 apkUrl = selected.optString("browser_download_url"),
                 apkNombre = selected.optString("name"),
                 apkBytes = selected.optLong("size", -1L),
+                checksumUrl = checksumUrl,
                 versionCode = versionCodeDesdeTag(tag)
             )
         }
@@ -123,18 +130,65 @@ private fun consultarPublicaciones(incluirPreliminares: Boolean): PublicacionCon
     }
 }
 
+private fun descargarTextoVerificacion(urlTexto: String): String {
+    val url = URL(urlTexto)
+    require(url.protocol == "https" && url.host == "github.com") {
+        "La dirección del archivo de verificación no es segura."
+    }
+    val connection = (url.openConnection() as HttpURLConnection).apply {
+        requestMethod = "GET"
+        connectTimeout = 15000
+        readTimeout = 20000
+        instanceFollowRedirects = true
+        setRequestProperty("User-Agent", "ContaMovil-Android")
+    }
+    try {
+        val code = connection.responseCode
+        if (code != HttpURLConnection.HTTP_OK) error("GitHub no pudo entregar el archivo SHA-256 (HTTP $code).")
+        return connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+    } finally {
+        connection.disconnect()
+    }
+}
+
+private fun extraerSha256(texto: String, nombreEsperado: String): String {
+    val coincidencia = Regex("(?m)^([a-fA-F0-9]{64})\\s+\\*?(.+?)\\s*$")
+        .findAll(texto)
+        .firstOrNull { it.groupValues[2].trim() == nombreEsperado }
+        ?: error("El archivo SHA-256 no contiene una suma válida para $nombreEsperado.")
+    return coincidencia.groupValues[1].lowercase()
+}
+
+private fun calcularSha256(archivo: File): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    archivo.inputStream().buffered().use { input ->
+        val buffer = ByteArray(32 * 1024)
+        while (true) {
+            val leidos = input.read(buffer)
+            if (leidos < 0) break
+            digest.update(buffer, 0, leidos)
+        }
+    }
+    return digest.digest().joinToString("") { "%02x".format(it) }
+}
+
 private suspend fun descargarApk(
     context: Context,
     publicacion: PublicacionContaMovil,
     onProgress: (descargados: Long, total: Long) -> Unit
 ): File = withContext(Dispatchers.IO) {
     val coroutineContext = currentCoroutineContext()
+    val apkUrl = URL(publicacion.apkUrl)
+    require(apkUrl.protocol == "https" && apkUrl.host == "github.com") {
+        "La dirección del APK no pertenece a GitHub o no utiliza HTTPS."
+    }
     val folder = File(context.cacheDir, "updates").apply { mkdirs() }
     val safeName = publicacion.apkNombre.replace(Regex("[^A-Za-z0-9._-]"), "_")
     val target = File(folder, safeName)
     val partial = File(folder, "$safeName.part")
     partial.delete()
-    val connection = (URL(publicacion.apkUrl).openConnection() as HttpURLConnection).apply {
+    target.delete()
+    val connection = (apkUrl.openConnection() as HttpURLConnection).apply {
         connectTimeout = 15000
         readTimeout = 30000
         instanceFollowRedirects = true
@@ -142,6 +196,9 @@ private suspend fun descargarApk(
     }
     try {
         connection.connect()
+        if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+            error("GitHub no pudo entregar el APK (HTTP ${connection.responseCode}).")
+        }
         val total = connection.contentLengthLong.takeIf { it > 0L } ?: publicacion.apkBytes
         var descargados = 0L
         connection.inputStream.use { input ->
@@ -161,14 +218,31 @@ private suspend fun descargarApk(
         if (!partial.exists() || partial.length() < 100_000L) {
             error("La descarga del APK está incompleta o no es válida.")
         }
-        target.delete()
+        if (publicacion.apkBytes > 0L && partial.length() != publicacion.apkBytes) {
+            error("El tamaño descargado no coincide con el publicado por GitHub.")
+        }
+
+        val checksumPublicado = extraerSha256(
+            descargarTextoVerificacion(publicacion.checksumUrl),
+            publicacion.apkNombre
+        )
+        val checksumCalculado = calcularSha256(partial)
+        if (!MessageDigest.isEqual(
+                checksumPublicado.toByteArray(Charsets.US_ASCII),
+                checksumCalculado.toByteArray(Charsets.US_ASCII)
+            )) {
+            error("La verificación SHA-256 ha fallado. El APK no se instalará.")
+        }
+
         if (!partial.renameTo(target)) error("No se pudo preparar el archivo descargado.")
         target
     } catch (cancelada: CancellationException) {
         partial.delete()
+        target.delete()
         throw cancelada
     } catch (e: Exception) {
         partial.delete()
+        target.delete()
         throw e
     } finally {
         connection.disconnect()
@@ -311,11 +385,12 @@ fun ActualizadorGitHub() {
                                 bytesTotales = total
                                 if (total > 0L) progreso = (actual.toFloat() / total.toFloat()).coerceIn(0f, 1f)
                             }
-                            mensaje = "Descarga completada (${formatoMb(apkDescargado?.length() ?: 0L)}). Pulsa Instalar APK descargado para continuar."
+                            mensaje = "Descarga completada y SHA-256 verificado correctamente (${formatoMb(apkDescargado?.length() ?: 0L)}). Ya puedes instalar el APK."
                         } catch (_: CancellationException) {
                             mensaje = "Descarga cancelada."
                         } catch (e: Exception) {
-                            mensaje = "No se pudo descargar el APK: ${e.localizedMessage ?: "error de descarga"}"
+                            apkDescargado = null
+                            mensaje = "No se pudo verificar o descargar el APK: ${e.localizedMessage ?: "error de descarga"}"
                         } finally {
                             descargando = false
                             descargaJob = null
