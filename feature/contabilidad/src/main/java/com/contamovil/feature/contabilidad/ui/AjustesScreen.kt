@@ -86,6 +86,7 @@ private fun AjustesCategoriaScreen(
     vm: AjustesViewModel = hiltViewModel()
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
+    BackHandler(enabled = ui.trabajando) { }
     val tipo by vm.tipoEntidad.collectAsStateWithLifecycle()
     val planVm: PlanCuentasViewModel = hiltViewModel()
     val tipoPlan by planVm.tipoEntidad.collectAsStateWithLifecycle()
@@ -179,6 +180,20 @@ private fun AjustesCategoriaScreen(
                 } }
             }
         }
+    }
+
+    if (ui.trabajando) {
+        AlertDialog(
+            onDismissRequest = { },
+            title = { Text("Procesando respaldo") },
+            text = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CircularProgressIndicator()
+                    Text("No cierres la aplicación mientras se completa la operación.")
+                }
+            },
+            confirmButton = { }
+        )
     }
 
     ui.pendiente?.let {

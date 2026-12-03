@@ -42,6 +42,7 @@ class AjustesViewModel @Inject constructor(
 
 
     fun exportar(destino: Uri) {
+        if (_ui.value.trabajando) return
         _ui.update { it.copy(trabajando = true, mensaje = null) }
         viewModelScope.launch {
             val resultado = manager.exportar(destino)
@@ -58,11 +59,18 @@ class AjustesViewModel @Inject constructor(
         }
     }
 
-    fun pedirRestaurar(origen: Uri) = _ui.update { it.copy(pendiente = origen, mensaje = null) }
+    fun pedirRestaurar(origen: Uri) {
+        if (_ui.value.trabajando) return
+        _ui.update { it.copy(pendiente = origen, mensaje = null) }
+    }
 
-    fun cancelarRestaurar() = _ui.update { it.copy(pendiente = null) }
+    fun cancelarRestaurar() {
+        if (_ui.value.trabajando) return
+        _ui.update { it.copy(pendiente = null) }
+    }
 
     fun confirmarRestaurar() {
+        if (_ui.value.trabajando) return
         val origen = _ui.value.pendiente ?: return
         _ui.update { it.copy(pendiente = null, trabajando = true, mensaje = null) }
         viewModelScope.launch {
@@ -75,8 +83,8 @@ class AjustesViewModel @Inject constructor(
                     )
                     !manager.baseAbierta() -> it.copy(
                         trabajando = false,
-                        reinicio = "La restauración no se completó (${resultado.exceptionOrNull()?.message}). " +
-                            "La app debe reiniciarse."
+                        reinicio = resultado.exceptionOrNull()?.message
+                            ?: "La base de datos quedó cerrada. Reinicia la aplicación."
                     )
                     else -> it.copy(
                         trabajando = false,
