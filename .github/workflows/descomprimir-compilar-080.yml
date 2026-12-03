@@ -1,0 +1,194 @@
+name: Aplicar ZIP y compilar ContaMovil 0.8.0
+
+on:
+  workflow_dispatch:
+    inputs:
+      archivo:
+        description: "Nombre del ZIP subido a la raíz del repositorio"
+        required: true
+        default: "ContaMovil-documentacion-plantillas-actualizadas.zip"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: contamovil-update-stabilization-080
+  cancel-in-progress: false
+
+jobs:
+  actualizar-y-compilar:
+    name: Aplicar ZIP, probar y compilar
+    runs-on: ubuntu-latest
+
+    if: github.ref == 'refs/heads/stabilization/0.8.0'
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+        with:
+          ref: stabilization/0.8.0
+          fetch-depth: 0
+
+      - name: Validar y aplicar ZIP
+        env:
+          UPDATE_ZIP: ${{ inputs.archivo }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY'
+          import os
+          import shutil
+          import zipfile
+          from pathlib import Path, PurePosixPath
+
+          root = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          archive = (root / os.environ["UPDATE_ZIP"]).resolve()
+          staging = root / "_contamovil_staging"
+
+          # El ZIP debe estar directamente en la raíz del repositorio.
+          if archive.parent != root or not archive.is_file():
+              raise SystemExit(
+                  "ERROR: No se encontró el ZIP en la raíz del repositorio."
+              )
+
+          if not zipfile.is_zipfile(archive):
+              raise SystemExit("ERROR: El archivo indicado no es un ZIP válido.")
+
+          if staging.exists():
+              shutil.rmtree(staging)
+          staging.mkdir(parents=True)
+
+          with zipfile.ZipFile(archive, "r") as z:
+              for info in z.infolist():
+                  path = PurePosixPath(info.filename)
+
+                  if path.is_absolute() or ".." in path.parts:
+                      raise SystemExit(
+                          f"ERROR: Ruta no permitida dentro del ZIP: {info.filename}"
+                      )
+
+                  mode = info.external_attr >> 16
+                  if (mode & 0o170000) == 0o120000:
+                      raise SystemExit(
+                          f"ERROR: Enlace simbólico no permitido: {info.filename}"
+                      )
+
+              z.extractall(staging)
+
+          # Admite tanto un ZIP del proyecto completo (con settings.gradle.kts)
+          # como un ZIP parcial con rutas relativas a la raíz (docs/, .github/, etc.).
+          candidates = [p.parent for p in staging.rglob("settings.gradle.kts")]
+          candidates += [p.parent for p in staging.rglob("settings.gradle")]
+          candidates = list(dict.fromkeys(candidates))
+
+          if len(candidates) > 1:
+              raise SystemExit(
+                  "ERROR: El ZIP contiene más de un proyecto Gradle; no se aplicó."
+              )
+
+          source = candidates[0] if candidates else staging
+
+          for item in source.iterdir():
+              destination = root / item.name
+
+              if item.name in {".git", "_contamovil_staging"}:
+                  continue
+
+              # Nunca reemplazar workflows con un ZIP de actualización.
+              # Se pueden actualizar las plantillas de Issues dentro de .github.
+              if item.name == ".github":
+                  if item.is_dir():
+                      shutil.copytree(
+                          item,
+                          destination,
+                          dirs_exist_ok=True,
+                          ignore=shutil.ignore_patterns("workflows"),
+                      )
+                  continue
+
+              if item.is_dir():
+                  shutil.copytree(item, destination, dirs_exist_ok=True)
+              else:
+                  shutil.copy2(item, destination)
+
+          if not (root / "settings.gradle.kts").is_file():
+              raise SystemExit(
+                  "ERROR: No se encontró settings.gradle.kts en el repositorio después de aplicar el ZIP."
+              )
+
+          print("ZIP aplicado correctamente.")
+          print("Los workflows existentes se conservaron.")
+          print(f"Tipo de ZIP: {'proyecto completo' if candidates else 'actualización parcial'}")
+          print(f"Directorio de origen: {source}")
+          PY
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Instalar componentes Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "platform-tools"
+
+      - name: Configurar Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Ejecutar pruebas unitarias
+        run: gradle --no-daemon test
+
+      - name: Compilar APK Debug de ContaMovil 0.8.0
+        run: |
+          gradle --no-daemon assembleDebug \
+            -PappVersionName="0.8.0" \
+            -PappVersionCode="8000"
+
+      - name: Eliminar ZIP y archivos temporales
+        env:
+          UPDATE_ZIP: ${{ inputs.archivo }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -f "$UPDATE_ZIP"
+          rm -rf _contamovil_staging
+
+      - name: Guardar cambios en stabilization/0.8.0
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A
+
+          if git diff --cached --quiet; then
+            echo "No hay cambios nuevos para guardar."
+          else
+            git commit -m "Actualizar documentación y plantillas de ContaMovil 0.8.0"
+            git push origin HEAD:stabilization/0.8.0
+          fi
+
+      - name: Publicar APK Debug como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: ContaMovil-0.8.0-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
