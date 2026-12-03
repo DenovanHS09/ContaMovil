@@ -165,4 +165,41 @@ class ActualizadorGitHubTest {
         val limpio = limpiarMarkdown("## Novedades\n**Nuevo** actualizador con `Range`\n\n\n\nFin")
         assertEquals("Novedades\nNuevo actualizador con Range\n\nFin", limpio)
     }
+
+    @Test
+    fun vinetasDeMarkdownSeConviertenEnPuntos() {
+        assertEquals("• Uno\n• Dos", limpiarMarkdown("- Uno\n* Dos"))
+    }
+
+    @Test
+    fun descripcionCortaTomaElTextoDespuesDelGuionDelNombre() {
+        assertEquals(
+            "Anulación de comprobantes",
+            descripcionCorta("ContaMovil 0.7.1 – Anulación de comprobantes", "ContaMovil 0.7.1 – Otro texto")
+        )
+    }
+
+    @Test
+    fun descripcionCortaUsaLaPrimeraLineaDeNotasSinRepetirElNombre() {
+        assertEquals(
+            "Rediseño integral",
+            descripcionCorta("ContaMovil 0.7.0", "ContaMovil 0.7.0 – Rediseño integral\n\n• Detalle")
+        )
+        assertEquals(
+            "Detalle",
+            descripcionCorta("ContaMovil 0.5", "ContaMovil 0.5\n• Detalle")
+        )
+        assertEquals("", descripcionCorta("ContaMovil 0.5", ""))
+    }
+
+    @Test
+    fun notasSinTituloRepetidoSoloQuitaLaLineaIgualAlNombre() {
+        assertEquals(
+            "• Uno",
+            notasSinTituloRepetido("ContaMovil 0.7.1\n\n• Uno", "ContaMovil 0.7.1")
+        )
+        val conTexto = "ContaMovil 0.7.0 – Rediseño\n• Uno"
+        assertEquals(conTexto, notasSinTituloRepetido(conTexto, "ContaMovil 0.7.0"))
+        assertEquals("ContaMovil 0.5", notasSinTituloRepetido("ContaMovil 0.5", "ContaMovil 0.5"))
+    }
 }
