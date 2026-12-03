@@ -27,7 +27,8 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v4
         with:
-          ref: stabilization/0.8.0
+          # Usa exactamente la rama seleccionada en "Run workflow".
+          ref: ${{ github.ref }}
           fetch-depth: 0
 
       - name: Validar y aplicar ZIP
@@ -182,7 +183,7 @@ jobs:
             echo "No hay cambios nuevos para guardar."
           else
             git commit -m "Actualizar documentación y plantillas de ContaMovil 0.8.0"
-            git push origin HEAD:stabilization/0.8.0
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
 
       - name: Publicar APK Debug como artefacto
@@ -192,3 +193,4 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+          
