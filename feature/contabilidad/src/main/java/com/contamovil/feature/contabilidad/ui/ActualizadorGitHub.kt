@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.content.pm.PackageManager
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -70,8 +71,7 @@ private data class PublicacionContaMovil(
     val apkUrl: String,
     val apkNombre: String,
     val apkBytes: Long,
-    val checksumUrl: String,
-    val versionCode: Long
+    val checksumUrl: String
 )
 
 private fun formatoMb(bytes: Long): String =
@@ -83,13 +83,68 @@ private fun versionCodeInstalado(context: Context): Long {
     return if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
 }
 
-private fun versionCodeDesdeTag(tag: String): Long {
-    val m = Regex("v?(\\d+)\\.(\\d+)(?:\\.(\\d+))?.*").matchEntire(tag) ?: return -1L
-    val major = m.groupValues[1].toLongOrNull() ?: return -1L
-    val minor = m.groupValues[2].toLongOrNull() ?: return -1L
-    val patch = m.groupValues[3].ifBlank { "0" }.toLongOrNull() ?: return -1L
-    return major * 1_000_000L + minor * 1_000L + patch
+
+@Suppress("DEPRECATION")
+private fun obtenerHuellasCertificado(
+    packageInfo: android.content.pm.PackageInfo
+): Set<String> {
+    val firmas = if (Build.VERSION.SDK_INT >= 28) {
+        packageInfo.signingInfo?.apkContentsSigners
+    } else {
+        packageInfo.signatures
+    } ?: error("No se pudo obtener el certificado de firma.")
+
+    if (firmas.isEmpty()) {
+        error("El APK no contiene un certificado de firma válido.")
+    }
+
+    return firmas.map { firma ->
+        MessageDigest.getInstance("SHA-256")
+            .digest(firma.toByteArray())
+            .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
+    }.toSet()
 }
+
+@Suppress("DEPRECATION")
+private fun validarApkDescargado(context: Context, archivo: File) {
+    require(archivo.isFile && archivo.length() >= 100_000L) {
+        "El archivo APK no existe o está incompleto."
+    }
+
+    val packageManager = context.packageManager
+    val flags = if (Build.VERSION.SDK_INT >= 28) {
+        PackageManager.GET_SIGNING_CERTIFICATES
+    } else {
+        PackageManager.GET_SIGNATURES
+    }
+
+    val infoApk = packageManager.getPackageArchiveInfo(archivo.absolutePath, flags)
+        ?: error("El archivo descargado no es un APK válido.")
+
+    if (infoApk.packageName != context.packageName) {
+        error("El APK pertenece a otra aplicación. Instalación rechazada.")
+    }
+
+    val versionCodeNuevo = if (Build.VERSION.SDK_INT >= 28) {
+        infoApk.longVersionCode
+    } else {
+        infoApk.versionCode.toLong()
+    }
+    val versionCodeActual = versionCodeInstalado(context)
+
+    if (versionCodeNuevo <= versionCodeActual) {
+        error("La versión descargada no es superior a la instalada. No se realizará la instalación.")
+    }
+
+    val infoInstalada = packageManager.getPackageInfo(context.packageName, flags)
+    val huellasNuevas = obtenerHuellasCertificado(infoApk)
+    val huellasInstaladas = obtenerHuellasCertificado(infoInstalada)
+
+    if (huellasNuevas != huellasInstaladas) {
+        error("El certificado del APK no coincide con el de ContaMovil. Instalación rechazada.")
+    }
+}
+
 
 /**
  * Comprueba el protocolo, el puerto y el host de cada URL, incluida cada
@@ -197,7 +252,8 @@ private fun consultarPublicaciones(incluirPreliminares: Boolean): PublicacionCon
                 if (name.endsWith(".apk", ignoreCase = true) && apk == null) {
                     apk = candidate
                 } else if (name.endsWith(".apk.sha256", ignoreCase = true)) {
-                    checksums[name.removeSuffix(".sha256")] =
+                    val nombreApk = name.substring(0, name.length - ".sha256".length)
+                    checksums[nombreApk] =
                         candidate.optString("browser_download_url")
                 }
             }
@@ -216,8 +272,7 @@ private fun consultarPublicaciones(incluirPreliminares: Boolean): PublicacionCon
                 apkUrl = selected.optString("browser_download_url"),
                 apkNombre = selected.optString("name"),
                 apkBytes = selected.optLong("size", -1L),
-                checksumUrl = checksumUrl,
-                versionCode = versionCodeDesdeTag(tag)
+                checksumUrl = checksumUrl
             )
         }
 
@@ -290,12 +345,19 @@ private suspend fun descargarApk(
 
                     output.write(buffer, 0, leidos)
                     descargados += leidos
-                    onProgress(descargados, total)
+                    if (descargados % (256L * 1024L) < leidos || leidos < buffer.size) {
+                        withContext(Dispatchers.Main) {
+                            onProgress(descargados, total)
+                        }
+                    }
                 }
             }
         }
 
         coroutineContext.ensureActive()
+        withContext(Dispatchers.Main) {
+            onProgress(descargados, total)
+        }
 
         if (!partial.exists() || partial.length() < 100_000L) {
             error("La descarga del APK está incompleta o no es válida.")
@@ -319,6 +381,8 @@ private suspend fun descargarApk(
             error("La verificación SHA-256 ha fallado. El APK no se instalará.")
         }
 
+        coroutineContext.ensureActive()
+        validarApkDescargado(context, partial)
         coroutineContext.ensureActive()
 
         if (!partial.renameTo(target)) {
@@ -396,14 +460,6 @@ fun ActualizadorGitHub() {
         }
     }
 
-    val codigoInstalado = remember {
-        try {
-            versionCodeInstalado(context)
-        } catch (_: Exception) {
-            0L
-        }
-    }
-
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(
             Modifier.fillMaxWidth().padding(16.dp),
@@ -446,6 +502,7 @@ fun ActualizadorGitHub() {
                 onClick = {
                     buscando = true
                     publicacion = null
+                    apkDescargado = null
                     mensaje = "Consultando GitHub…"
 
                     scope.launch {
@@ -454,17 +511,12 @@ fun ActualizadorGitHub() {
                                 consultarPublicaciones(incluirPreliminares)
                             }
 
-                            publicacion = resultado?.takeIf {
-                                it.versionCode > codigoInstalado
-                            }
-
+                            publicacion = resultado
                             mensaje = when {
                                 resultado == null ->
                                     "No se encontró una publicación con un APK y su archivo SHA-256."
-                                publicacion == null ->
-                                    "ContaMovil está actualizada según el canal seleccionado."
                                 else ->
-                                    "Hay una nueva versión disponible. Revisa sus novedades antes de descargarla."
+                                    "Se encontró una publicación. La versión y el certificado se comprobarán al descargar el APK."
                             }
                         } catch (e: Exception) {
                             mensaje = "No se pudo consultar GitHub: ${
@@ -534,10 +586,8 @@ fun ActualizadorGitHub() {
 
                 OutlinedButton(
                     onClick = {
+                        mensaje = "Cancelando descarga y eliminando el archivo parcial…"
                         descargaJob?.cancel()
-                        descargaJob = null
-                        descargando = false
-                        mensaje = "Descarga cancelada. El archivo parcial se eliminará."
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -575,6 +625,7 @@ fun ActualizadorGitHub() {
                         confirmarDescarga = false
                         val seleccion = publicacion ?: return@TextButton
 
+                        apkDescargado = null
                         progreso = 0f
                         bytesDescargados = 0L
                         bytesTotales = seleccion.apkBytes
@@ -583,21 +634,17 @@ fun ActualizadorGitHub() {
                         descargaJob = scope.launch {
                             try {
                                 apkDescargado = descargarApk(context, seleccion) { actual, total ->
-    scope.launch {
-        bytesDescargados = actual
-        bytesTotales = total
-
-        if (total > 0L) {
-            progreso = (actual.toFloat() / total.toFloat())
-                .coerceIn(0f, 1f)
-        }
-    }
+                                    bytesDescargados = actual
+                                    bytesTotales = total
+                                    if (total > 0L) {
+                                        progreso = (actual.toFloat() / total.toFloat())
+                                            .coerceIn(0f, 1f)
+                                    }
                                 }
 
                                 mensaje =
-                                    "Descarga completada y SHA-256 verificado correctamente " +
-                                    "(${formatoMb(apkDescargado?.length() ?: 0L)}). " +
-                                    "Ya puedes instalar el APK."
+                                    "APK descargado y validado correctamente: SHA-256, paquete, " +
+                                    "versión y certificado. Ya puedes instalarlo."
                             } catch (_: CancellationException) {
                                 mensaje = "Descarga cancelada."
                             } catch (e: Exception) {
