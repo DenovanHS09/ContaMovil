@@ -9,6 +9,20 @@ import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Switch
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -60,12 +74,16 @@ import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.UnknownHostException
 import java.security.MessageDigest
+import java.text.DateFormat
+import java.util.Date
 import kotlin.math.roundToInt
 
 private const val REPOSITORIO_API =
     "https://api.github.com/repos/DenovanHS09/ContaMovil/releases?per_page=30"
 private const val PREF_ACTUALIZADOR = "contamovil_actualizador"
 private const val KEY_PRELIMINARES = "incluir_preliminares"
+private const val KEY_ULTIMA_COMPROBACION = "ultima_comprobacion"
+private const val URL_RELEASES = "https://github.com/DenovanHS09/ContaMovil/releases"
 
 /** Tamaño mínimo para considerar que un archivo puede ser un APK completo. */
 private const val BYTES_MINIMOS_APK = 100_000L
@@ -119,7 +137,8 @@ internal data class PublicacionContaMovil(
     val apkUrl: String,
     val apkNombre: String,
     val apkBytes: Long,
-    val checksumUrl: String
+    val checksumUrl: String,
+    val paginaUrl: String = ""
 ) {
     val verificable: Boolean
         get() = apkUrl.isNotBlank() &&
@@ -232,6 +251,7 @@ internal fun formatoFecha(iso: String): String {
 }
 
 private val REGEX_ENCABEZADO_MARKDOWN = Regex("^\\s{0,3}#{1,6}\\s*")
+private val REGEX_VINETA_MARKDOWN = Regex("^(\\s*)[-*]\\s+")
 private val REGEX_SALTOS = Regex("\n{3,}")
 
 internal fun limpiarMarkdown(texto: String): String =
@@ -240,11 +260,74 @@ internal fun limpiarMarkdown(texto: String): String =
         .joinToString("\n") { linea ->
             linea.trimEnd()
                 .replace(REGEX_ENCABEZADO_MARKDOWN, "")
+                .replace(REGEX_VINETA_MARKDOWN, "\$1• ")
                 .replace("**", "")
                 .replace("`", "")
         }
         .replace(REGEX_SALTOS, "\n\n")
         .trim()
+
+private fun repiteNombre(linea: String, nombre: String): Boolean =
+    nombre.isNotBlank() && linea.trim().startsWith(nombre.trim(), ignoreCase = true)
+
+private fun textoDespuesDeGuion(linea: String): String? =
+    linea.split(" – ", " - ", limit = 2)
+        .takeIf { it.size == 2 }
+        ?.get(1)
+        ?.trim()
+        ?.takeIf { it.isNotBlank() }
+
+/** Resumen de una línea para la lista de versiones, sin repetir el nombre. */
+internal fun descripcionCorta(nombre: String, notas: String): String {
+    textoDespuesDeGuion(nombre)?.let { return it }
+
+    val lineas = notas.lines()
+        .map { it.trim().removePrefix("• ").trim() }
+        .filter { it.isNotBlank() }
+    val primera = lineas.firstOrNull() ?: return ""
+
+    if (repiteNombre(primera, nombre)) {
+        textoDespuesDeGuion(primera)?.let { return it }
+        return lineas.drop(1).firstOrNull().orEmpty()
+    }
+    return primera
+}
+
+/** Quita la primera línea de las notas solo si es exactamente el nombre de la versión. */
+internal fun notasSinTituloRepetido(notas: String, nombre: String): String {
+    val lineas = notas.lines()
+    val indice = lineas.indexOfFirst { it.isNotBlank() }
+    if (indice < 0 || !lineas[indice].trim().equals(nombre.trim(), ignoreCase = true)) {
+        return notas
+    }
+    return lineas.drop(indice + 1).joinToString("\n").trim().ifBlank { notas }
+}
+
+private fun versionVisible(tag: String): String =
+    tag.trim().removePrefix("v").removePrefix("V")
+
+private fun urlPaginaGitHubPermitida(texto: String): Boolean =
+    try {
+        val url = URL(texto)
+        url.protocol.equals("https", ignoreCase = true) &&
+            url.host.equals("github.com", ignoreCase = true) &&
+            url.userInfo == null
+    } catch (_: Exception) {
+        false
+    }
+
+private fun abrirEnNavegador(context: Context, url: String): Boolean {
+    if (!urlPaginaGitHubPermitida(url)) return false
+    return try {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+        true
+    } catch (_: Exception) {
+        false
+    }
+}
 
 internal fun extraerSha256(texto: String, nombreEsperado: String): String {
     val coincidencia = Regex("(?m)^([a-fA-F0-9]{64})\\s+\\*?(.+?)\\s*$")
@@ -575,7 +658,9 @@ private fun interpretarPublicaciones(json: String): List<PublicacionContaMovil> 
             apkUrl = apk?.optString("browser_download_url").orEmpty(),
             apkNombre = apk?.optString("name").orEmpty(),
             apkBytes = apk?.optLong("size", -1L) ?: -1L,
-            checksumUrl = apk?.let { checksums[it.optString("name")] }.orEmpty()
+            checksumUrl = apk?.let { checksums[it.optString("name")] }.orEmpty(),
+            paginaUrl = release.optString("html_url").takeIf { urlPaginaGitHubPermitida(it) }
+                ?: "$URL_RELEASES/tag/${Uri.encode(tag)}"
         )
     }
 
@@ -959,15 +1044,23 @@ private sealed interface EstadoActualizador {
 
 private fun resumenEstado(estado: EstadoActualizador): String = when (estado) {
     is EstadoActualizador.Buscando -> "Buscando actualizaciones…"
-    is EstadoActualizador.Actualizada -> "ContaMovil está actualizada"
-    is EstadoActualizador.Disponible -> "Hay una actualización disponible"
+    is EstadoActualizador.Actualizada -> "Tienes la última versión"
+    is EstadoActualizador.Disponible -> "Actualización disponible"
     is EstadoActualizador.Descargando -> "Descargando la actualización"
     is EstadoActualizador.Verificando -> "Verificando la descarga"
     is EstadoActualizador.Interrumpida -> "Descarga pendiente"
     is EstadoActualizador.ListoParaInstalar -> "Lista para instalar"
-    is EstadoActualizador.ErrorConsulta -> "No se pudo buscar actualizaciones"
+    is EstadoActualizador.ErrorConsulta -> "No se pudo buscar"
     is EstadoActualizador.ErrorDescarga -> "No se pudo completar la descarga"
 }
+
+private fun textoUltimaComprobacion(milisegundos: Long): String =
+    if (milisegundos <= 0L) {
+        "Nunca"
+    } else {
+        DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+            .format(Date(milisegundos))
+    }
 
 @Composable
 fun ActualizadorGitHub() {
@@ -990,7 +1083,10 @@ fun ActualizadorGitHub() {
     var recarga by remember { mutableIntStateOf(0) }
     var forzarConsulta by remember { mutableStateOf(false) }
     var confirmarDescarga by remember { mutableStateOf(false) }
-    var notasExpandidas by remember { mutableStateOf(false) }
+    var detalleVersion by remember { mutableStateOf<PublicacionContaMovil?>(null) }
+    var ultimaComprobacion by remember {
+        mutableLongStateOf(prefs.getLong(KEY_ULTIMA_COMPROBACION, 0L))
+    }
     var descargaJob by remember { mutableStateOf<Job?>(null) }
 
     val textoVersionInstalada = remember {
@@ -1014,11 +1110,12 @@ fun ActualizadorGitHub() {
         aviso = null
         oferta = null
         apkListo = null
-        notasExpandidas = false
 
         try {
             val versiones = withContext(Dispatchers.IO) { consultarVersiones(forzar) }
             historial = versiones
+            ultimaComprobacion = System.currentTimeMillis()
+            prefs.edit().putLong(KEY_ULTIMA_COMPROBACION, ultimaComprobacion).apply()
 
             if (versionInstalada == null) {
                 estado = EstadoActualizador.ErrorConsulta(
@@ -1057,6 +1154,12 @@ fun ActualizadorGitHub() {
     fun buscarDeNuevo() {
         forzarConsulta = true
         recarga++
+    }
+
+    fun abrirPagina(url: String) {
+        if (!abrirEnNavegador(context, url)) {
+            aviso = "No se pudo abrir la página de GitHub."
+        }
     }
 
     fun iniciarDescarga(publicacion: PublicacionContaMovil) {
@@ -1160,7 +1263,23 @@ fun ActualizadorGitHub() {
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        EncabezadoActualizaciones(textoVersionInstalada, estado)
+        TarjetaVersionInstalada(textoVersionInstalada)
+
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            TarjetaDato(
+                "Última comprobación",
+                textoUltimaComprobacion(ultimaComprobacion),
+                Modifier.weight(1f)
+            )
+            TarjetaDato(
+                "Canal",
+                if (incluirPreliminares) "Preliminar" else "Estable",
+                Modifier.weight(1f)
+            )
+        }
 
         val colorTarjeta = when (estado) {
             is EstadoActualizador.ListoParaInstalar -> MaterialTheme.colorScheme.primaryContainer
@@ -1181,7 +1300,7 @@ fun ActualizadorGitHub() {
 
                 when (val actual = estado) {
                     is EstadoActualizador.Buscando -> {
-                        Text("Buscando actualizaciones", style = MaterialTheme.typography.titleMedium)
+                        Text(resumenEstado(actual), style = MaterialTheme.typography.titleMedium)
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         Text(
                             "Consultando las publicaciones de GitHub…",
@@ -1190,22 +1309,24 @@ fun ActualizadorGitHub() {
                     }
 
                     is EstadoActualizador.Actualizada -> {
-                        Text("Estás al día", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "No hay una versión superior a $textoVersionInstalada en el canal $nombreCanal.",
-                            style = MaterialTheme.typography.bodyMedium
+                        CabeceraEstado(
+                            simbolo = "✓",
+                            titulo = resumenEstado(actual),
+                            detalle = "No hay una versión superior a $textoVersionInstalada " +
+                                "en el canal $nombreCanal."
                         )
-                        OutlinedButton(
-                            onClick = { buscarDeNuevo() },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
+                        TextButton(onClick = { buscarDeNuevo() }) {
                             Text("Buscar de nuevo")
                         }
                     }
 
                     is EstadoActualizador.ErrorConsulta -> {
-                        Text("No se pudo buscar", style = MaterialTheme.typography.titleMedium)
-                        Text(actual.mensaje, style = MaterialTheme.typography.bodyMedium)
+                        CabeceraEstado(
+                            simbolo = "!",
+                            titulo = resumenEstado(actual),
+                            detalle = actual.mensaje,
+                            esError = true
+                        )
                         Button(
                             onClick = { buscarDeNuevo() },
                             modifier = Modifier.fillMaxWidth()
@@ -1216,41 +1337,46 @@ fun ActualizadorGitHub() {
 
                     else -> {
                         if (publicacion != null) {
-                            Text(
-                                resumenEstado(actual),
-                                style = MaterialTheme.typography.titleMedium
-                            )
-
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    publicacion.nombre,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Insignia(
-                                    if (publicacion.preliminar) "Preliminar" else "Estable",
-                                    publicacion.preliminar
-                                )
+                            val simbolo = when (actual) {
+                                is EstadoActualizador.ListoParaInstalar -> "✓"
+                                is EstadoActualizador.ErrorDescarga -> "!"
+                                else -> "↓"
                             }
-                            Text(
-                                "${publicacion.tag} · APK ${formatoMb(publicacion.apkBytes)}",
-                                style = MaterialTheme.typography.labelMedium
+                            val detalle = if (actual is EstadoActualizador.ErrorDescarga) {
+                                actual.mensaje
+                            } else {
+                                "Versión ${versionVisible(publicacion.tag)} · " +
+                                    "APK ${formatoMb(publicacion.apkBytes)}"
+                            }
+
+                            CabeceraEstado(
+                                simbolo = simbolo,
+                                titulo = resumenEstado(actual),
+                                detalle = detalle,
+                                esError = actual is EstadoActualizador.ErrorDescarga
                             )
 
-                            val notasLargas = publicacion.notas.length > 200 ||
-                                publicacion.notas.count { it == '\n' } >= 5
-                            Text(
-                                publicacion.notas,
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = if (notasExpandidas) Int.MAX_VALUE else 5,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (notasLargas) {
-                                TextButton(onClick = { notasExpandidas = !notasExpandidas }) {
-                                    Text(if (notasExpandidas) "Ver menos" else "Ver más")
+                            if (actual !is EstadoActualizador.ErrorDescarga) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    InsigniaTipo(publicacion.preliminar)
+                                    if (publicacion.fecha.isNotBlank()) {
+                                        Text(
+                                            publicacion.fecha,
+                                            style = MaterialTheme.typography.labelMedium
+                                        )
+                                    }
+                                }
+                                Text(
+                                    notasSinTituloRepetido(publicacion.notas, publicacion.nombre),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 4,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                TextButton(onClick = { detalleVersion = publicacion }) {
+                                    Text("Ver novedades")
                                 }
                             }
 
@@ -1262,10 +1388,7 @@ fun ActualizadorGitHub() {
                                     ) {
                                         Text("Descargar actualización")
                                     }
-                                    TextButton(
-                                        onClick = { buscarDeNuevo() },
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
+                                    TextButton(onClick = { buscarDeNuevo() }) {
                                         Text("Volver a buscar")
                                     }
                                 }
@@ -1278,10 +1401,7 @@ fun ActualizadorGitHub() {
                                     ) {
                                         Text("Reanudar descarga")
                                     }
-                                    TextButton(
-                                        onClick = { descartarParcial(publicacion) },
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
+                                    TextButton(onClick = { descartarParcial(publicacion) }) {
                                         Text("Descartar y empezar de nuevo")
                                     }
                                 }
@@ -1326,7 +1446,6 @@ fun ActualizadorGitHub() {
                                 }
 
                                 is EstadoActualizador.ErrorDescarga -> {
-                                    Text(actual.mensaje, style = MaterialTheme.typography.bodyMedium)
                                     Button(
                                         onClick = { iniciarDescarga(publicacion) },
                                         modifier = Modifier.fillMaxWidth()
@@ -1347,7 +1466,8 @@ fun ActualizadorGitHub() {
             }
         }
 
-        SelectorCanal(
+        EtiquetaSeccion("Ajustes")
+        TarjetaAjustes(
             incluirPreliminares = incluirPreliminares,
             habilitado = !ocupado,
             onCambio = { nuevo ->
@@ -1358,7 +1478,19 @@ fun ActualizadorGitHub() {
             }
         )
 
-        SeccionHistorial(historial, versionInstalada)
+        EtiquetaSeccion("Versiones anteriores")
+        TarjetaHistorial(
+            historial = historial,
+            instalada = versionInstalada,
+            onDetalle = { detalleVersion = it }
+        )
+
+        TextButton(
+            onClick = { abrirPagina(URL_RELEASES) },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Ver todas las versiones en GitHub")
+        }
     }
 
     if (confirmarDescarga) {
@@ -1392,28 +1524,118 @@ fun ActualizadorGitHub() {
             }
         )
     }
+
+    detalleVersion?.let { version ->
+        AlertDialog(
+            onDismissRequest = { detalleVersion = null },
+            title = { Text("Novedades de ${versionVisible(version.tag)}") },
+            text = {
+                Column(
+                    Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())
+                ) {
+                    Text(
+                        notasSinTituloRepetido(version.notas, version.nombre),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { detalleVersion = null }) {
+                    Text("Cerrar")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { abrirPagina(version.paginaUrl.ifBlank { URL_RELEASES }) }
+                ) {
+                    Text("Ver en GitHub")
+                }
+            }
+        )
+    }
 }
 
 @Composable
-private fun EncabezadoActualizaciones(versionTexto: String, estado: EstadoActualizador) {
-    val hayError = estado is EstadoActualizador.ErrorConsulta ||
-        estado is EstadoActualizador.ErrorDescarga
-
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+private fun TarjetaVersionInstalada(version: String) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
     ) {
-        Text("Actualizaciones", style = MaterialTheme.typography.titleLarge)
-        Text(
-            resumenEstado(estado),
-            style = MaterialTheme.typography.titleSmall,
-            color = if (hayError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-        )
-        Text(
-            "Versión instalada: $versionTexto",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text("Versión instalada", style = MaterialTheme.typography.titleMedium)
+            Text(
+                version,
+                style = MaterialTheme.typography.headlineMedium,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+private fun TarjetaDato(titulo: String, valor: String, modifier: Modifier) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(titulo, style = MaterialTheme.typography.labelMedium)
+            Text(valor, style = MaterialTheme.typography.titleSmall)
+        }
+    }
+}
+
+@Composable
+private fun EtiquetaSeccion(texto: String) {
+    Text(
+        texto,
+        modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary
+    )
+}
+
+@Composable
+private fun IconoEstado(simbolo: String, esError: Boolean) {
+    Surface(
+        modifier = Modifier.size(36.dp),
+        shape = CircleShape,
+        color = if (esError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(
+                simbolo,
+                style = MaterialTheme.typography.titleMedium,
+                color = if (esError) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onPrimary
+            )
+        }
+    }
+}
+
+@Composable
+private fun CabeceraEstado(
+    simbolo: String,
+    titulo: String,
+    detalle: String,
+    esError: Boolean = false
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconoEstado(simbolo, esError)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(titulo, style = MaterialTheme.typography.titleMedium)
+            Text(detalle, style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
 
@@ -1434,45 +1656,44 @@ private fun BloqueProgreso(descargados: Long, total: Long) {
 }
 
 @Composable
-private fun Insignia(texto: String, preliminar: Boolean) {
-    Surface(
-        shape = MaterialTheme.shapes.small,
-        color = if (preliminar) {
-            MaterialTheme.colorScheme.tertiaryContainer
-        } else {
-            MaterialTheme.colorScheme.secondaryContainer
-        }
-    ) {
+private fun Insignia(texto: String, contenedor: Color, contenido: Color) {
+    Surface(shape = MaterialTheme.shapes.small, color = contenedor) {
         Text(
             texto,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
             style = MaterialTheme.typography.labelSmall,
-            color = if (preliminar) {
-                MaterialTheme.colorScheme.onTertiaryContainer
-            } else {
-                MaterialTheme.colorScheme.onSecondaryContainer
-            }
+            color = contenido
         )
     }
 }
 
 @Composable
-private fun BotonCanal(
-    texto: String,
-    seleccionado: Boolean,
-    habilitado: Boolean,
-    modifier: Modifier,
-    onClick: () -> Unit
-) {
-    if (seleccionado) {
-        Button(onClick = onClick, enabled = habilitado, modifier = modifier) { Text(texto) }
+private fun InsigniaTipo(preliminar: Boolean) {
+    if (preliminar) {
+        Insignia(
+            "Preliminar",
+            MaterialTheme.colorScheme.tertiaryContainer,
+            MaterialTheme.colorScheme.onTertiaryContainer
+        )
     } else {
-        OutlinedButton(onClick = onClick, enabled = habilitado, modifier = modifier) { Text(texto) }
+        Insignia(
+            "Estable",
+            MaterialTheme.colorScheme.secondaryContainer,
+            MaterialTheme.colorScheme.onSecondaryContainer
+        )
     }
 }
 
 @Composable
-private fun SelectorCanal(
+private fun Separador() {
+    Surface(
+        modifier = Modifier.fillMaxWidth().height(1.dp),
+        color = MaterialTheme.colorScheme.outlineVariant
+    ) {}
+}
+
+@Composable
+private fun TarjetaAjustes(
     incluirPreliminares: Boolean,
     habilitado: Boolean,
     onCambio: (Boolean) -> Unit
@@ -1481,122 +1702,117 @@ private fun SelectorCanal(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
-        Column(
+        Row(
             Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Canal de actualizaciones", style = MaterialTheme.typography.titleSmall)
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                BotonCanal("Estables", !incluirPreliminares, habilitado, Modifier.weight(1f)) {
-                    onCambio(false)
-                }
-                BotonCanal("Preliminares", incluirPreliminares, habilitado, Modifier.weight(1f)) {
-                    onCambio(true)
-                }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Versiones de prueba", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Incluye versiones preliminares (betas) además de las estables.",
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
-            Text(
-                if (incluirPreliminares) {
-                    "Se buscarán versiones estables y preliminares (betas y versiones de prueba)."
-                } else {
-                    "Solo se buscarán versiones estables."
-                },
-                style = MaterialTheme.typography.bodySmall
+            Switch(
+                checked = incluirPreliminares,
+                onCheckedChange = onCambio,
+                enabled = habilitado
             )
         }
     }
 }
 
 @Composable
-private fun SeccionHistorial(
-    historial: List<PublicacionContaMovil>,
-    instalada: VersionNumerica?
+private fun FilaVersion(
+    version: PublicacionContaMovil,
+    instalada: VersionNumerica?,
+    onClick: () -> Unit
 ) {
-    var visible by remember { mutableStateOf(false) }
-    var expandidas by remember { mutableStateOf(setOf<String>()) }
+    val esInstalada = instalada != null &&
+        VersionNumerica.interpretar(version.tag)?.compareTo(instalada) == 0
+    val descripcion = descripcionCorta(version.nombre, version.notas)
+
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(versionVisible(version.tag), style = MaterialTheme.typography.titleSmall)
+                InsigniaTipo(version.preliminar)
+                if (esInstalada) {
+                    Insignia(
+                        "Instalada",
+                        MaterialTheme.colorScheme.primaryContainer,
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+            if (descripcion.isNotBlank()) {
+                Text(
+                    descripcion,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (!version.verificable) {
+                Text(
+                    "Sin APK verificable",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+        }
+        Text(
+            version.fecha.ifBlank { "—" },
+            style = MaterialTheme.typography.labelMedium
+        )
+    }
+}
+
+@Composable
+private fun TarjetaHistorial(
+    historial: List<PublicacionContaMovil>,
+    instalada: VersionNumerica?,
+    onDetalle: (PublicacionContaMovil) -> Unit
+) {
+    var todas by remember { mutableStateOf(false) }
+    val visibles = if (todas) historial else historial.take(5)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
-        Column(
-            Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.fillMaxWidth()) {
+            if (historial.isEmpty()) {
                 Text(
-                    "Historial de versiones",
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.weight(1f)
+                    "No hay versiones publicadas disponibles.",
+                    modifier = Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.bodySmall
                 )
-                TextButton(onClick = { visible = !visible }) {
-                    Text(if (visible) "Ocultar" else "Ver (${historial.size})")
-                }
             }
 
-            if (visible) {
-                if (historial.isEmpty()) {
-                    Text(
-                        "No hay versiones publicadas disponibles.",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
+            visibles.forEachIndexed { indice, version ->
+                if (indice > 0) Separador()
+                FilaVersion(version, instalada) { onDetalle(version) }
+            }
 
-                historial.forEach { version ->
-                    val abierta = version.tag in expandidas
-                    val esInstalada = instalada != null &&
-                        VersionNumerica.interpretar(version.tag)?.compareTo(instalada) == 0
-
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                version.nombre,
-                                style = MaterialTheme.typography.titleSmall,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Insignia(
-                                if (version.preliminar) "Preliminar" else "Estable",
-                                version.preliminar
-                            )
-                        }
-                        Text(
-                            version.tag +
-                                " · " + version.fecha.ifBlank { "Fecha no disponible" } +
-                                if (esInstalada) " · Instalada" else "",
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                        if (!version.verificable) {
-                            Text(
-                                "Sin APK y archivo SHA-256 verificables: no se ofrece como instalable.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                        Text(
-                            version.notas,
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = if (abierta) Int.MAX_VALUE else 3,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (version.notas.length > 120 || version.notas.count { it == '\n' } >= 3) {
-                            TextButton(
-                                onClick = {
-                                    expandidas = if (abierta) {
-                                        expandidas - version.tag
-                                    } else {
-                                        expandidas + version.tag
-                                    }
-                                }
-                            ) {
-                                Text(if (abierta) "Ver menos" else "Ver más")
-                            }
-                        }
-                    }
+            if (historial.size > 5) {
+                Separador()
+                TextButton(
+                    onClick = { todas = !todas },
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                ) {
+                    Text(if (todas) "Mostrar menos" else "Mostrar todas (${historial.size})")
                 }
             }
         }
