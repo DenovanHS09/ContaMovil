@@ -277,12 +277,12 @@ issue**](https://github.com/DenovanHS09/ContaMovil/issues/new/choose)
 - En temas contables, un **ejemplo numérico ficticio** y, si la conoces,
   la norma de referencia.
 
-> [!IMPORTANTE]
+> [!IMPORTANT]
 > Los issues son **públicos**. No publiques datos personales,
 > contraseñas, documentos contables reales ni nombres de entidades,
 > clientes o terceros. Usa datos ficticios o anonimizados.
 
-> [!NOTA]
+> [!NOTE]
 > Enviar una sugerencia no garantiza que se implemente. Una diferencia
 > contable o normativa no siempre es un fallo del programa; se revisa
 > antes de clasificarla.
