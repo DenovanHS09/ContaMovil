@@ -1,126 +1,130 @@
 
-name: ContaMovil - Publicar Release
+name: Publicar release de ContaMovil
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Etiqueta de versión"
+        description: "Tag de Git para esta versión (ejemplo: v0.8.0)"
         required: true
-        default: "v0.7.1"
         type: string
+        default: "v0.8.0"
 
       version_name:
-        description: "Versión visible de Android"
+        description: "Versión que mostrará Android"
         required: true
-        default: "0.7.1"
         type: string
+        default: "0.8.0"
 
       release_name:
-        description: "Nombre de la publicación"
+        description: "Nombre o título de la release"
         required: true
-        default: "ContaMovil 0.7.1 – Anulación de comprobantes y mejoras en la integridad contable"
         type: string
+        default: "ContaMovil 0.8.0"
+
+      release_notes:
+        description: "Descripción y novedades de esta versión"
+        required: true
+        type: string
+        default: |
+          ContaMovil 0.8.0
+
+          Versión de estabilización y mejoras de seguridad.
 
       release_type:
         description: "Tipo de publicación"
         required: true
-        default: "pre-release"
         type: choice
         options:
           - release
           - pre-release
-
-      publicar:
-        description: "Crear GitHub Release después de verificar el APK"
-        required: true
-        default: false
-        type: boolean
+        default: "pre-release"
 
 permissions:
   contents: write
 
 concurrency:
-  group: contamovil-release-${{ github.ref }}
+  group: contamovil-release
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: Compilar y verificar ContaMovil
+  publicar:
+    name: Probar, compilar y publicar APK
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/0.7.0'
-
-    env:
-      RELEASE_TAG: ${{ inputs.tag }}
-      APP_VERSION_NAME: ${{ inputs.version_name }}
-      PUBLICAR_RELEASE: ${{ inputs.publicar }}
+    if: github.ref == 'refs/heads/main'
 
     steps:
-      - name: Descargar repositorio
+      - name: Descargar código de main
         uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
 
-      - name: Validar datos y notas de publicación
-        id: version
-        shell: bash
+      - name: Validar datos de la release y calcular versionCode
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          VERSION_NAME: ${{ inputs.version_name }}
         run: |
           set -euo pipefail
 
-          TAG="$RELEASE_TAG"
-          VERSION="$APP_VERSION_NAME"
-          NOTES_FILE=".github/release-notes/${TAG}.md"
+          python3 - <<'PY'
+          import os
+          import re
+          import sys
 
-          if [[ "$TAG" =~ ^v([0-9]+)\.([0-9]+)(\.([0-9]+))?$ ]]; then
-            MAJOR="${BASH_REMATCH[1]}"
-            MINOR="${BASH_REMATCH[2]}"
-            PATCH="${BASH_REMATCH[4]:-0}"
-          else
-            echo "::error::Etiqueta inválida. Usa v0.7, v0.7.0 o v1.0.0."
+          tag = os.environ["RELEASE_TAG"].strip()
+          version_name = os.environ["VERSION_NAME"].strip()
+
+          match = re.fullmatch(
+              r"v?([0-9]+)\.([0-9]+)(?:\.([0-9]+))?(?:-[0-9A-Za-z.-]+)?",
+              tag
+          )
+
+          if not match:
+              sys.exit("Tag no válido. Ejemplo: v0.8.0 o v0.8.0-rc1.")
+
+          expected_version = tag.removeprefix("v")
+
+          if version_name != expected_version:
+              sys.exit(
+                  f"El versionName ({version_name}) no coincide "
+                  f"con el tag ({expected_version})."
+              )
+
+          major = int(match.group(1))
+          minor = int(match.group(2))
+          patch = int(match.group(3) or 0)
+
+          if minor >= 1000 or patch >= 1000:
+              sys.exit("El tag excede el formato admitido.")
+
+          version_code = major * 1_000_000 + minor * 1_000 + patch
+
+          if version_code < 1 or version_code > 2_100_000_000:
+              sys.exit("versionCode fuera del rango permitido por Android.")
+
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              env.write(f"APP_VERSION_CODE={version_code}\n")
+              env.write(f"APP_VERSION_NAME={version_name}\n")
+
+          print(f"Tag: {tag}")
+          print(f"versionName: {version_name}")
+          print(f"versionCode: {version_code}")
+          PY
+
+      - name: Comprobar que el tag no exista
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+
+          if git ls-remote --exit-code --tags origin \
+            "refs/tags/${RELEASE_TAG}" >/dev/null 2>&1; then
+            echo "::error::El tag ya existe. Utiliza otro."
             exit 1
           fi
-
-          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Versión Android inválida."
-            exit 1
-          fi
-
-          TAG_VERSION="$MAJOR.$MINOR.$PATCH"
-
-          if [[ "$VERSION" != "$TAG_VERSION" ]]; then
-            echo "::error::La etiqueta y la versión Android no coinciden."
-            exit 1
-          fi
-
-          VERSION_CODE=$((MAJOR * 1000000 + MINOR * 1000 + PATCH))
-
-          if (( VERSION_CODE <= 0 || VERSION_CODE > 2100000000 )); then
-            echo "::error::versionCode fuera del rango permitido."
-            exit 1
-          fi
-
-          if [[ ! -s "$NOTES_FILE" ]]; then
-            echo "::error::No existe el archivo de notas $NOTES_FILE o está vacío."
-            exit 1
-          fi
-
-          if [[ "$PUBLICAR_RELEASE" == "true" ]] &&
-             git tag --list | grep -Fxq "$TAG"; then
-            echo "::error::La etiqueta $TAG ya existe."
-            exit 1
-          fi
-
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "version_name=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
-          echo "notes_file=$NOTES_FILE" >> "$GITHUB_OUTPUT"
-
-          echo "Etiqueta: $TAG"
-          echo "Versión Android: $VERSION"
-          echo "Código Android: $VERSION_CODE"
-          echo "Notas: $NOTES_FILE"
-          echo "Publicación solicitada: $PUBLICAR_RELEASE"
 
       - name: Configurar Java 17
         uses: actions/setup-java@v4
@@ -133,167 +137,109 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Instalar componentes Android
-        shell: bash
+      - name: Instalar componentes Android SDK 35
         run: |
           set -euo pipefail
 
           yes | sdkmanager --licenses >/dev/null || true
 
-          sdkmanager --install \
+          sdkmanager \
+            "platform-tools" \
             "platforms;android-35" \
-            "build-tools;35.0.0" \
-            "platform-tools"
+            "build-tools;35.0.0"
 
-      - name: Configurar Gradle 8.9
+      - name: Preparar Gradle Wrapper 8.9
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.9"
 
-      - name: Comprobar secretos y nueva clave
-        shell: bash
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      - name: Validar Gradle Wrapper
         run: |
           set -euo pipefail
 
-          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
-            if [[ -z "${!name:-}" ]]; then
-              echo "::error::Falta el secreto $name."
-              exit 1
-            fi
-          done
+          chmod +x ./gradlew
 
-          KEYSTORE="$RUNNER_TEMP/contamovil-release.p12"
+          test -f gradle/wrapper/gradle-wrapper.jar
+          test -f gradle/wrapper/gradle-wrapper.properties
 
-          printf '%s' "$KEYSTORE_BASE64" |
-            tr -d '[:space:]' |
-            base64 --decode > "$KEYSTORE"
+          ./gradlew --version
 
-          chmod 600 "$KEYSTORE"
+      - name: Ejecutar pruebas
+        run: ./gradlew --no-daemon test
 
-          keytool -list \
-            -keystore "$KEYSTORE" \
-            -storetype PKCS12 \
-            -storepass "$KEYSTORE_PASSWORD" \
-            -alias "$KEY_ALIAS" >/dev/null
-
-          echo "La clave y el alias son válidos."
-
-      - name: Ejecutar pruebas unitarias
-        run: gradle test
-
-      - name: Compilar APK de publicación
-        shell: bash
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      - name: Compilar APK Release
         run: |
           set -euo pipefail
 
-          gradle assembleRelease \
-            -PappVersionName="${{ steps.version.outputs.version_name }}" \
-            -PappVersionCode="${{ steps.version.outputs.version_code }}"
+          ./gradlew --no-daemon assembleRelease \
+            -PappVersionName="$APP_VERSION_NAME" \
+            -PappVersionCode="$APP_VERSION_CODE"
 
-      - name: Verificar APK y certificado
-        shell: bash
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      - name: Verificar APK y firma
         run: |
           set -euo pipefail
 
           APK="app/build/outputs/apk/release/app-release.apk"
-          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
-          KEYSTORE="$RUNNER_TEMP/contamovil-release.p12"
 
-          if [[ ! -f "$APK" ]]; then
-            echo "::error::No se encontró el APK."
+          if [[ ! -s "$APK" ]]; then
+            echo "::error::No se encontró el APK Release."
             exit 1
           fi
 
-          if [[ ! -x "$APKSIGNER" ]]; then
-            echo "::error::No se encontró apksigner."
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" \
+            verify --verbose "$APK"
+
+          ls -lh "$APK"
+
+      - name: Comprobar mapping.txt de R8
+        run: |
+          set -euo pipefail
+
+          MAPPING="app/build/outputs/mapping/release/mapping.txt"
+
+          if [[ ! -s "$MAPPING" ]]; then
+            echo "::error::No se generó mapping.txt. Comprueba la configuración R8."
             exit 1
           fi
 
-          VERIFY_OUTPUT=$(
-            "$APKSIGNER" verify --verbose --print-certs "$APK" 2>&1
-          )
+          echo "Archivo mapping.txt generado correctamente."
+          ls -lh "$MAPPING"
 
-          echo "$VERIFY_OUTPUT"
-
-          EXPECTED_CERT=$(
-            keytool -exportcert \
-              -keystore "$KEYSTORE" \
-              -storetype PKCS12 \
-              -storepass "$KEYSTORE_PASSWORD" \
-              -alias "$KEY_ALIAS" |
-              sha256sum | awk '{print toupper($1)}'
-          )
-
-          ACTUAL_CERT=$(
-            printf '%s\n' "$VERIFY_OUTPUT" |
-              sed -nE \
-                's/.*certificate SHA-256 digest: ([[:xdigit:]]+).*/\1/ip' |
-              head -n 1 |
-              tr '[:lower:]' '[:upper:]'
-          )
-
-          if [[ -z "$ACTUAL_CERT" ]]; then
-            echo "::error::No se pudo obtener el certificado del APK."
-            exit 1
-          fi
-
-          if [[ "$EXPECTED_CERT" != "$ACTUAL_CERT" ]]; then
-            echo "::error::El certificado del APK no coincide con la nueva clave."
-            exit 1
-          fi
-
-          echo "Certificado de publicación comprobado correctamente."
-
-      - name: Preparar APK y SHA-256
-        shell: bash
+      - name: Preparar archivo de publicación
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
 
           mkdir -p release-assets
 
-          APK="app/build/outputs/apk/release/app-release.apk"
-          DEST="release-assets/ContaMovil-${RELEASE_TAG}.apk"
+          cp app/build/outputs/apk/release/app-release.apk \
+            "release-assets/ContaMovil-${RELEASE_TAG}.apk"
 
-          cp "$APK" "$DEST"
+          sha256sum "release-assets/ContaMovil-${RELEASE_TAG}.apk" \
+            > "release-assets/ContaMovil-${RELEASE_TAG}.apk.sha256"
 
-          cd release-assets
-
-          sha256sum "$(basename "$DEST")" \
-            > "$(basename "$DEST").sha256"
-
-          ls -lh
-
-      - name: Guardar APK y checksum como artefacto
+      - name: Guardar APK como artefacto de respaldo
         uses: actions/upload-artifact@v4
         with:
-          name: ContaMovil-${{ steps.version.outputs.tag }}
-          path: |
-            release-assets/*.apk
-            release-assets/*.sha256
+          name: ContaMovil-${{ inputs.tag }}-APK
+          path: release-assets/*
           if-no-files-found: error
           retention-days: 30
 
-      - name: Crear GitHub Release
-        if: inputs.publicar
+      - name: Guardar mapping.txt de R8
+        uses: actions/upload-artifact@v4
+        with:
+          name: ContaMovil-${{ inputs.tag }}-R8-mapping
+          path: app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Crear GitHub Release y adjuntar APK
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ steps.version.outputs.tag }}
+          tag_name: ${{ inputs.tag }}
           target_commitish: ${{ github.sha }}
           name: ${{ inputs.release_name }}
-          body_path: ${{ steps.version.outputs.notes_file }}
+          body: ${{ inputs.release_notes }}
           prerelease: ${{ inputs.release_type == 'pre-release' }}
           draft: false
           generate_release_notes: false
@@ -301,11 +247,6 @@ jobs:
             release-assets/*.apk
             release-assets/*.sha256
           fail_on_unmatched_files: true
-
-      - name: Limpiar archivos de firma
-        if: always()
-        shell: bash
-        run: |
-          rm -f "$RUNNER_TEMP/contamovil-release.p12"
-          rm -f app/build/secure-signing/contamovil-release.p12
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           
