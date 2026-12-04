@@ -23,7 +23,7 @@ jobs:
   pruebas-instrumentadas:
     name: DAO y migraciones Room (emulador)
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
 
     steps:
       - name: Descargar repositorio
@@ -57,6 +57,27 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      # GitHub Ubuntu runners pueden tener /dev/kvm presente pero sin permisos
+      # para el usuario del runner. Se habilitan permisos antes de iniciar el AVD.
+      - name: Habilitar aceleración KVM o preparar fallback TCG
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -e /dev/kvm ]; then
+            echo 'KVM detectado: ajustando permisos del dispositivo.'
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm || true
+            sudo chmod 666 /dev/kvm || true
+          fi
+
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+            echo 'KVM está disponible para el emulador.'
+          else
+            echo 'ADVERTENCIA: KVM no está disponible. Se permitirá emulación TCG por software.'
+            echo 'ANDROID_I_WANT_MY_TCG=yes' >> "$GITHUB_ENV"
+          fi
+
       - name: Ejecutar pruebas instrumentadas F-07/F-14
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -70,6 +91,7 @@ jobs:
           ram-size: 4096M
           heap-size: 512M
           disable-animations: true
+          disable-linux-hw-accel: auto
           emulator-options: >-
             -no-window
             -gpu swiftshader_indirect
@@ -77,6 +99,7 @@ jobs:
             -no-boot-anim
             -no-snapshot
             -wipe-data
+            -metrics-collection
             -camera-back none
             -camera-front none
           script: gradle --no-daemon :core:database:connectedDebugAndroidTest
@@ -91,4 +114,3 @@ jobs:
             **/build/reports/androidTests/**
           if-no-files-found: warn
           retention-days: 14
-          
