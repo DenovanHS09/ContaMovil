@@ -144,16 +144,14 @@ jobs:
 
           yes | sdkmanager --licenses >/dev/null || true
 
-      - name: Configurar Gradle 8.9
+      - name: Configurar caché y validar Gradle Wrapper
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.9"
 
       - name: Ejecutar pruebas unitarias
-        run: gradle test
+        run: ./gradlew test
 
       - name: Compilar APK Debug
-        run: gradle assembleDebug
+        run: ./gradlew assembleDebug
 
       - name: Eliminar ZIP y archivos temporales
         env:

@@ -145,10 +145,8 @@ jobs:
             "build-tools;35.0.0" \
             "platform-tools"
 
-      - name: Configurar Gradle 8.9
+      - name: Configurar caché y validar Gradle Wrapper
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.9"
 
       - name: Comprobar secretos y nueva clave
         shell: bash
@@ -184,7 +182,7 @@ jobs:
           echo "La clave y el alias son válidos."
 
       - name: Ejecutar pruebas unitarias
-        run: gradle test
+        run: ./gradlew test
 
       - name: Compilar APK de publicación
         shell: bash
