@@ -1,10 +1,11 @@
+
 name: Aplicar ZIP y compilar ContaMovil 0.8.0
 
 on:
   workflow_dispatch:
     inputs:
       archivo:
-        description: "Nombre del ZIP subido a la raíz del repositorio"
+        description: "Nombre del ZIP ubicado en la raíz del repositorio"
         required: true
         default: "ContaMovil-documentacion-plantillas-actualizadas.zip"
         type: string
@@ -17,112 +18,246 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  actualizar-y-compilar:
+  aplicar-y-compilar:
     name: Aplicar ZIP, probar y compilar
-    runs-on: ubuntu-latest
-
     if: github.ref == 'refs/heads/stabilization/0.8.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
         with:
-          # Usa exactamente la rama seleccionada en "Run workflow".
           ref: ${{ github.ref }}
           fetch-depth: 0
 
-      - name: Validar y aplicar ZIP
-        env:
-          UPDATE_ZIP: ${{ inputs.archivo }}
+      - name: Validar y aplicar ZIP de forma segura
         shell: bash
+        env:
+          ZIP_INPUT: ${{ inputs.archivo }}
         run: |
           set -euo pipefail
-
-          python3 - <<'PY'
+          python - <<'PY'
           import os
           import shutil
+          import stat
           import zipfile
+          import subprocess
           from pathlib import Path, PurePosixPath
 
-          root = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
-          archive = (root / os.environ["UPDATE_ZIP"]).resolve()
-          staging = root / "_contamovil_staging"
+          root = Path.cwd().resolve()
+          name = os.environ["ZIP_INPUT"]
 
-          # El ZIP debe estar directamente en la raíz del repositorio.
+          if not name or name in {".", ".."} or "/" in name or "\\" in name or ".." in name:
+              raise SystemExit("Nombre ZIP no válido: indica solamente el nombre del archivo.")
+
+          archive = (root / name).resolve()
+
           if archive.parent != root or not archive.is_file():
-              raise SystemExit(
-                  "ERROR: No se encontró el ZIP en la raíz del repositorio."
-              )
+              raise SystemExit(f"No se encontró el ZIP en la raíz del repositorio: {name}")
 
-          if not zipfile.is_zipfile(archive):
-              raise SystemExit("ERROR: El archivo indicado no es un ZIP válido.")
+          MAX_ARCHIVE = 250 * 1024 * 1024
+          MAX_ENTRIES = 50000
+          MAX_TOTAL = 2 * 1024 * 1024 * 1024
+          MAX_FILE = 512 * 1024 * 1024
+
+          if archive.stat().st_size > MAX_ARCHIVE:
+              raise SystemExit("El ZIP supera el límite de 250 MiB.")
+
+          staging = root / "_contamovil_staging"
 
           if staging.exists():
               shutil.rmtree(staging)
-          staging.mkdir(parents=True)
 
-          with zipfile.ZipFile(archive, "r") as z:
-              for info in z.infolist():
-                  path = PurePosixPath(info.filename)
+          staging.mkdir()
 
-                  if path.is_absolute() or ".." in path.parts:
-                      raise SystemExit(
-                          f"ERROR: Ruta no permitida dentro del ZIP: {info.filename}"
-                      )
+          seen = set()
+          total = 0
 
-                  mode = info.external_attr >> 16
-                  if (mode & 0o170000) == 0o120000:
-                      raise SystemExit(
-                          f"ERROR: Enlace simbólico no permitido: {info.filename}"
-                      )
+          with zipfile.ZipFile(archive, "r") as zf:
+              infos = zf.infolist()
 
-              z.extractall(staging)
+              if not infos or len(infos) > MAX_ENTRIES:
+                  raise SystemExit("El ZIP está vacío o contiene demasiadas entradas.")
 
-          # Admite tanto un ZIP del proyecto completo (con settings.gradle.kts)
-          # como un ZIP parcial con rutas relativas a la raíz (docs/, .github/, etc.).
-          candidates = [p.parent for p in staging.rglob("settings.gradle.kts")]
-          candidates += [p.parent for p in staging.rglob("settings.gradle")]
-          candidates = list(dict.fromkeys(candidates))
+              for info in infos:
+                  raw = info.filename
 
-          if len(candidates) > 1:
+                  if not raw or "\x00" in raw or "\\" in raw:
+                      raise SystemExit(f"Ruta ZIP no válida: {raw!r}")
+
+                  path = PurePosixPath(raw)
+
+                  if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
+                      raise SystemExit(f"Ruta ZIP insegura: {raw}")
+
+                  if path.parts and ":" in path.parts[0]:
+                      raise SystemExit(f"Ruta ZIP con unidad no permitida: {raw}")
+
+                  normalized = path.as_posix().rstrip("/")
+                  key = normalized.casefold()
+
+                  if key in seen:
+                      raise SystemExit(f"Entrada duplicada o colisión de nombres: {raw}")
+
+                  seen.add(key)
+
+                  if info.flag_bits & 0x1:
+                      raise SystemExit(f"No se permiten entradas cifradas: {raw}")
+
+                  if info.file_size > MAX_FILE:
+                      raise SystemExit(f"Archivo individual demasiado grande: {raw}")
+
+                  total += info.file_size
+
+                  if total > MAX_TOTAL:
+                      raise SystemExit("El contenido descomprimido supera el límite de 2 GiB.")
+
+                  mode = (info.external_attr >> 16) & 0xFFFF
+                  kind = stat.S_IFMT(mode)
+
+                  if kind not in (0, stat.S_IFREG, stat.S_IFDIR):
+                      raise SystemExit(f"Tipo de archivo especial o enlace no permitido: {raw}")
+
+                  if info.is_dir() and kind == stat.S_IFREG:
+                      raise SystemExit(f"Entrada de directorio inconsistente: {raw}")
+
+              bad = zf.testzip()
+
+              if bad is not None:
+                  raise SystemExit(f"El ZIP está dañado (falló CRC): {bad}")
+
+              for info in infos:
+                  relative = PurePosixPath(info.filename)
+                  destination = staging.joinpath(*relative.parts)
+                  resolved = destination.resolve()
+
+                  if staging not in resolved.parents and resolved != staging:
+                      raise SystemExit(f"Destino de extracción inseguro: {info.filename}")
+
+                  if info.is_dir():
+                      destination.mkdir(parents=True, exist_ok=True)
+                  else:
+                      destination.parent.mkdir(parents=True, exist_ok=True)
+
+                      with zf.open(info, "r") as source:
+                          with destination.open("wb") as target:
+                              shutil.copyfileobj(source, target)
+
+          candidates = []
+
+          for settings in (
+              list(staging.rglob("settings.gradle.kts"))
+              + list(staging.rglob("settings.gradle"))
+          ):
+              candidates.append(settings.parent)
+
+          unique_roots = sorted(set(candidates))
+
+          if len(unique_roots) > 1:
               raise SystemExit(
-                  "ERROR: El ZIP contiene más de un proyecto Gradle; no se aplicó."
+                  "El ZIP contiene más de una raíz de proyecto Android."
               )
 
-          source = candidates[0] if candidates else staging
+          if unique_roots:
+              source = unique_roots[0]
+              complete = True
 
-          for item in source.iterdir():
-              destination = root / item.name
+              required = [
+                  source / "gradlew",
+                  source / "gradle" / "wrapper" / "gradle-wrapper.properties",
+                  source / "gradle" / "wrapper" / "gradle-wrapper.jar",
+              ]
 
-              if item.name in {".git", "_contamovil_staging"}:
-                  continue
+              missing = [
+                  str(p.relative_to(source))
+                  for p in required
+                  if not p.is_file()
+              ]
 
-              # Nunca reemplazar workflows con un ZIP de actualización.
-              # Se pueden actualizar las plantillas de Issues dentro de .github.
-              if item.name == ".github":
-                  if item.is_dir():
-                      shutil.copytree(
-                          item,
-                          destination,
-                          dirs_exist_ok=True,
-                          ignore=shutil.ignore_patterns("workflows"),
-                      )
-                  continue
+              if missing:
+                  raise SystemExit(
+                      "Se detectó un ZIP completo, pero faltan archivos "
+                      "del Gradle Wrapper: " + ", ".join(missing)
+                  )
 
-              if item.is_dir():
-                  shutil.copytree(item, destination, dirs_exist_ok=True)
-              else:
-                  shutil.copy2(item, destination)
+              print("Tipo de paquete: proyecto completo.")
 
-          if not (root / "settings.gradle.kts").is_file():
-              raise SystemExit(
-                  "ERROR: No se encontró settings.gradle.kts en el repositorio después de aplicar el ZIP."
+          else:
+              source = staging
+              complete = False
+              print("Tipo de paquete: parcial. No se eliminarán archivos existentes.")
+
+          def excluded(relative):
+              parts = relative.parts
+
+              return (
+                  not parts
+                  or parts[0] in {".git", "_contamovil_staging"}
+                  or (
+                      len(parts) >= 2
+                      and parts[0] == ".github"
+                      and parts[1] == "workflows"
+                  )
               )
 
-          print("ZIP aplicado correctamente.")
-          print("Los workflows existentes se conservaron.")
-          print(f"Tipo de ZIP: {'proyecto completo' if candidates else 'actualización parcial'}")
-          print(f"Directorio de origen: {source}")
+          incoming = set()
+
+          for item in source.rglob("*"):
+              if not item.is_file():
+                  continue
+
+              relative = item.relative_to(source)
+
+              if excluded(relative):
+                  continue
+
+              incoming.add(relative.as_posix())
+
+          if complete:
+              tracked = subprocess.check_output(
+                  ["git", "ls-files", "-z"],
+                  cwd=root
+              ).decode("utf-8", "surrogateescape").split("\0")
+
+              for entry in tracked:
+                  if not entry:
+                      continue
+
+                  relative = Path(entry)
+
+                  if excluded(relative):
+                      continue
+
+                  if entry not in incoming:
+                      target = root / relative
+
+                      if target.is_file() or target.is_symlink():
+                          target.unlink()
+
+                      elif target.is_dir():
+                          try:
+                              target.rmdir()
+                          except OSError:
+                              pass
+
+          for item in source.rglob("*"):
+              if not item.is_file():
+                  continue
+
+              relative = item.relative_to(source)
+
+              if excluded(relative):
+                  continue
+
+              destination = root / relative
+              destination.parent.mkdir(parents=True, exist_ok=True)
+
+              shutil.copy2(item, destination)
+
+          shutil.rmtree(staging)
+
+          print("ZIP validado y aplicado correctamente.")
           PY
 
       - name: Configurar Java 17
@@ -140,55 +275,79 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
           yes | sdkmanager --licenses >/dev/null || true
+
           sdkmanager --install \
             "platforms;android-35" \
             "build-tools;35.0.0" \
             "platform-tools"
 
-      - name: Configurar caché y validar Gradle Wrapper
+      - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Validar Gradle Wrapper
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -x ./gradlew
+          test -f gradle/wrapper/gradle-wrapper.jar
+          test -f gradle/wrapper/gradle-wrapper.properties
+
+          ./gradlew --version
 
       - name: Ejecutar pruebas unitarias
         run: ./gradlew --no-daemon test
 
       - name: Compilar APK Debug de ContaMovil 0.8.0
         run: |
-          gradle --no-daemon assembleDebug \
+          ./gradlew --no-daemon assembleDebug \
             -PappVersionName="0.8.0" \
             -PappVersionCode="8000"
 
-      - name: Eliminar ZIP y archivos temporales
+      - name: Comprobar APK generado
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+
+          if [[ ! -s "$APK" ]]; then
+            echo "::error::No se generó el APK Debug esperado."
+            exit 1
+          fi
+
+          ls -lh "$APK"
+
+      - name: Retirar ZIP y preparar cambios
+        shell: bash
         env:
-          UPDATE_ZIP: ${{ inputs.archivo }}
-        shell: bash
+          ZIP_INPUT: ${{ inputs.archivo }}
         run: |
           set -euo pipefail
-          rm -f "$UPDATE_ZIP"
+
+          rm -f -- "$ZIP_INPUT"
           rm -rf _contamovil_staging
-
-      - name: Guardar cambios en stabilization/0.8.0
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           git add -A
 
           if git diff --cached --quiet; then
-            echo "No hay cambios nuevos para guardar."
+            echo "No hay cambios que guardar."
           else
-            git commit -m "Actualizar documentación y plantillas de ContaMovil 0.8.0"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+            git commit -m "Aplicar actualización ZIP y validar ContaMovil 0.8.0"
+
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
 
-      - name: Publicar APK Debug como artefacto
+      - name: Guardar APK Debug como artefacto
         uses: actions/upload-artifact@v4
         with:
           name: ContaMovil-0.8.0-debug
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
           
