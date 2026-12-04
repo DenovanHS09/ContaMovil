@@ -28,6 +28,9 @@ jobs:
         with:
           ref: ${{ inputs.branch }}
           fetch-depth: 0
+          # PAT con permisos Contents y Workflows: Read and write.
+          # Se usa para que el push pueda crear/modificar .github/workflows.
+          token: ${{ secrets.REPO_WORKFLOW_TOKEN }}
 
       - name: Configurar Java 17
         uses: actions/setup-java@v4
@@ -212,3 +215,4 @@ jobs:
 
           git commit -m "Incorporar Gradle Wrapper 8.9 y CI automático"
           git push origin "HEAD:${TARGET_BRANCH}"
+          
