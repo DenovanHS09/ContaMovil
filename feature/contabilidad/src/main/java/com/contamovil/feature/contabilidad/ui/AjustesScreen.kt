@@ -19,6 +19,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -70,11 +72,6 @@ private val categoriasAjustes = listOf(
     CategoriaAjustes(RESPALDOS, "Crear y restaurar copias de seguridad"),
     CategoriaAjustes(ACERCA, "Información de la aplicación y del proyecto")
 )
-
-private fun textoUltimoRespaldo(ms: Long): String =
-    if (ms == 0L) "Último respaldo: nunca. ¡Crea uno cuanto antes!"
-    else "Último respaldo: " + Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault())
-        .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
@@ -160,15 +157,101 @@ private fun AjustesCategoriaScreen(
             }
             ACTUALIZACIONES -> ActualizadorGitHub()
             RESPALDOS -> {
-                Card { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Copias de seguridad", style = MaterialTheme.typography.titleMedium)
-                    Text("El respaldo contiene tus cuentas y comprobantes. Guárdalo fuera del teléfono para evitar pérdidas si cambias de equipo o desinstalas la aplicación.")
-                    Text(textoUltimoRespaldo(ui.ultimoRespaldo), color = if (desactualizado) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-                    Button(onClick = { crearArchivo.launch("contamovil-respaldo-${LocalDate.now()}.db") }, enabled = !ui.trabajando, modifier = Modifier.fillMaxWidth()) { Text("Crear respaldo") }
-                    OutlinedButton(onClick = { abrirArchivo.launch(arrayOf("*/*")) }, enabled = !ui.trabajando, modifier = Modifier.fillMaxWidth()) { Text("Restaurar respaldo") }
-                    if (ui.trabajando) CircularProgressIndicator()
-                    ui.mensaje?.let { Text(it) }
-                } }
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text("▣", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Protege tu información", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                Text(
+                                    "Guarda una copia de tus cuentas y comprobantes fuera del teléfono para poder recuperarlos si cambias de equipo.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
+                    }
+
+                    Card {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                                Text("Estado de las copias", style = MaterialTheme.typography.titleMedium)
+                                Surface(
+                                    color = if (desactualizado) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
+                                    shape = MaterialTheme.shapes.small
+                                ) {
+                                    Text(
+                                        if (ui.ultimoRespaldo == 0L) "Sin copia" else if (desactualizado) "Recomendado actualizar" else "Al día",
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (desactualizado) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                }
+                            }
+                            Text("Última copia", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                if (ui.ultimoRespaldo == 0L) "Todavía no has creado un respaldo" else Instant.ofEpochMilli(ui.ultimoRespaldo).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd 'de' MMMM 'de' yyyy · HH:mm")),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Text("Se recomienda crear una copia después de registrar operaciones importantes y conservarla en otro dispositivo o almacenamiento seguro.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+
+                    Card {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Crear una copia", style = MaterialTheme.typography.titleMedium)
+                            Text("Genera un archivo con la información contable actual. Podrás guardarlo en el teléfono, una memoria o una ubicación en la nube.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Button(
+                                onClick = { crearArchivo.launch("contamovil-respaldo-${LocalDate.now()}.db") },
+                                enabled = !ui.trabajando,
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Crear respaldo ahora") }
+                        }
+                    }
+
+                    Card {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Restaurar una copia", style = MaterialTheme.typography.titleMedium)
+                            Text("Selecciona un respaldo válido para reemplazar los datos actuales. Antes de hacerlo, ContaMovil conserva una copia interna de seguridad.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            OutlinedButton(
+                                onClick = { abrirArchivo.launch(arrayOf("*/*")) },
+                                enabled = !ui.trabajando,
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Seleccionar archivo para restaurar") }
+                            Text("Importante: la restauración sustituye las cuentas y los comprobantes actuales por los del archivo seleccionado.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+
+                    if (ui.trabajando) {
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    CircularProgressIndicator(modifier = Modifier.padding(2.dp))
+                                    Text("Procesando operación…", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                }
+                                androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                Text("No cierres ContaMovil hasta que finalice.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                            }
+                        }
+                    }
+                    ui.mensaje?.let { mensaje ->
+                        val esError = mensaje.contains("no se pudo", ignoreCase = true) || mensaje.contains("falló", ignoreCase = true) || mensaje.contains("no se completó", ignoreCase = true)
+                        Card(colors = CardDefaults.cardColors(containerColor = if (esError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer)) {
+                            Text(
+                                mensaje,
+                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (esError) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                    }
+                }
             }
             ACERCA -> {
                 Card { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
