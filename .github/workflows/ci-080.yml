@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: contamovil-ci-080-refs/heads/main
+  group: contamovil-ci-080-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -28,8 +28,8 @@ jobs:
       - name: Configurar Java 17
         uses: actions/setup-java@v4
         with:
-distribution: temurin
-java-version: "17"
+          distribution: temurin
+          java-version: "17"
 
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v4
@@ -37,12 +37,12 @@ java-version: "17"
       - name: Instalar componentes Android
         shell: bash
         run: |
-set -euo pipefail
-yes | sdkmanager --licenses >/dev/null || true
-sdkmanager --install \
-  "platforms;android-35" \
-  "build-tools;35.0.0" \
-  "platform-tools"
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "platform-tools"
 
       - name: Configurar caché y validar Gradle Wrapper
         uses: gradle/actions/setup-gradle@v4
@@ -55,6 +55,7 @@ sdkmanager --install \
 
       - name: Compilar APK Debug
         run: |
-./gradlew --no-daemon assembleDebug \
-  -PappVersionName="0.8.0" \
-  -PappVersionCode="8000"
+          ./gradlew --no-daemon assembleDebug \
+            -PappVersionName="0.8.0" \
+            -PappVersionCode="8000"
+            
