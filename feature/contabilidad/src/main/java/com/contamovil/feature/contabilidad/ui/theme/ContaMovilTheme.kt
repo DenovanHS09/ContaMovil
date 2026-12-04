@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Density
 
 private tailrec fun Context.buscarActivity(): Activity? = when (this) {
@@ -102,7 +103,16 @@ private val ContaMovilShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp)
 )
 
-private val ContaMovilTypography = Typography()
+/** Tipografía base ligeramente ampliada para mejorar lectura en pantallas pequeñas.
+ * La escala de accesibilidad configurada por el usuario se aplica después mediante Density.
+ */
+private val ContaMovilTypography = Typography().copy(
+    bodyLarge = Typography().bodyLarge.copy(fontSize = 17.sp, lineHeight = 25.sp),
+    bodyMedium = Typography().bodyMedium.copy(fontSize = 15.sp, lineHeight = 22.sp),
+    bodySmall = Typography().bodySmall.copy(fontSize = 13.sp, lineHeight = 19.sp),
+    labelSmall = Typography().labelSmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+    titleMedium = Typography().titleMedium.copy(fontSize = 17.sp, lineHeight = 23.sp)
+)
 
 private val Inter = FontFamily(
     Font(R.font.inter_regular, FontWeight.Normal),

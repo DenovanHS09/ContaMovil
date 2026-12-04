@@ -236,12 +236,17 @@ fun NuevoComprobanteScreen(vm: ComprobantesViewModel, onTerminar: () -> Unit) {
             TopAppBar(
                 title = { Text(form.numero?.let { "Editar comprobante N.º $it" } ?: "Nuevo comprobante") },
                 navigationIcon = {
-                    IconButton(onClick = onTerminar) {
+                    IconButton(onClick = onTerminar, enabled = !form.guardando) {
                         Icon(Icons.Default.Close, contentDescription = "Cancelar")
                     }
                 },
                 actions = {
-                    TextButton(onClick = { vm.guardar(onTerminar) }) { Text("Guardar") }
+                    TextButton(
+                        onClick = { vm.guardar(onTerminar) },
+                        enabled = !form.guardando
+                    ) {
+                        Text(if (form.guardando) "Guardando…" else "Guardar")
+                    }
                 }
             )
         }
@@ -255,11 +260,13 @@ fun NuevoComprobanteScreen(vm: ComprobantesViewModel, onTerminar: () -> Unit) {
                     OutlinedTextField(
                         value = form.fecha, onValueChange = vm::setFecha,
                         label = { Text("Fecha (dd/mm/aaaa)") }, singleLine = true,
+                        enabled = !form.guardando,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = form.concepto, onValueChange = vm::setConcepto,
-                        label = { Text("Concepto") }, modifier = Modifier.fillMaxWidth()
+                        label = { Text("Concepto") }, modifier = Modifier.fillMaxWidth(),
+                        enabled = !form.guardando
                     )
                 }
             }
@@ -267,13 +274,14 @@ fun NuevoComprobanteScreen(vm: ComprobantesViewModel, onTerminar: () -> Unit) {
                 LineaEditor(
                     linea = l,
                     puedeQuitar = form.lineas.size > 2,
+                    bloqueada = form.guardando,
                     onElegirCuenta = { lineaEligiendo = l.id },
                     onCambio = vm::cambiarLinea,
                     onQuitar = { vm.quitarLinea(l.id) }
                 )
             }
             item {
-                TextButton(onClick = vm::agregarLinea) { Text("+ Añadir línea") }
+                TextButton(onClick = vm::agregarLinea, enabled = !form.guardando) { Text("+ Añadir línea") }
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -309,6 +317,7 @@ fun NuevoComprobanteScreen(vm: ComprobantesViewModel, onTerminar: () -> Unit) {
 private fun LineaEditor(
     linea: LineaForm,
     puedeQuitar: Boolean,
+    bloqueada: Boolean = false,
     onElegirCuenta: () -> Unit,
     onCambio: (LineaForm) -> Unit,
     onQuitar: () -> Unit
@@ -316,14 +325,14 @@ private fun LineaEditor(
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onElegirCuenta, modifier = Modifier.weight(1f)) {
+                OutlinedButton(onClick = onElegirCuenta, enabled = !bloqueada, modifier = Modifier.weight(1f)) {
                     Text(
                         linea.cuenta?.let { "${it.codigo} ${it.nombre}" } ?: "Elegir cuenta",
                         maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                 }
                 if (puedeQuitar) {
-                    IconButton(onClick = onQuitar) {
+                    IconButton(onClick = onQuitar, enabled = !bloqueada) {
                         Icon(Icons.Default.Delete, contentDescription = "Quitar línea")
                     }
                 }
@@ -334,7 +343,7 @@ private fun LineaEditor(
                     onValueChange = {
                         onCambio(linea.copy(debito = it, credito = if (it.isNotBlank()) "" else linea.credito))
                     },
-                    label = { Text("Débito") }, singleLine = true,
+                    label = { Text("Débito") }, singleLine = true, enabled = !bloqueada,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.weight(1f)
                 )
@@ -343,7 +352,7 @@ private fun LineaEditor(
                     onValueChange = {
                         onCambio(linea.copy(credito = it, debito = if (it.isNotBlank()) "" else linea.debito))
                     },
-                    label = { Text("Crédito") }, singleLine = true,
+                    label = { Text("Crédito") }, singleLine = true, enabled = !bloqueada,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.weight(1f)
                 )
@@ -351,7 +360,7 @@ private fun LineaEditor(
             OutlinedTextField(
                 value = linea.descripcion,
                 onValueChange = { onCambio(linea.copy(descripcion = it)) },
-                label = { Text("Descripción (opcional)") }, singleLine = true,
+                label = { Text("Descripción (opcional)") }, singleLine = true, enabled = !bloqueada,
                 modifier = Modifier.fillMaxWidth()
             )
         }

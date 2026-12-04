@@ -9,16 +9,12 @@ body:
         Cuéntanos qué ocurre en tu dispositivo. Si no conoces algún dato, puedes dejarlo en blanco o escribir "No lo sé".
 
         ⚠️ No publiques datos personales ni capturas con información contable real.
-  - type: dropdown
+  - type: input
     id: version
     attributes:
-      label: Versión de ContaMovil
-      options:
-        - 0.5.0 (v0.5, pre-release)
-        - Otra versión
-        - No lo sé
-    validations:
-      required: true
+      label: Versión de ContaMovil (opcional)
+      description: Indica la versión que aparece en la aplicación, si la conoces.
+      placeholder: "Ej.: la versión indicada en Ajustes o Información de la aplicación"
   - type: input
     id: dispositivo
     attributes:

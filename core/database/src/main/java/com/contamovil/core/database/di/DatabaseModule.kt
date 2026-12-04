@@ -3,6 +3,7 @@ package com.contamovil.core.database.di
 import android.content.Context
 import androidx.room.Room
 import com.contamovil.core.database.AppDatabase
+import com.contamovil.core.database.RespaldoManager
 import com.contamovil.core.database.MIGRACION_1_2
 import com.contamovil.core.database.MIGRACION_2_3
 import com.contamovil.core.database.MIGRACION_3_4
@@ -29,14 +30,17 @@ object DatabaseModule {
 
     @Provides
     @Singleton
-    fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
-        Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NOMBRE)
+    fun provideDatabase(@ApplicationContext context: Context): AppDatabase {
+        // Si Android interrumpió una restauración, recuperar primero la copia anterior.
+        RespaldoManager.recuperarRestauracionPendiente(context)
+        return Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NOMBRE)
             .addMigrations(
                 MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6,
                 MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9
             )
             // TODO: añadir SQLCipher (SupportFactory) para cifrar la base de datos
             .build()
+    }
 
     @Provides
     fun provideCuentaDao(db: AppDatabase): CuentaDao = db.cuentaDao()

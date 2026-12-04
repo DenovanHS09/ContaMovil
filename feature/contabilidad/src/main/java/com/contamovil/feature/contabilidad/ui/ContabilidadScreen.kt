@@ -63,7 +63,8 @@ fun ContabilidadScreen(
     var creando by rememberSaveable { mutableStateOf(false) }
 
     if (creando) {
-        BackHandler { creando = false }
+        val formulario by vm.form.collectAsState()
+        BackHandler(enabled = !formulario.guardando) { creando = false }
         NuevoComprobanteScreen(vm = vm, onTerminar = { creando = false })
     } else {
         Scaffold(

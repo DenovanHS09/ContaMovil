@@ -13,6 +13,7 @@ import com.contamovil.feature.contabilidad.data.centavosATexto
 import com.contamovil.feature.contabilidad.data.formatCentavos
 import com.contamovil.feature.contabilidad.data.parseCentavos
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import javax.inject.Inject
@@ -40,6 +42,7 @@ data class FormState(
     val concepto: String,
     val lineas: List<LineaForm>,
     val error: String? = null,
+    val guardando: Boolean = false,
     /** Id del comprobante que se está editando; null si es uno nuevo. */
     val editandoId: Long? = null,
     val numero: Int? = null
@@ -75,6 +78,7 @@ class ComprobantesViewModel @Inject constructor(
     val form: StateFlow<FormState> = _form
 
     private var siguienteId = 3
+    private val guardadoEnCurso = AtomicBoolean(false)
 
     fun nuevo() {
         siguienteId = 3
@@ -107,24 +111,24 @@ class ComprobantesViewModel @Inject constructor(
         }
     }
 
-    fun setFecha(v: String) = _form.update { it.copy(fecha = v, error = null) }
-    fun setConcepto(v: String) = _form.update { it.copy(concepto = v, error = null) }
+    fun setFecha(v: String) = _form.update { if (it.guardando) it else it.copy(fecha = v, error = null) }
+    fun setConcepto(v: String) = _form.update { if (it.guardando) it else it.copy(concepto = v, error = null) }
 
     fun agregarLinea() = _form.update {
-        it.copy(lineas = it.lineas + LineaForm(siguienteId++), error = null)
+        if (it.guardando) it else it.copy(lineas = it.lineas + LineaForm(siguienteId++), error = null)
     }
 
     fun quitarLinea(id: Int) = _form.update {
-        if (it.lineas.size <= 2) it
+        if (it.guardando || it.lineas.size <= 2) it
         else it.copy(lineas = it.lineas.filterNot { l -> l.id == id }, error = null)
     }
 
     fun cambiarLinea(nueva: LineaForm) = _form.update {
-        it.copy(lineas = it.lineas.map { l -> if (l.id == nueva.id) nueva else l }, error = null)
+        if (it.guardando) it else it.copy(lineas = it.lineas.map { l -> if (l.id == nueva.id) nueva else l }, error = null)
     }
 
     fun elegirCuenta(lineaId: Int, cuenta: CuentaEntity) = _form.update {
-        it.copy(
+        if (it.guardando) it else it.copy(
             lineas = it.lineas.map { l -> if (l.id == lineaId) l.copy(cuenta = cuenta) else l },
             error = null
         )
@@ -132,9 +136,10 @@ class ComprobantesViewModel @Inject constructor(
 
     private fun setError(mensaje: String) = _form.update { it.copy(error = mensaje) }
 
-    /** Valida el formulario y, si todo cuadra, guarda el comprobante. */
+    /** Valida el formulario y guarda una sola vez; captura los errores de persistencia. */
     fun guardar(onExito: () -> Unit) {
         val f = _form.value
+        if (f.guardando || guardadoEnCurso.get()) return
 
         val fecha = try {
             LocalDate.parse(f.fecha.trim(), FORMATO_FECHA)
@@ -168,7 +173,7 @@ class ComprobantesViewModel @Inject constructor(
                 return
             }
             if ((d == null) == (c == null)) {
-                setError("Línea $n: pon el importe en débito o en crédito, pero no en ambos")
+                setError("Línea $n: pon un importe positivo en débito o en crédito, pero no en ambos")
                 return
             }
             asientos += NuevoAsiento(cuenta.id, d ?: 0L, c ?: 0L, l.descripcion.trim())
@@ -176,19 +181,34 @@ class ComprobantesViewModel @Inject constructor(
 
         val td = asientos.sumOf { it.debito }
         val tc = asientos.sumOf { it.credito }
-        if (td != tc) {
+        if (td <= 0L || tc <= 0L || td != tc) {
             setError("No cuadra: débitos ${formatCentavos(td)} y créditos ${formatCentavos(tc)}")
             return
         }
 
+        // Compare-and-set evita dos guardados incluso si dos eventos llegan casi simultáneamente.
+        if (!guardadoEnCurso.compareAndSet(false, true)) return
+        _form.update { it.copy(guardando = true, error = null) }
+
         viewModelScope.launch {
-            val id = f.editandoId
-            if (id == null) {
-                repo.crear(fecha.toEpochDay(), f.concepto.trim(), asientos)
-            } else {
-                repo.actualizar(id, fecha.toEpochDay(), f.concepto.trim(), asientos)
+            try {
+                val id = f.editandoId
+                if (id == null) {
+                    repo.crear(fecha.toEpochDay(), f.concepto.trim(), asientos)
+                } else {
+                    repo.actualizar(id, fecha.toEpochDay(), f.concepto.trim(), asientos)
+                }
+                onExito()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IllegalArgumentException) {
+                setError(e.message?.takeIf { it.isNotBlank() } ?: "Los datos del comprobante no son válidos")
+            } catch (e: Exception) {
+                setError("No se pudo guardar el comprobante por un error de almacenamiento. Inténtalo de nuevo.")
+            } finally {
+                guardadoEnCurso.set(false)
+                _form.update { it.copy(guardando = false) }
             }
-            onExito()
         }
     }
 

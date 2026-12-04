@@ -7,6 +7,8 @@ import androidx.room.Transaction
 import com.contamovil.core.database.entity.AsientoEntity
 import com.contamovil.core.database.entity.ComprobanteEntity
 import kotlinx.coroutines.flow.Flow
+import java.time.DateTimeException
+import java.time.LocalDate
 
 data class NuevoAsiento(
     val cuentaId: Long,
@@ -46,12 +48,43 @@ abstract class ComprobanteDao {
     @Query("SELECT COALESCE(MAX(numero), 0) + 1 FROM comprobantes")
     protected abstract suspend fun siguienteNumero(): Int
 
+    @Query("SELECT COUNT(*) FROM cuentas WHERE id IN (:ids) AND activa = 1 AND aceptaMovimientos = 1")
+    protected abstract suspend fun contarCuentasMovimientoValidas(ids: List<Long>): Int
+
+    /** Defensa final en la capa de persistencia; se ejecuta dentro de la transacción. */
+    protected suspend fun validarAntesDePersistir(fecha: Long, concepto: String, lineas: List<NuevoAsiento>) {
+        try {
+            LocalDate.ofEpochDay(fecha)
+        } catch (_: DateTimeException) {
+            throw IllegalArgumentException("La fecha del comprobante no es válida")
+        }
+        require(concepto.isNotBlank()) { "El concepto del comprobante es obligatorio" }
+        require(lineas.size >= 2) { "Un comprobante necesita al menos dos líneas" }
+        for ((indice, linea) in lineas.withIndex()) {
+            val numero = indice + 1
+            require(linea.cuentaId > 0L) { "Línea $numero: la cuenta no es válida" }
+            require(linea.debito >= 0L && linea.credito >= 0L) {
+                "Línea $numero: los importes no pueden ser negativos"
+            }
+            require((linea.debito > 0L) xor (linea.credito > 0L)) {
+                "Línea $numero: debe tener un importe positivo en débito o en crédito, pero no en ambos"
+            }
+        }
+        val ids = lineas.map { it.cuentaId }.distinct()
+        require(contarCuentasMovimientoValidas(ids) == ids.size) {
+            "Una o más cuentas no existen, están inactivas o no admiten movimientos"
+        }
+        val totalDebito = lineas.fold(0L) { total, linea -> Math.addExact(total, linea.debito) }
+        val totalCredito = lineas.fold(0L) { total, linea -> Math.addExact(total, linea.credito) }
+        require(totalDebito > 0L && totalCredito > 0L && totalDebito == totalCredito) {
+            "El comprobante no cuadra: débitos distintos de créditos o importe total cero"
+        }
+    }
+
     /** Guarda el comprobante y todas sus líneas en una sola transacción. */
     @Transaction
     open suspend fun crear(fecha: Long, concepto: String, lineas: List<NuevoAsiento>): Long {
-        require(lineas.sumOf { it.debito } == lineas.sumOf { it.credito }) {
-            "El comprobante no cuadra: débitos distintos de créditos"
-        }
+        validarAntesDePersistir(fecha, concepto, lineas)
         val id = insertarComprobante(
             ComprobanteEntity(
                 numero = siguienteNumero(),
@@ -95,9 +128,7 @@ abstract class ComprobanteDao {
      */
     @Transaction
     open suspend fun actualizar(id: Long, fecha: Long, concepto: String, lineas: List<NuevoAsiento>) {
-        require(lineas.sumOf { it.debito } == lineas.sumOf { it.credito }) {
-            "El comprobante no cuadra: débitos distintos de créditos"
-        }
+        validarAntesDePersistir(fecha, concepto, lineas)
         val actualizadas = actualizarCabecera(id, fecha, concepto, System.currentTimeMillis())
         check(actualizadas == 1) { "El comprobante no existe o está anulado y no puede editarse" }
         borrarAsientos(id)
