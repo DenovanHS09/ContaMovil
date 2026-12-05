@@ -3,7 +3,6 @@ package com.contamovil.core.database.security
 
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase as FrameworkSQLiteDatabase
-import android.database.sqlite.SQLiteException
 import java.io.File
 import java.io.IOException
 import net.zetetic.database.sqlcipher.SQLiteDatabase as SQLCipherDatabase
@@ -102,7 +101,7 @@ class DatabaseEncryptionMigrator {
 
         } catch (exception: Exception) {
             throw IOException(
-                "Falló la conversión durante la fase: $currentStage.",
+                diagnosticMessage(currentStage, exception),
                 exception
             )
         } finally {
@@ -132,7 +131,6 @@ class DatabaseEncryptionMigrator {
 
             encryptedDatabase.use {
                 currentStage = "asignación de user_version"
-
                 it.version = expectedVersion
             }
 
@@ -145,12 +143,11 @@ class DatabaseEncryptionMigrator {
             )
 
         } catch (exception: Exception) {
+            val message = diagnosticMessage(currentStage, exception)
+
             deleteDatabaseFiles(destination)
 
-            throw IOException(
-                "Falló la conversión durante la fase: $currentStage.",
-                exception
-            )
+            throw IOException(message, exception)
         }
     }
 
@@ -340,6 +337,42 @@ class DatabaseEncryptionMigrator {
             }
 
             return it.getInt(0)
+        }
+    }
+
+    private fun diagnosticMessage(
+        stage: String,
+        exception: Throwable
+    ): String {
+        val causes = mutableListOf<String>()
+        val visited = mutableSetOf<Throwable>()
+
+        var current: Throwable? = exception
+
+        while (current != null && visited.add(current)) {
+            val description = buildString {
+                append(current.javaClass.name)
+
+                val detail = current.message
+                if (!detail.isNullOrBlank()) {
+                    append(": ")
+                    append(detail)
+                }
+            }
+
+            causes.add(description)
+            current = current.cause
+        }
+
+        return buildString {
+            append("Falló la conversión durante la fase: ")
+            append(stage)
+            append(". ")
+
+            if (causes.isNotEmpty()) {
+                append("Detalle: ")
+                append(causes.joinToString(" -> "))
+            }
         }
     }
 
