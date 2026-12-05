@@ -341,7 +341,7 @@ class DatabaseEncryptionMigratorInstrumentedTest {
 
         return SQLCipherDatabase.openDatabase(
             file.absolutePath,
-            "x'$keyHex'".toByteArray(Charsets.UTF_8),
+            keyHex.toByteArray(Charsets.UTF_8),
             null,
             SQLCipherDatabase.OPEN_READONLY,
             null
