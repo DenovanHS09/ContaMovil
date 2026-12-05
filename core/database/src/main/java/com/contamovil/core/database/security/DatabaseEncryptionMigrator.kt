@@ -3,10 +3,21 @@ package com.contamovil.core.database.security
 
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase as FrameworkSQLiteDatabase
+import android.database.sqlite.SQLiteException
 import java.io.File
 import java.io.IOException
 import net.zetetic.database.sqlcipher.SQLiteDatabase as SQLCipherDatabase
 
+/**
+ * Convierte una base SQLite sin cifrar en una base SQLCipher.
+ *
+ * IMPORTANTE:
+ * - No sustituye el archivo original.
+ * - No elimina la base de origen.
+ * - No modifica la versión del esquema Room.
+ * - El destino debe ser un archivo nuevo.
+ * - El llamador debe garantizar que Room ha cerrado la base original.
+ */
 class DatabaseEncryptionMigrator {
 
     companion object {
@@ -17,6 +28,14 @@ class DatabaseEncryptionMigrator {
         private const val SQLCIPHER_LIBRARY = "sqlcipher"
     }
 
+    /**
+     * Convierte [source] en una base cifrada ubicada en [destination].
+     *
+     * [databaseKey] debe ser la clave aleatoria de 256 bits
+     * recuperada mediante DatabaseKeyManager.
+     *
+     * [expectedVersion] corresponde a la versión del esquema Room.
+     */
     @Throws(IOException::class)
     fun convert(
         source: File,
@@ -27,42 +46,77 @@ class DatabaseEncryptionMigrator {
         require(databaseKey.size == KEY_SIZE_BYTES) {
             "La clave de base de datos debe tener 256 bits."
         }
-
         require(expectedVersion > 0) {
             "La versión de la base de datos no es válida."
         }
 
         if (!source.isFile || source.length() == 0L) {
-            throw IOException("La base de origen no existe o está vacía.")
+            throw IOException(
+                "La base de datos de origen no existe o está vacía."
+            )
         }
 
         if (source.canonicalFile == destination.canonicalFile) {
-            throw IOException("El origen y el destino no pueden ser iguales.")
+            throw IOException(
+                "El origen y el destino no pueden ser el mismo archivo."
+            )
         }
 
         if (destination.exists()) {
-            throw IOException("El destino ya existe.")
+            throw IOException(
+                "El archivo de destino ya existe."
+            )
         }
 
-        val directory = destination.parentFile
-            ?: throw IOException("No se encontró el directorio de destino.")
+        val destinationDirectory = destination.parentFile
+            ?: throw IOException(
+                "No se encontró el directorio de destino."
+            )
 
-        if (!directory.exists() && !directory.mkdirs()) {
-            throw IOException("No se pudo crear el directorio de destino.")
+        if (!destinationDirectory.exists() &&
+            !destinationDirectory.mkdirs()
+        ) {
+            throw IOException(
+                "No se pudo crear el directorio de destino."
+            )
         }
 
-        validatePlaintextDatabase(source, expectedVersion)
+        validatePlaintextDatabase(
+            source,
+            expectedVersion
+        )
 
-        System.loadLibrary(SQLCIPHER_LIBRARY)
-
-        val keyHex = databaseKey.toHex()
-        val passphrase = keyHex.toByteArray(Charsets.UTF_8)
-
+        var destinationCreatedByThisCall = false
         var database: SQLCipherDatabase? = null
         var attached = false
-        var currentStage = "apertura del origen"
 
         try {
+            /*
+             * Se crea físicamente el archivo antes de ATTACH.
+             * Esto evita que SQLCipher intente abrir un destino
+             * inexistente durante la exportación.
+             *
+             * createNewFile() también protege frente a una
+             * creación concurrente del mismo destino.
+             */
+            destinationCreatedByThisCall = destination.createNewFile()
+
+            if (!destinationCreatedByThisCall) {
+                throw IOException(
+                    "No se pudo crear el archivo de destino."
+                )
+            }
+
+            /*
+             * SQLCipher debe cargarse antes de utilizar
+             * cualquiera de sus clases.
+             */
+            System.loadLibrary(SQLCIPHER_LIBRARY)
+
+            /*
+             * La base de origen es SQLite convencional.
+             * Se abre sin clave para conservar su contenido.
+             */
             database = SQLCipherDatabase.openDatabase(
                 source.absolutePath,
                 ByteArray(0),
@@ -71,27 +125,31 @@ class DatabaseEncryptionMigrator {
                 null
             )
 
-            val escapedPath = destination.absolutePath.replace("'", "''")
+            val keyHex = databaseKey.toHex()
+            val escapedDestination =
+                destination.absolutePath.replace("'", "''")
 
-            currentStage = "adjuntar el destino cifrado"
-
+            /*
+             * Adjuntar el archivo de destino utilizando la
+             * clave SQLCipher en formato hexadecimal.
+             */
             database.rawExecSQL(
                 """
-                ATTACH DATABASE '$escapedPath'
+                ATTACH DATABASE '$escapedDestination'
                 AS $ENCRYPTED_DATABASE_ALIAS
-                KEY '$keyHex'
+                KEY "x'$keyHex'"
                 """.trimIndent()
             )
 
             attached = true
 
-            currentStage = "exportación SQLCipher"
-
+            /*
+             * Exportar esquema, tablas, índices, disparadores
+             * y datos a la base cifrada.
+             */
             database.rawExecSQL(
                 "SELECT sqlcipher_export('$ENCRYPTED_DATABASE_ALIAS')"
             )
-
-            currentStage = "desconexión del destino"
 
             database.rawExecSQL(
                 "DETACH DATABASE $ENCRYPTED_DATABASE_ALIAS"
@@ -99,11 +157,55 @@ class DatabaseEncryptionMigrator {
 
             attached = false
 
+            /*
+             * Cerrar la conexión de exportación antes de abrir
+             * el archivo cifrado de forma independiente.
+             */
+            database.close()
+            database = null
+
+            /*
+             * Asignar la versión Room desde una conexión nueva.
+             * No se utiliza PRAGMA encrypted.user_version.
+             */
+            val encryptedDatabase = SQLCipherDatabase.openDatabase(
+                destination.absolutePath,
+                "x'$keyHex'".toByteArray(Charsets.UTF_8),
+                null,
+                SQLCipherDatabase.OPEN_READWRITE,
+                null
+            )
+
+            encryptedDatabase.use {
+                it.setVersion(expectedVersion)
+            }
+
+            /*
+             * La conversión solo se considera válida después
+             * de superar todas las comprobaciones posteriores.
+             */
+            validateEncryptedDatabase(
+                destination,
+                databaseKey,
+                expectedVersion
+            )
+
         } catch (exception: Exception) {
+            /*
+             * El archivo original nunca se elimina ni modifica.
+             * Solo se limpia el destino creado por esta llamada.
+             */
+            if (destinationCreatedByThisCall) {
+                deleteDatabaseFiles(destination)
+            }
+
             throw IOException(
-                diagnosticMessage(currentStage, exception),
+                "Falló la conversión de SQLite a SQLCipher: " +
+                    "${exception.javaClass.simpleName}: " +
+                    "${exception.message ?: "sin detalles adicionales"}.",
                 exception
             )
+
         } finally {
             if (attached) {
                 runCatching {
@@ -117,40 +219,12 @@ class DatabaseEncryptionMigrator {
                 database?.close()
             }
         }
-
-        try {
-            currentStage = "apertura de la base cifrada para asignar su versión"
-
-            val encryptedDatabase = SQLCipherDatabase.openDatabase(
-                destination.absolutePath,
-                passphrase,
-                null,
-                SQLCipherDatabase.OPEN_READWRITE,
-                null
-            )
-
-            encryptedDatabase.use {
-                currentStage = "asignación de user_version"
-                it.version = expectedVersion
-            }
-
-            currentStage = "validación de la base cifrada"
-
-            validateEncryptedDatabase(
-                destination,
-                passphrase,
-                expectedVersion
-            )
-
-        } catch (exception: Exception) {
-            val message = diagnosticMessage(currentStage, exception)
-
-            deleteDatabaseFiles(destination)
-
-            throw IOException(message, exception)
-        }
     }
 
+    /**
+     * Comprueba que el origen es SQLite convencional,
+     * íntegro y con la versión de esquema esperada.
+     */
     private fun validatePlaintextDatabase(
         file: File,
         expectedVersion: Int
@@ -168,7 +242,9 @@ class DatabaseEncryptionMigrator {
                 )
 
                 if (count < 0) {
-                    throw IOException("Cabecera SQLite incompleta.")
+                    throw IOException(
+                        "No se pudo leer la cabecera SQLite."
+                    )
                 }
 
                 offset += count
@@ -179,27 +255,45 @@ class DatabaseEncryptionMigrator {
                 SQLITE_HEADER.toByteArray(Charsets.US_ASCII)
             )
         ) {
-            throw IOException("El origen no es una base SQLite convencional.")
+            throw IOException(
+                "El archivo de origen no tiene una cabecera SQLite válida."
+            )
         }
 
-        val database = FrameworkSQLiteDatabase.openDatabase(
-            file.absolutePath,
-            null,
-            FrameworkSQLiteDatabase.OPEN_READONLY
-        )
+        val database = try {
+            FrameworkSQLiteDatabase.openDatabase(
+                file.absolutePath,
+                null,
+                FrameworkSQLiteDatabase.OPEN_READONLY
+            )
+        } catch (exception: SQLiteException) {
+            throw IOException(
+                "No se pudo abrir la base SQLite original.",
+                exception
+            )
+        }
 
         database.use {
             assertIntegrity(
-                it.rawQuery("PRAGMA integrity_check", null),
+                database.rawQuery(
+                    "PRAGMA integrity_check",
+                    null
+                ),
                 "La base SQLite original está dañada."
             )
 
             assertNoForeignKeyErrors(
-                it.rawQuery("PRAGMA foreign_key_check", null)
+                database.rawQuery(
+                    "PRAGMA foreign_key_check",
+                    null
+                )
             )
 
             val version = readUserVersion(
-                it.rawQuery("PRAGMA user_version", null)
+                database.rawQuery(
+                    "PRAGMA user_version",
+                    null
+                )
             )
 
             if (version != expectedVersion) {
@@ -211,13 +305,19 @@ class DatabaseEncryptionMigrator {
         }
     }
 
+    /**
+     * Comprueba la integridad de la base cifrada,
+     * sus claves foráneas y la versión del esquema.
+     */
     private fun validateEncryptedDatabase(
         file: File,
-        passphrase: ByteArray,
+        databaseKey: ByteArray,
         expectedVersion: Int
     ) {
         if (!file.isFile || file.length() == 0L) {
-            throw IOException("La base cifrada no existe o está vacía.")
+            throw IOException(
+                "La base cifrada no existe o está vacía."
+            )
         }
 
         val header = ByteArray(SQLITE_HEADER.length)
@@ -226,7 +326,9 @@ class DatabaseEncryptionMigrator {
             val read = input.read(header)
 
             if (read != header.size) {
-                throw IOException("No se pudo leer la cabecera cifrada.")
+                throw IOException(
+                    "No se pudo verificar la cabecera cifrada."
+                )
             }
         }
 
@@ -234,27 +336,45 @@ class DatabaseEncryptionMigrator {
                 SQLITE_HEADER.toByteArray(Charsets.US_ASCII)
             )
         ) {
-            throw IOException("El destino conserva una cabecera SQLite sin cifrar.")
+            throw IOException(
+                "El destino conserva una cabecera SQLite sin cifrar."
+            )
         }
 
-        val database = SQLCipherDatabase.openDatabase(
-            file.absolutePath,
-            passphrase,
-            null,
-            SQLCipherDatabase.OPEN_READONLY,
-            null
-        )
+        val keyHex = databaseKey.toHex()
+
+        val database = try {
+            SQLCipherDatabase.openDatabase(
+                file.absolutePath,
+                "x'$keyHex'".toByteArray(Charsets.UTF_8),
+                null,
+                SQLCipherDatabase.OPEN_READONLY,
+                null
+            )
+        } catch (exception: Exception) {
+            throw IOException(
+                "No se pudo abrir la base con la clave SQLCipher.",
+                exception
+            )
+        }
 
         database.use {
-            assertNoCipherIntegrityErrors(
-                it.rawQuery(
+            /*
+             * cipher_integrity_check puede devolver cero filas
+             * cuando no encuentra errores. Ese resultado también
+             * se considera correcto.
+             */
+            assertIntegrity(
+                database.rawQuery(
                     "PRAGMA cipher_integrity_check",
                     emptyArray<String>()
-                )
+                ),
+                "La comprobación criptográfica de SQLCipher falló.",
+                allowEmpty = true
             )
 
             assertIntegrity(
-                it.rawQuery(
+                database.rawQuery(
                     "PRAGMA integrity_check",
                     emptyArray<String>()
                 ),
@@ -262,14 +382,14 @@ class DatabaseEncryptionMigrator {
             )
 
             assertNoForeignKeyErrors(
-                it.rawQuery(
+                database.rawQuery(
                     "PRAGMA foreign_key_check",
                     emptyArray<String>()
                 )
             )
 
             val version = readUserVersion(
-                it.rawQuery(
+                database.rawQuery(
                     "PRAGMA user_version",
                     emptyArray<String>()
                 )
@@ -277,25 +397,8 @@ class DatabaseEncryptionMigrator {
 
             if (version != expectedVersion) {
                 throw IOException(
-                    "Versión cifrada incorrecta: $version. " +
-                        "Se esperaba $expectedVersion."
-                )
-            }
-        }
-    }
-
-    private fun assertNoCipherIntegrityErrors(cursor: Cursor) {
-        cursor.use {
-            if (it.moveToFirst()) {
-                val errors = mutableListOf<String>()
-
-                do {
-                    errors.add(it.getString(0))
-                } while (it.moveToNext())
-
-                throw IOException(
-                    "Errores de integridad SQLCipher: " +
-                        errors.joinToString("; ")
+                    "La versión de la base cifrada es $version; " +
+                        "se esperaba $expectedVersion."
                 )
             }
         }
@@ -303,10 +406,15 @@ class DatabaseEncryptionMigrator {
 
     private fun assertIntegrity(
         cursor: Cursor,
-        errorMessage: String
+        errorMessage: String,
+        allowEmpty: Boolean = false
     ) {
         cursor.use {
             if (!it.moveToFirst()) {
+                if (allowEmpty) {
+                    return
+                }
+
                 throw IOException(errorMessage)
             }
 
@@ -314,7 +422,9 @@ class DatabaseEncryptionMigrator {
                 val result = it.getString(0)
 
                 if (!result.equals("ok", ignoreCase = true)) {
-                    throw IOException("$errorMessage Resultado: $result")
+                    throw IOException(
+                        "$errorMessage Resultado: $result"
+                    )
                 }
             } while (it.moveToNext())
         }
@@ -333,46 +443,12 @@ class DatabaseEncryptionMigrator {
     private fun readUserVersion(cursor: Cursor): Int {
         cursor.use {
             if (!it.moveToFirst()) {
-                throw IOException("No se pudo leer user_version.")
+                throw IOException(
+                    "No se pudo leer la versión de la base de datos."
+                )
             }
 
             return it.getInt(0)
-        }
-    }
-
-    private fun diagnosticMessage(
-        stage: String,
-        exception: Throwable
-    ): String {
-        val causes = mutableListOf<String>()
-        val visited = mutableSetOf<Throwable>()
-
-        var current: Throwable? = exception
-
-        while (current != null && visited.add(current)) {
-            val description = buildString {
-                append(current.javaClass.name)
-
-                val detail = current.message
-                if (!detail.isNullOrBlank()) {
-                    append(": ")
-                    append(detail)
-                }
-            }
-
-            causes.add(description)
-            current = current.cause
-        }
-
-        return buildString {
-            append("Falló la conversión durante la fase: ")
-            append(stage)
-            append(". ")
-
-            if (causes.isNotEmpty()) {
-                append("Detalle: ")
-                append(causes.joinToString(" -> "))
-            }
         }
     }
 
