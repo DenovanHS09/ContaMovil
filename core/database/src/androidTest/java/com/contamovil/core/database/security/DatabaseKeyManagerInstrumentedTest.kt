@@ -2,16 +2,21 @@
 package com.contamovil.core.database.security
 
 import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import java.io.IOException
 import java.security.KeyStore
-import androidx.test.core.app.ApplicationProvider
-import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,8 +39,20 @@ class DatabaseKeyManagerInstrumentedTest {
             "database-key-v1.bin"
         )
 
+    private val temporaryFile: File
+        get() = File(
+            securityDirectory,
+            "database-key-v1.tmp"
+        )
+
     private val keyAlias =
         "com.contamovil.database.master.v1"
+
+    private val testDatabase: File
+        get() = File(
+            context.cacheDir,
+            "recovery-test.db"
+        )
 
     @Before
     fun preparar() {
@@ -49,29 +66,19 @@ class DatabaseKeyManagerInstrumentedTest {
         limpiarEstado()
     }
 
-    /**
-     * Una instalación sin clave debe devolver null.
-     */
     @Test
     fun claveInexistenteDevuelveNull() {
         assertNull(manager.readDatabaseKey())
     }
 
-    /**
-     * La clave generada debe tener 256 bits.
-     */
     @Test
     fun crearClaveGenera256Bits() {
         val key = manager.createDatabaseKey()
 
         assertEquals(32, key.size)
-        assertNotNull(key)
-        assertEquals(true, keyFile.exists())
+        assertTrue(keyFile.exists())
     }
 
-    /**
-     * La clave recuperada debe coincidir con la original.
-     */
     @Test
     fun recuperarClaveConservaElMismoValor() {
         val original = manager.createDatabaseKey()
@@ -82,10 +89,6 @@ class DatabaseKeyManagerInstrumentedTest {
         assertArrayEquals(original, recuperada)
     }
 
-    /**
-     * Una nueva instancia del gestor debe recuperar
-     * la misma clave protegida.
-     */
     @Test
     fun nuevaInstanciaRecuperaLaClave() {
         val original = manager.createDatabaseKey()
@@ -98,28 +101,15 @@ class DatabaseKeyManagerInstrumentedTest {
         assertArrayEquals(original, recuperada)
     }
 
-    /**
-     * No se debe permitir sobrescribir una clave existente.
-     */
     @Test
     fun crearClaveDosVecesDebeFallar() {
         manager.createDatabaseKey()
 
-        var fallo = false
-
-        try {
+        assertIOException {
             manager.createDatabaseKey()
-        } catch (exception: IOException) {
-            fallo = true
         }
-
-        assertEquals(true, fallo)
     }
 
-    /**
-     * Alterar el archivo protegido debe provocar
-     * un error de autenticación AES-GCM.
-     */
     @Test
     fun archivoAlteradoDebeRechazarse() {
         manager.createDatabaseKey()
@@ -131,74 +121,276 @@ class DatabaseKeyManagerInstrumentedTest {
 
         keyFile.writeBytes(contenido)
 
-        var fallo = false
-
-        try {
+        assertIOException {
             manager.readDatabaseKey()
-        } catch (exception: Exception) {
-            fallo = true
         }
-
-        assertEquals(true, fallo)
     }
 
-    /**
-     * Si desaparece la clave maestra de Android Keystore,
-     * no se debe generar otra automáticamente.
-     */
     @Test
     fun claveMaestraAusenteDebeRechazarse() {
         manager.createDatabaseKey()
 
-        val keyStore = KeyStore.getInstance("AndroidKeyStore")
-        keyStore.load(null)
+        val keyStore = loadAndroidKeyStore()
         keyStore.deleteEntry(keyAlias)
 
-        var fallo = false
-
-        try {
+        assertIOException {
             manager.readDatabaseKey()
-        } catch (exception: IOException) {
-            fallo = true
         }
-
-        assertEquals(true, fallo)
     }
 
-    /**
-     * Si existe una clave maestra pero falta el archivo
-     * protegido, el gestor debe detectar la inconsistencia.
-     */
     @Test
     fun archivoAusenteConClaveMaestraDebeRechazarse() {
         manager.createDatabaseKey()
 
-        assertEquals(true, keyFile.delete())
+        assertTrue(keyFile.delete())
 
+        assertIOException {
+            manager.readDatabaseKey()
+        }
+    }
+
+    /**
+     * Dos instancias concurrentes no deben crear
+     * dos claves diferentes.
+     */
+    @Test
+    fun dosInstanciasConcurrentesNoCreanDosClaves() {
+        val manager1 = DatabaseKeyManager(context)
+        val manager2 = DatabaseKeyManager(context)
+
+        val inicio = CountDownLatch(1)
+        val executor = Executors.newFixedThreadPool(2)
+
+        try {
+            val tareas = listOf(manager1, manager2).map { gestor ->
+                executor.submit<Boolean> {
+                    inicio.await()
+
+                    try {
+                        val clave = gestor.createDatabaseKey()
+                        clave.fill(0)
+                        true
+                    } catch (exception: IOException) {
+                        false
+                    }
+                }
+            }
+
+            inicio.countDown()
+
+            val resultados = tareas.map {
+                it.get(30, TimeUnit.SECONDS)
+            }
+
+            assertEquals(
+                1,
+                resultados.count { it }
+            )
+
+            assertNotNull(manager1.readDatabaseKey())
+
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
+    /**
+     * Un archivo temporal completo y autenticable
+     * debe poder recuperarse sin cambiar la clave.
+     */
+    @Test
+    fun recuperarArchivoTemporalCompletoConservaLaClave() {
+        escribirBaseSQLiteDePrueba()
+
+        val original = manager.createDatabaseKey()
+
+        assertTrue(keyFile.renameTo(temporaryFile))
+
+        assertFalse(keyFile.exists())
+        assertTrue(temporaryFile.exists())
+
+        val recuperada =
+            manager.recoverInterruptedCreation(testDatabase)
+
+        assertNotNull(recuperada)
+        assertArrayEquals(original, recuperada)
+        assertTrue(keyFile.exists())
+        assertFalse(temporaryFile.exists())
+
+        val lecturaPosterior = manager.readDatabaseKey()
+
+        assertArrayEquals(original, lecturaPosterior)
+    }
+
+    /**
+     * Un temporal corrupto no debe producir una clave
+     * incorrecta. Si la base sigue siendo SQLite sin cifrar,
+     * se permite limpiar la creación incompleta.
+     */
+    @Test
+    fun temporalCorruptoSeRechazaYPermiteReiniciarCreacion() {
+        escribirBaseSQLiteDePrueba()
+
+        manager.createDatabaseKey()
+
+        assertTrue(keyFile.renameTo(temporaryFile))
+
+        val contenido = temporaryFile.readBytes()
+
+        contenido[contenido.lastIndex] =
+            (contenido.last().toInt() xor 0x01).toByte()
+
+        temporaryFile.writeBytes(contenido)
+
+        val recuperada =
+            manager.recoverInterruptedCreation(testDatabase)
+
+        assertNull(recuperada)
+        assertFalse(temporaryFile.exists())
+        assertFalse(keyFile.exists())
+        assertFalse(loadAndroidKeyStore().containsAlias(keyAlias))
+
+        val nuevaClave = manager.createDatabaseKey()
+
+        assertEquals(32, nuevaClave.size)
+        assertTrue(keyFile.exists())
+    }
+
+    /**
+     * Una clave maestra huérfana puede eliminarse
+     * únicamente si la base está identificada como SQLite
+     * sin cifrar.
+     */
+    @Test
+    fun claveMaestraHuerfanaSeRecuperaConBaseSinCifrar() {
+        escribirBaseSQLiteDePrueba()
+
+        manager.createDatabaseKey()
+
+        assertTrue(keyFile.delete())
+
+        assertTrue(
+            loadAndroidKeyStore().containsAlias(keyAlias)
+        )
+
+        val recuperada =
+            manager.recoverInterruptedCreation(testDatabase)
+
+        assertNull(recuperada)
+
+        assertFalse(
+            loadAndroidKeyStore().containsAlias(keyAlias)
+        )
+
+        val nuevaClave = manager.createDatabaseKey()
+
+        assertEquals(32, nuevaClave.size)
+        assertTrue(keyFile.exists())
+    }
+
+    /**
+     * Un archivo de base desconocido debe impedir
+     * la recuperación y conservar la clave maestra.
+     */
+    @Test
+    fun formatoDesconocidoImpideRecuperacionYConservaClaveMaestra() {
+        manager.createDatabaseKey()
+
+        assertTrue(keyFile.delete())
+
+        testDatabase.writeBytes(
+            "CONTENIDO-DESCONOCIDO".toByteArray()
+        )
+
+        assertIOException {
+            manager.recoverInterruptedCreation(testDatabase)
+        }
+
+        assertTrue(
+            loadAndroidKeyStore().containsAlias(keyAlias)
+        )
+
+        assertFalse(keyFile.exists())
+    }
+
+    /**
+     * Si ya existe un archivo definitivo válido,
+     * la recuperación debe conservarlo incluso si
+     * no puede identificar el archivo de base.
+     */
+    @Test
+    fun claveDefinitivaExistenteNuncaSeReemplaza() {
+        val original = manager.createDatabaseKey()
+
+        testDatabase.writeBytes(
+            "CONTENIDO-DESCONOCIDO".toByteArray()
+        )
+
+        val recuperada =
+            manager.recoverInterruptedCreation(testDatabase)
+
+        assertArrayEquals(original, recuperada)
+        assertTrue(keyFile.exists())
+    }
+
+    /**
+     * Una instalación sin base ni archivos de clave
+     * no tiene una creación interrumpida que recuperar.
+     */
+    @Test
+    fun recuperacionSinArchivosDevuelveNull() {
+        val recuperada =
+            manager.recoverInterruptedCreation(testDatabase)
+
+        assertNull(recuperada)
+        assertFalse(keyFile.exists())
+        assertFalse(temporaryFile.exists())
+    }
+
+    private fun escribirBaseSQLiteDePrueba() {
+        testDatabase.writeBytes(
+            "SQLite format 3\u0000".toByteArray(
+                Charsets.US_ASCII
+            )
+        )
+    }
+
+    private fun loadAndroidKeyStore(): KeyStore {
+        return KeyStore.getInstance("AndroidKeyStore").apply {
+            load(null)
+        }
+    }
+
+    private fun assertIOException(block: () -> Unit) {
         var fallo = false
 
         try {
-            manager.readDatabaseKey()
+            block()
         } catch (exception: IOException) {
             fallo = true
         }
 
-        assertEquals(true, fallo)
+        assertTrue(
+            "Se esperaba una IOException",
+            fallo
+        )
     }
 
-    /**
-     * Limpieza aislada del almacenamiento de pruebas.
-     */
     private fun limpiarEstado() {
-        val keyStore = KeyStore.getInstance("AndroidKeyStore")
-        keyStore.load(null)
+        val keyStore = loadAndroidKeyStore()
 
         if (keyStore.containsAlias(keyAlias)) {
             keyStore.deleteEntry(keyAlias)
         }
 
-        if (::context.isInitialized && securityDirectory.exists()) {
-            securityDirectory.deleteRecursively()
+        if (::context.isInitialized) {
+            if (securityDirectory.exists()) {
+                securityDirectory.deleteRecursively()
+            }
+
+            if (testDatabase.exists()) {
+                testDatabase.delete()
+            }
         }
     }
 }
