@@ -33,10 +33,10 @@ jobs:
 
     steps:
       - name: Descargar repositorio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurar Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
@@ -59,7 +59,7 @@ jobs:
             "platform-tools"
 
       - name: Configurar caché y validar Gradle Wrapper
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Ejecutar pruebas unitarias
         run: ./gradlew test
@@ -174,7 +174,7 @@ jobs:
 
       - name: Guardar APK como artefacto
         if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ContaMovil-0.8.0-release-validacion
           path: release-assets/*
