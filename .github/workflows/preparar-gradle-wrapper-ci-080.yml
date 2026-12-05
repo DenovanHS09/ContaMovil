@@ -39,7 +39,7 @@ jobs:
           java-version: "17"
 
       - name: Instalar Gradle 8.9 de confianza
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "8.9"
 
@@ -160,7 +160,7 @@ jobs:
                       "platform-tools"
 
                 - name: Configurar caché y validar Gradle Wrapper
-                  uses: gradle/actions/setup-gradle@v4
+                  uses: gradle/actions/setup-gradle@v6
 
                 - name: Verificar versión de Gradle Wrapper
                   run: ./gradlew --no-daemon --version

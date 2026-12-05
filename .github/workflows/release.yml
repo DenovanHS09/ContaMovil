@@ -169,7 +169,7 @@ jobs:
             "platform-tools"
 
       - name: Configurar caché Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Validar Gradle Wrapper
         shell: bash
