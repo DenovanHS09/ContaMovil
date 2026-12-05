@@ -59,7 +59,7 @@ jobs:
             "platform-tools"
 
       - name: Configurar caché y validar Gradle Wrapper
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Ejecutar pruebas unitarias
         run: ./gradlew test
