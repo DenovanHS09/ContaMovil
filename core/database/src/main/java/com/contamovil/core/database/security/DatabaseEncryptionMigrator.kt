@@ -30,11 +30,6 @@ class DatabaseEncryptionMigrator {
 
     /**
      * Convierte [source] en una base cifrada ubicada en [destination].
-     *
-     * [databaseKey] debe ser la clave aleatoria de 256 bits
-     * recuperada mediante DatabaseKeyManager.
-     *
-     * [expectedVersion] corresponde a la versión del esquema Room.
      */
     @Throws(IOException::class)
     fun convert(
@@ -81,10 +76,7 @@ class DatabaseEncryptionMigrator {
             )
         }
 
-        validatePlaintextDatabase(
-            source,
-            expectedVersion
-        )
+        validatePlaintextDatabase(source, expectedVersion)
 
         var destinationCreatedByThisCall = false
         var database: SQLCipherDatabase? = null
@@ -92,12 +84,8 @@ class DatabaseEncryptionMigrator {
 
         try {
             /*
-             * Se crea físicamente el archivo antes de ATTACH.
-             * Esto evita que SQLCipher intente abrir un destino
-             * inexistente durante la exportación.
-             *
-             * createNewFile() también protege frente a una
-             * creación concurrente del mismo destino.
+             * Crear físicamente el destino antes de ATTACH.
+             * Evita el error de apertura de archivos inexistentes.
              */
             destinationCreatedByThisCall = destination.createNewFile()
 
@@ -107,15 +95,10 @@ class DatabaseEncryptionMigrator {
                 )
             }
 
-            /*
-             * SQLCipher debe cargarse antes de utilizar
-             * cualquiera de sus clases.
-             */
             System.loadLibrary(SQLCIPHER_LIBRARY)
 
             /*
-             * La base de origen es SQLite convencional.
-             * Se abre sin clave para conservar su contenido.
+             * Abrir la base original sin clave.
              */
             database = SQLCipherDatabase.openDatabase(
                 source.absolutePath,
@@ -130,23 +113,19 @@ class DatabaseEncryptionMigrator {
                 destination.absolutePath.replace("'", "''")
 
             /*
-             * Adjuntar el archivo de destino utilizando la
-             * clave SQLCipher en formato hexadecimal.
+             * Utilizar la misma contraseña hexadecimal como
+             * passphrase tanto en ATTACH como en openDatabase.
              */
             database.rawExecSQL(
                 """
                 ATTACH DATABASE '$escapedDestination'
                 AS $ENCRYPTED_DATABASE_ALIAS
-                KEY "x'$keyHex'"
+                KEY '$keyHex'
                 """.trimIndent()
             )
 
             attached = true
 
-            /*
-             * Exportar esquema, tablas, índices, disparadores
-             * y datos a la base cifrada.
-             */
             database.rawExecSQL(
                 "SELECT sqlcipher_export('$ENCRYPTED_DATABASE_ALIAS')"
             )
@@ -157,33 +136,27 @@ class DatabaseEncryptionMigrator {
 
             attached = false
 
-            /*
-             * Cerrar la conexión de exportación antes de abrir
-             * el archivo cifrado de forma independiente.
-             */
             database.close()
             database = null
 
             /*
-             * Asignar la versión Room desde una conexión nueva.
-             * No se utiliza PRAGMA encrypted.user_version.
+             * Abrir nuevamente el destino y asignar user_version.
+             * Se utiliza PRAGMA porque esta API no expone setVersion().
              */
             val encryptedDatabase = SQLCipherDatabase.openDatabase(
                 destination.absolutePath,
-                "x'$keyHex'".toByteArray(Charsets.UTF_8),
+                keyHex.toByteArray(Charsets.UTF_8),
                 null,
                 SQLCipherDatabase.OPEN_READWRITE,
                 null
             )
 
             encryptedDatabase.use {
-                it.setVersion(expectedVersion)
+                it.rawExecSQL(
+                    "PRAGMA user_version = $expectedVersion"
+                )
             }
 
-            /*
-             * La conversión solo se considera válida después
-             * de superar todas las comprobaciones posteriores.
-             */
             validateEncryptedDatabase(
                 destination,
                 databaseKey,
@@ -191,10 +164,6 @@ class DatabaseEncryptionMigrator {
             )
 
         } catch (exception: Exception) {
-            /*
-             * El archivo original nunca se elimina ni modifica.
-             * Solo se limpia el destino creado por esta llamada.
-             */
             if (destinationCreatedByThisCall) {
                 deleteDatabaseFiles(destination)
             }
@@ -221,10 +190,6 @@ class DatabaseEncryptionMigrator {
         }
     }
 
-    /**
-     * Comprueba que el origen es SQLite convencional,
-     * íntegro y con la versión de esquema esperada.
-     */
     private fun validatePlaintextDatabase(
         file: File,
         expectedVersion: Int
@@ -275,25 +240,16 @@ class DatabaseEncryptionMigrator {
 
         database.use {
             assertIntegrity(
-                database.rawQuery(
-                    "PRAGMA integrity_check",
-                    null
-                ),
+                database.rawQuery("PRAGMA integrity_check", null),
                 "La base SQLite original está dañada."
             )
 
             assertNoForeignKeyErrors(
-                database.rawQuery(
-                    "PRAGMA foreign_key_check",
-                    null
-                )
+                database.rawQuery("PRAGMA foreign_key_check", null)
             )
 
             val version = readUserVersion(
-                database.rawQuery(
-                    "PRAGMA user_version",
-                    null
-                )
+                database.rawQuery("PRAGMA user_version", null)
             )
 
             if (version != expectedVersion) {
@@ -305,10 +261,6 @@ class DatabaseEncryptionMigrator {
         }
     }
 
-    /**
-     * Comprueba la integridad de la base cifrada,
-     * sus claves foráneas y la versión del esquema.
-     */
     private fun validateEncryptedDatabase(
         file: File,
         databaseKey: ByteArray,
@@ -346,7 +298,7 @@ class DatabaseEncryptionMigrator {
         val database = try {
             SQLCipherDatabase.openDatabase(
                 file.absolutePath,
-                "x'$keyHex'".toByteArray(Charsets.UTF_8),
+                keyHex.toByteArray(Charsets.UTF_8),
                 null,
                 SQLCipherDatabase.OPEN_READONLY,
                 null
@@ -359,11 +311,6 @@ class DatabaseEncryptionMigrator {
         }
 
         database.use {
-            /*
-             * cipher_integrity_check puede devolver cero filas
-             * cuando no encuentra errores. Ese resultado también
-             * se considera correcto.
-             */
             assertIntegrity(
                 database.rawQuery(
                     "PRAGMA cipher_integrity_check",
