@@ -11,10 +11,12 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.security.KeyStore
 import java.security.SecureRandom
+import java.util.concurrent.locks.ReentrantLock
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import kotlin.concurrent.withLock
 
 /**
  * Gestiona la clave local utilizada por SQLCipher.
@@ -47,7 +49,6 @@ class DatabaseKeyManager(context: Context) {
 
         private const val KEY_SIZE_BITS = 256
         private const val DATABASE_KEY_SIZE = 32
-
         private const val GCM_TAG_BITS = 128
         private const val GCM_IV_SIZE = 12
         private const val GCM_CIPHER_SIZE = 48
@@ -60,6 +61,12 @@ class DatabaseKeyManager(context: Context) {
 
         private val AAD =
             MAGIC + byteArrayOf(FORMAT_VERSION)
+
+        /**
+         * Bloqueo compartido por todas las instancias de
+         * DatabaseKeyManager dentro del mismo proceso.
+         */
+        private val processLock = ReentrantLock()
     }
 
     /**
@@ -70,93 +77,92 @@ class DatabaseKeyManager(context: Context) {
      *
      * Si detecta una inconsistencia, falla de forma segura.
      */
-    @Synchronized
-    fun readDatabaseKey(): ByteArray? {
+    fun readDatabaseKey(): ByteArray? =
+        processLock.withLock {
 
-        val keyStore = loadKeyStore()
+            val keyStore = loadKeyStore()
 
-        if (!keyFile.exists()) {
-            if (keyStore.containsAlias(KEY_ALIAS)) {
+            if (!keyFile.exists()) {
+                if (keyStore.containsAlias(KEY_ALIAS)) {
+                    throw IOException(
+                        "Existe una clave maestra sin archivo de clave."
+                    )
+                }
+
+                return@withLock null
+            }
+
+            if (!keyStore.containsAlias(KEY_ALIAS)) {
                 throw IOException(
-                    "Existe una clave maestra sin archivo de clave."
+                    "No se encuentra la clave maestra de la base de datos."
                 )
             }
 
-            return null
-        }
+            val envelope = keyFile.readBytes()
+            val expectedSize =
+                MAGIC.size + 1 + GCM_IV_SIZE + GCM_CIPHER_SIZE
 
-        if (!keyStore.containsAlias(KEY_ALIAS)) {
-            throw IOException(
-                "No se encuentra la clave maestra de la base de datos."
-            )
-        }
+            if (envelope.size != expectedSize) {
+                throw IOException(
+                    "El archivo de clave tiene un tamaño inválido."
+                )
+            }
 
-        val envelope = keyFile.readBytes()
+            val buffer = ByteBuffer.wrap(envelope)
 
-        val expectedSize =
-            MAGIC.size + 1 + GCM_IV_SIZE + GCM_CIPHER_SIZE
+            val magic = ByteArray(MAGIC.size)
+            buffer.get(magic)
 
-        if (envelope.size != expectedSize) {
-            throw IOException(
-                "El archivo de clave tiene un tamaño inválido."
-            )
-        }
+            if (!magic.contentEquals(MAGIC)) {
+                throw IOException(
+                    "Formato de archivo de clave desconocido."
+                )
+            }
 
-        val buffer = ByteBuffer.wrap(envelope)
+            val version = buffer.get()
 
-        val magic = ByteArray(MAGIC.size)
-        buffer.get(magic)
+            if (version != FORMAT_VERSION) {
+                throw IOException(
+                    "Versión de archivo de clave no compatible."
+                )
+            }
 
-        if (!magic.contentEquals(MAGIC)) {
-            throw IOException(
-                "Formato de archivo de clave desconocido."
-            )
-        }
+            val iv = ByteArray(GCM_IV_SIZE)
+            buffer.get(iv)
 
-        val version = buffer.get()
+            val encryptedKey = ByteArray(GCM_CIPHER_SIZE)
+            buffer.get(encryptedKey)
 
-        if (version != FORMAT_VERSION) {
-            throw IOException(
-                "Versión de archivo de clave no compatible."
-            )
-        }
+            val wrappingKey = keyStore.getKey(
+                KEY_ALIAS,
+                null
+            ) as? SecretKey
+                ?: throw IOException(
+                    "No se pudo recuperar la clave maestra."
+                )
 
-        val iv = ByteArray(GCM_IV_SIZE)
-        buffer.get(iv)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
 
-        val encryptedKey = ByteArray(GCM_CIPHER_SIZE)
-        buffer.get(encryptedKey)
-
-        val wrappingKey = keyStore.getKey(
-            KEY_ALIAS,
-            null
-        ) as? SecretKey
-            ?: throw IOException(
-                "No se pudo recuperar la clave maestra."
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                wrappingKey,
+                GCMParameterSpec(GCM_TAG_BITS, iv)
             )
 
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.updateAAD(AAD)
 
-        cipher.init(
-            Cipher.DECRYPT_MODE,
-            wrappingKey,
-            GCMParameterSpec(GCM_TAG_BITS, iv)
-        )
+            val databaseKey = cipher.doFinal(encryptedKey)
 
-        cipher.updateAAD(AAD)
+            if (databaseKey.size != DATABASE_KEY_SIZE) {
+                databaseKey.fill(0)
 
-        val databaseKey = cipher.doFinal(encryptedKey)
+                throw IOException(
+                    "La clave recuperada tiene una longitud inválida."
+                )
+            }
 
-        if (databaseKey.size != DATABASE_KEY_SIZE) {
-            databaseKey.fill(0)
-
-            throw IOException(
-                "La clave recuperada tiene una longitud inválida."
-            )
+            databaseKey
         }
-
-        return databaseKey
-    }
 
     /**
      * Genera una nueva clave aleatoria de 256 bits.
@@ -164,112 +170,115 @@ class DatabaseKeyManager(context: Context) {
      * Solo debe invocarse desde el proceso controlado de
      * instalación nueva o conversión de SQLite a SQLCipher.
      */
-    @Synchronized
-    fun createDatabaseKey(): ByteArray {
-
-        if (keyFile.exists()) {
-            throw IOException(
-                "Ya existe un archivo de clave."
-            )
-        }
-
-        val keyStore = loadKeyStore()
-
-        if (keyStore.containsAlias(KEY_ALIAS)) {
-            throw IOException(
-                "Ya existe una clave maestra en Android Keystore."
-            )
-        }
-
-        var databaseKey: ByteArray? = null
-
-        try {
-            val wrappingKey = generateWrappingKey()
-
-            databaseKey = ByteArray(DATABASE_KEY_SIZE)
-            SecureRandom().nextBytes(databaseKey)
-
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-
-            cipher.init(
-                Cipher.ENCRYPT_MODE,
-                wrappingKey
-            )
-
-            cipher.updateAAD(AAD)
-
-            val iv = cipher.iv
-                ?: throw IOException(
-                    "No se pudo generar el vector de inicialización."
-                )
-
-            if (iv.size != GCM_IV_SIZE) {
-                throw IOException(
-                    "Longitud de vector de inicialización inesperada."
-                )
-            }
-
-            val encryptedKey = cipher.doFinal(databaseKey)
-
-            val envelope = ByteBuffer.allocate(
-                MAGIC.size + 1 + GCM_IV_SIZE + encryptedKey.size
-            ).apply {
-                put(MAGIC)
-                put(FORMAT_VERSION)
-                put(iv)
-                put(encryptedKey)
-            }.array()
-
-            if (!directory.exists() && !directory.mkdirs()) {
-                throw IOException(
-                    "No se pudo crear el directorio de seguridad."
-                )
-            }
-
-            if (temporaryFile.exists() && !temporaryFile.delete()) {
-                throw IOException(
-                    "No se pudo limpiar el archivo temporal."
-                )
-            }
-
-            FileOutputStream(temporaryFile).use { output ->
-                output.write(envelope)
-                output.fd.sync()
-            }
+    fun createDatabaseKey(): ByteArray =
+        processLock.withLock {
 
             if (keyFile.exists()) {
                 throw IOException(
-                    "El archivo de clave apareció durante la creación."
+                    "Ya existe un archivo de clave."
                 )
             }
 
-            Os.rename(
-                temporaryFile.absolutePath,
-                keyFile.absolutePath
-            )
+            val keyStore = loadKeyStore()
 
-            return databaseKey
-
-        } catch (exception: Exception) {
-
-            databaseKey?.fill(0)
-
-            runCatching {
-                temporaryFile.delete()
+            if (keyStore.containsAlias(KEY_ALIAS)) {
+                throw IOException(
+                    "Ya existe una clave maestra en Android Keystore."
+                )
             }
 
-            if (!keyFile.exists()) {
-                runCatching {
-                    keyStore.deleteEntry(KEY_ALIAS)
+            var databaseKey: ByteArray? = null
+
+            try {
+                val wrappingKey = generateWrappingKey()
+
+                databaseKey = ByteArray(DATABASE_KEY_SIZE)
+                SecureRandom().nextBytes(databaseKey)
+
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+
+                cipher.init(
+                    Cipher.ENCRYPT_MODE,
+                    wrappingKey
+                )
+
+                cipher.updateAAD(AAD)
+
+                val iv = cipher.iv
+                    ?: throw IOException(
+                        "No se pudo generar el vector de inicialización."
+                    )
+
+                if (iv.size != GCM_IV_SIZE) {
+                    throw IOException(
+                        "Longitud de vector de inicialización inesperada."
+                    )
                 }
-            }
 
-            throw IOException(
-                "No se pudo crear la clave de la base de datos.",
-                exception
-            )
+                val encryptedKey = cipher.doFinal(databaseKey)
+
+                val envelope = ByteBuffer.allocate(
+                    MAGIC.size + 1 + GCM_IV_SIZE + encryptedKey.size
+                ).apply {
+                    put(MAGIC)
+                    put(FORMAT_VERSION)
+                    put(iv)
+                    put(encryptedKey)
+                }.array()
+
+                if (!directory.exists() && !directory.mkdirs()) {
+                    throw IOException(
+                        "No se pudo crear el directorio de seguridad."
+                    )
+                }
+
+                if (temporaryFile.exists() && !temporaryFile.delete()) {
+                    throw IOException(
+                        "No se pudo limpiar el archivo temporal."
+                    )
+                }
+
+                FileOutputStream(temporaryFile).use { output ->
+                    output.write(envelope)
+                    output.fd.sync()
+                }
+
+                if (keyFile.exists()) {
+                    throw IOException(
+                        "El archivo de clave apareció durante la creación."
+                    )
+                }
+
+                Os.rename(
+                    temporaryFile.absolutePath,
+                    keyFile.absolutePath
+                )
+
+                databaseKey
+                    ?: throw IOException(
+                        "No se pudo recuperar la clave recién generada."
+                    )
+
+            } catch (exception: Exception) {
+
+                databaseKey?.fill(0)
+
+                runCatching {
+                    temporaryFile.delete()
+                }
+
+                if (!keyFile.exists()) {
+                    runCatching {
+                        keyStore.deleteEntry(KEY_ALIAS)
+                    }
+                }
+
+                throw IOException(
+                    "No se pudo crear la clave de la base de datos.",
+                    exception
+                )
+            }
         }
-    }
 
     private fun loadKeyStore(): KeyStore {
         return KeyStore.getInstance(KEYSTORE_PROVIDER).apply {
@@ -278,7 +287,6 @@ class DatabaseKeyManager(context: Context) {
     }
 
     private fun generateWrappingKey(): SecretKey {
-
         val generator = KeyGenerator.getInstance(
             KeyProperties.KEY_ALGORITHM_AES,
             KEYSTORE_PROVIDER
