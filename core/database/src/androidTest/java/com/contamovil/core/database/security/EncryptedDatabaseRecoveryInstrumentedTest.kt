@@ -75,6 +75,7 @@ class EncryptedDatabaseRecoveryInstrumentedTest {
         manager.markRecoveryPending(snapshot!!, 9)
 
         updateActiveValue(key, "estado-nuevo")
+        val activeBytesBeforeWrongKey = active.readBytes()
         createSidecars()
         val wrongKey = newKey()
 
@@ -86,7 +87,10 @@ class EncryptedDatabaseRecoveryInstrumentedTest {
         }
 
         assertTrue("La clave incorrecta debe impedir la recuperación", failed)
-        assertEquals("La base activa no debe modificarse", "estado-nuevo", readActiveValue(key))
+        assertTrue(
+            "El archivo activo no debe modificarse",
+            activeBytesBeforeWrongKey.contentEquals(active.readBytes())
+        )
         assertTrue("La marca debe conservarse para reintentar", pendingMarkerExists())
         assertTrue("La copia cifrada debe conservarse para reintentar", snapshot!!.isFile)
         assertSidecarsExist()
