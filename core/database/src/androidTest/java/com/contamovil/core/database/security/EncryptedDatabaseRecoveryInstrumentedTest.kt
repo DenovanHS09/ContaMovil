@@ -65,6 +65,47 @@ class EncryptedDatabaseRecoveryInstrumentedTest {
     }
 
     @Test
+    fun sidecarCleanupFailure_keepsMarkerAndSnapshotForRetry() {
+        val key = newKey()
+        createPlaintextDatabase()
+        migrator.convert(plaintext, active, key, 9)
+
+        val manager = recovery.value
+        snapshot = manager.createRollbackSnapshot(active, key, 9)
+        manager.markRecoveryPending(snapshot!!, 9)
+
+        updateActiveValue(key, "estado-nuevo")
+
+        // Un directorio no vacío simula un archivo auxiliar que el sistema no permite eliminar.
+        val blockingSidecar = File(active.absolutePath + "-wal")
+        assertTrue(blockingSidecar.mkdirs())
+        assertTrue(File(blockingSidecar, "bloqueo").writeText("ocupado").let { true })
+
+        var failed = false
+        try {
+            manager.recoverPending(active, key)
+        } catch (_: IOException) {
+            failed = true
+        }
+
+        assertTrue("La limpieza del sidecar debe informar el fallo", failed)
+        assertTrue("El marcador debe conservarse para reintentar", pendingMarkerExists())
+        assertTrue("La instantánea debe conservarse para reintentar", snapshot!!.isFile)
+        assertTrue(
+            "El reemplazo atómico debe haber instalado la instantánea válida",
+            active.readBytes().contentEquals(snapshot!!.readBytes())
+        )
+
+        assertTrue("Debe poder retirarse el bloqueo simulado", blockingSidecar.deleteRecursively())
+
+        assertTrue("La recuperación debe poder reintentarse", manager.recoverPending(active, key))
+        assertEquals("estado-original", readActiveValue(key))
+        assertFalse("El marcador debe retirarse tras completar el reintento", pendingMarkerExists())
+        assertFalse("La instantánea debe eliminarse tras completar el reintento", snapshot!!.exists())
+        snapshot = null
+    }
+
+    @Test
     fun incorrectKeyDoesNotReplaceActiveDatabaseOrDiscardRecoveryData() {
         val key = newKey()
         createPlaintextDatabase()
@@ -194,8 +235,8 @@ class EncryptedDatabaseRecoveryInstrumentedTest {
 
     private fun deleteDatabaseFiles(file: File) {
         file.delete()
-        File(file.absolutePath + "-wal").delete()
-        File(file.absolutePath + "-shm").delete()
-        File(file.absolutePath + "-journal").delete()
+        File(file.absolutePath + "-wal").deleteRecursively()
+        File(file.absolutePath + "-shm").deleteRecursively()
+        File(file.absolutePath + "-journal").deleteRecursively()
     }
 }
