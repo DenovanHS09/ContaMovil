@@ -31,6 +31,9 @@ class PortableBackupImporter(
      *
      * La versión del esquema del respaldo puede ser anterior a la versión máxima
      * admitida; el llamador deberá aplicar las migraciones Room al instalarla.
+     *
+     * [password] se limpia incluso si falla cualquier validación inicial,
+     * el descifrado, la conversión o la limpieza del temporal.
      */
     @Throws(IOException::class)
     fun importBackup(
@@ -40,36 +43,40 @@ class PortableBackupImporter(
         databaseKey: ByteArray,
         maxSupportedSchemaVersion: Int
     ): BackupMetadata {
-        require(databaseKey.size == DATABASE_KEY_SIZE) {
-            "La clave local SQLCipher debe tener 256 bits."
-        }
-        require(maxSupportedSchemaVersion > 0) {
-            "La versión máxima del esquema admitida no es válida."
-        }
-
-        if (!source.isFile || !source.canRead()) {
-            throw IOException("No se puede leer el respaldo CMBK seleccionado.")
-        }
-        if (source.canonicalFile == destination.canonicalFile) {
-            throw IOException("El respaldo y la base de destino no pueden ser el mismo archivo.")
-        }
-        if (destination.exists()) {
-            throw IOException("La base de destino ya existe y no será sobrescrita.")
-        }
-
-        val plaintext = File.createTempFile(
-            "contamovil-importacion-portatil-",
-            ".db",
-            temporaryDirectory
-        )
+        var plaintext: File? = null
+        var failure: Throwable? = null
 
         try {
-            if (!plaintext.delete()) {
+            require(databaseKey.size == DATABASE_KEY_SIZE) {
+                "La clave local SQLCipher debe tener 256 bits."
+            }
+            require(maxSupportedSchemaVersion > 0) {
+                "La versión máxima del esquema admitida no es válida."
+            }
+
+            if (!source.isFile || !source.canRead()) {
+                throw IOException("No se puede leer el respaldo CMBK seleccionado.")
+            }
+            if (source.canonicalFile == destination.canonicalFile) {
+                throw IOException("El respaldo y la base de destino no pueden ser el mismo archivo.")
+            }
+            if (destination.exists()) {
+                throw IOException("La base de destino ya existe y no será sobrescrita.")
+            }
+
+            val temporary = File.createTempFile(
+                "contamovil-importacion-portatil-",
+                ".db",
+                temporaryDirectory
+            )
+            plaintext = temporary
+
+            if (!temporary.delete()) {
                 throw IOException("No se pudo preparar el archivo temporal privado.")
             }
 
             // Solo se acepta el contenido después de autenticar todos los bloques CMBK.
-            val metadata = backupCipher.decrypt(source, plaintext, password)
+            val metadata = backupCipher.decrypt(source, temporary, password)
 
             if (metadata.schemaVersion !in 1..maxSupportedSchemaVersion) {
                 throw IOException(
@@ -78,30 +85,59 @@ class PortableBackupImporter(
                 )
             }
 
-            if (plaintext.length() != metadata.plaintextLength) {
+            if (temporary.length() != metadata.plaintextLength) {
                 throw IOException("La longitud del respaldo descifrado no coincide con sus metadatos.")
             }
 
             // convert valida SQLite, integridad, claves foráneas y user_version antes de cifrar.
+            // Si falla después de crear el destino, el migrador elimina sus archivos.
             encryptionMigrator.convert(
-                source = plaintext,
+                source = temporary,
                 destination = destination,
                 databaseKey = databaseKey,
                 expectedVersion = metadata.schemaVersion
             )
 
             return metadata
+        } catch (exception: Throwable) {
+            failure = exception
+            throw exception
         } finally {
             password.fill('\u0000')
-            plaintext.delete()
-            deleteAuxiliaryFiles(plaintext)
+            plaintext?.let { temporary ->
+                try {
+                    deleteTemporaryFiles(temporary)
+                } catch (cleanupFailure: IOException) {
+                    val originalFailure = failure
+                    if (originalFailure != null) {
+                        originalFailure.addSuppressed(cleanupFailure)
+                    } else {
+                        throw cleanupFailure
+                    }
+                }
+            }
         }
     }
 
-    private fun deleteAuxiliaryFiles(file: File) {
-        File("${file.absolutePath}-wal").delete()
-        File("${file.absolutePath}-shm").delete()
-        File("${file.absolutePath}-journal").delete()
+    private fun deleteTemporaryFiles(file: File) {
+        var failure: IOException? = null
+
+        listOf("-wal", "-shm", "-journal").forEach { suffix ->
+            val sidecar = File(file.absolutePath + suffix)
+            if (sidecar.exists() && !sidecar.delete() && sidecar.exists()) {
+                val exception = IOException(
+                    "No se pudo eliminar el archivo temporal auxiliar ${sidecar.name}."
+                )
+                if (failure == null) failure = exception else failure?.addSuppressed(exception)
+            }
+        }
+
+        if (file.exists() && !file.delete() && file.exists()) {
+            val exception = IOException("No se pudo eliminar el SQLite temporal descifrado.")
+            if (failure == null) failure = exception else failure?.addSuppressed(exception)
+        }
+
+        failure?.let { throw it }
     }
 
     private companion object {
