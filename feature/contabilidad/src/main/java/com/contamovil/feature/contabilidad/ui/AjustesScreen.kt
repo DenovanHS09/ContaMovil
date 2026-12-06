@@ -18,6 +18,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.HorizontalDivider
@@ -28,11 +29,13 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,6 +51,7 @@ import com.contamovil.feature.contabilidad.ui.theme.FUENTE_INTER
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_SOURCE_SANS_PRO
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_SERIF
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_MONO
+import android.net.Uri
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -91,8 +95,22 @@ private fun AjustesCategoriaScreen(
     val perfil by vm.perfilCompleto.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val apariencia = AparienciaPreferencias.config
+    var destinoRespaldo by remember { mutableStateOf<Uri?>(null) }
+    var mostrarClaveExportacion by remember { mutableStateOf(false) }
+    var claveExportacion by remember { mutableStateOf("") }
+    var confirmarClaveExportacion by remember { mutableStateOf("") }
+    var mostrarClaveRestauracion by remember { mutableStateOf(false) }
+    var claveRestauracion by remember { mutableStateOf("") }
+    var errorClave by remember { mutableStateOf<String?>(null) }
     val crearArchivo = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) {
-        uri -> if (uri != null) vm.exportar(uri)
+        uri ->
+        if (uri != null) {
+            destinoRespaldo = uri
+            claveExportacion = ""
+            confirmarClaveExportacion = ""
+            errorClave = null
+            mostrarClaveExportacion = true
+        }
     }
     val abrirArchivo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
         uri -> if (uri != null) vm.pedirRestaurar(uri)
@@ -208,7 +226,7 @@ private fun AjustesCategoriaScreen(
                             Text("Crear una copia", style = MaterialTheme.typography.titleMedium)
                             Text("Genera un archivo con la información contable actual. Podrás guardarlo en el teléfono, una memoria o una ubicación en la nube.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Button(
-                                onClick = { crearArchivo.launch("contamovil-respaldo-${LocalDate.now()}.db") },
+                                onClick = { crearArchivo.launch("contamovil-respaldo-${LocalDate.now()}.cmbk") },
                                 enabled = !ui.trabajando,
                                 modifier = Modifier.fillMaxWidth()
                             ) { Text("Crear respaldo ahora") }
@@ -279,11 +297,128 @@ private fun AjustesCategoriaScreen(
         )
     }
 
-    ui.pendiente?.let {
+    if (ui.pendiente != null && !mostrarClaveRestauracion) {
         AlertDialog(onDismissRequest = { vm.cancelarRestaurar() }, title = { Text("¿Restaurar respaldo?") },
-            text = { Text("Se reemplazarán TODOS los datos actuales (cuentas y comprobantes) por los del respaldo. Antes se guardará una copia de tus datos actuales dentro de la app. Después la app se reiniciará.") },
-            confirmButton = { TextButton(onClick = { vm.confirmarRestaurar() }) { Text("Restaurar") } },
+            text = { Text("Se reemplazarán TODOS los datos actuales (cuentas y comprobantes) por los del respaldo. Antes se guardará una copia interna de tus datos actuales. Necesitarás la contraseña con la que se creó el archivo.") },
+            confirmButton = { TextButton(onClick = {
+                claveRestauracion = ""
+                errorClave = null
+                mostrarClaveRestauracion = true
+            }) { Text("Continuar") } },
             dismissButton = { TextButton(onClick = { vm.cancelarRestaurar() }) { Text("Cancelar") } })
+    }
+
+    if (mostrarClaveExportacion) {
+        AlertDialog(
+            onDismissRequest = {
+                mostrarClaveExportacion = false
+                destinoRespaldo = null
+                claveExportacion = ""
+                confirmarClaveExportacion = ""
+                errorClave = null
+            },
+            title = { Text("Proteger respaldo") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Crea una contraseña de 12 a 1024 caracteres. La necesitarás para restaurar esta copia en cualquier dispositivo.")
+                    OutlinedTextField(
+                        value = claveExportacion,
+                        onValueChange = { claveExportacion = it; errorClave = null },
+                        label = { Text("Contraseña") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = confirmarClaveExportacion,
+                        onValueChange = { confirmarClaveExportacion = it; errorClave = null },
+                        label = { Text("Confirmar contraseña") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    errorClave?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    when {
+                        claveExportacion.length !in 12..1024 ->
+                            errorClave = "La contraseña debe tener entre 12 y 1024 caracteres."
+                        claveExportacion != confirmarClaveExportacion ->
+                            errorClave = "Las contraseñas no coinciden."
+                        destinoRespaldo == null ->
+                            errorClave = "No se encontró el destino del respaldo."
+                        else -> {
+                            val password = claveExportacion.toCharArray()
+                            val destino = destinoRespaldo!!
+                            claveExportacion = ""
+                            confirmarClaveExportacion = ""
+                            destinoRespaldo = null
+                            mostrarClaveExportacion = false
+                            errorClave = null
+                            vm.exportar(destino, password)
+                        }
+                    }
+                }) { Text("Crear respaldo cifrado") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    mostrarClaveExportacion = false
+                    destinoRespaldo = null
+                    claveExportacion = ""
+                    confirmarClaveExportacion = ""
+                    errorClave = null
+                }) { Text("Cancelar") }
+            }
+        )
+    }
+
+    if (mostrarClaveRestauracion) {
+        AlertDialog(
+            onDismissRequest = {
+                mostrarClaveRestauracion = false
+                claveRestauracion = ""
+                errorClave = null
+                vm.cancelarRestaurar()
+            },
+            title = { Text("Desbloquear respaldo") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Introduce la contraseña utilizada al crear el archivo CMBK.")
+                    OutlinedTextField(
+                        value = claveRestauracion,
+                        onValueChange = { claveRestauracion = it; errorClave = null },
+                        label = { Text("Contraseña del respaldo") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    errorClave?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (claveRestauracion.length !in 12..1024) {
+                        errorClave = "La contraseña debe tener entre 12 y 1024 caracteres."
+                    } else {
+                        val password = claveRestauracion.toCharArray()
+                        claveRestauracion = ""
+                        mostrarClaveRestauracion = false
+                        errorClave = null
+                        vm.confirmarRestaurar(password)
+                    }
+                }) { Text("Descifrar y restaurar") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    mostrarClaveRestauracion = false
+                    claveRestauracion = ""
+                    errorClave = null
+                    vm.cancelarRestaurar()
+                }) { Text("Cancelar") }
+            }
+        )
     }
     ui.reinicio?.let { mensaje ->
         AlertDialog(onDismissRequest = {}, title = { Text("Reinicio necesario") }, text = { Text(mensaje) },

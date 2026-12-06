@@ -41,11 +41,14 @@ class AjustesViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
 
-    fun exportar(destino: Uri) {
-        if (_ui.value.trabajando) return
+    fun exportar(destino: Uri, password: CharArray) {
+        if (_ui.value.trabajando) {
+            password.fill('\u0000')
+            return
+        }
         _ui.update { it.copy(trabajando = true, mensaje = null) }
         viewModelScope.launch {
-            val resultado = manager.exportar(destino)
+            val resultado = manager.exportar(destino, password)
             _ui.update {
                 it.copy(
                     trabajando = false,
@@ -69,12 +72,18 @@ class AjustesViewModel @Inject constructor(
         _ui.update { it.copy(pendiente = null) }
     }
 
-    fun confirmarRestaurar() {
-        if (_ui.value.trabajando) return
-        val origen = _ui.value.pendiente ?: return
+    fun confirmarRestaurar(password: CharArray) {
+        if (_ui.value.trabajando) {
+            password.fill('\u0000')
+            return
+        }
+        val origen = _ui.value.pendiente ?: run {
+            password.fill('\u0000')
+            return
+        }
         _ui.update { it.copy(pendiente = null, trabajando = true, mensaje = null) }
         viewModelScope.launch {
-            val resultado = manager.restaurar(origen)
+            val resultado = manager.restaurar(origen, password)
             _ui.update {
                 when {
                     resultado.isSuccess -> it.copy(
