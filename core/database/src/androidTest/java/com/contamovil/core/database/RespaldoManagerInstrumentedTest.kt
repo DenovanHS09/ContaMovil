@@ -41,7 +41,7 @@ class RespaldoManagerInstrumentedTest {
             .clear()
             .commit()
 
-        testDirectory = File(context.cacheDir, "respaldo-manager-\${System.nanoTime()}")
+        testDirectory = File(context.cacheDir, "respaldo-manager-${System.nanoTime()}")
         assertTrue("No se pudo crear el directorio temporal de pruebas.", testDirectory.mkdirs())
 
         database = Room.databaseBuilder(
@@ -76,7 +76,7 @@ class RespaldoManagerInstrumentedTest {
         val archivo = File(testDirectory, "contamovil-prueba.cmbk")
         val exportacion = manager.exportar(Uri.fromFile(archivo), password.copyOf())
 
-        assertTrue("La exportación falló: \${exportacion.exceptionOrNull()?.message}", exportacion.isSuccess)
+        assertTrue("La exportación falló: ${exportacion.exceptionOrNull()?.message}", exportacion.isSuccess)
         assertTrue("No se creó el archivo CMBK.", archivo.isFile && archivo.length() > 0L)
 
         val cabecera = ByteArray(4)
@@ -96,7 +96,7 @@ class RespaldoManagerInstrumentedTest {
         )
 
         val restauracion = manager.restaurar(Uri.fromFile(archivo), password.copyOf())
-        assertTrue("La restauración falló: \${restauracion.exceptionOrNull()?.message}", restauracion.isSuccess)
+        assertTrue("La restauración falló: ${restauracion.exceptionOrNull()?.message}", restauracion.isSuccess)
         assertFalse("La instancia anterior debe quedar cerrada tras restaurar.", manager.baseAbierta())
 
         // Abrimos una instancia nueva, igual que hará la aplicación después del reinicio.
@@ -122,7 +122,7 @@ class RespaldoManagerInstrumentedTest {
         val archivo = File(testDirectory, "contamovil-clave-incorrecta.cmbk")
 
         val exportacion = manager.exportar(Uri.fromFile(archivo), password.copyOf())
-        assertTrue("La exportación falló: \${exportacion.exceptionOrNull()?.message}", exportacion.isSuccess)
+        assertTrue("La exportación falló: ${exportacion.exceptionOrNull()?.message}", exportacion.isSuccess)
 
         database.cuentaDao().insertar(
             CuentaEntity(codigo = "2000", nombre = "Banco de prueba", tipo = TipoCuenta.ACTIVO)
