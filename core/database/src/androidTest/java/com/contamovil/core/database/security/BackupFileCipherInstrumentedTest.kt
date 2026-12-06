@@ -1,3 +1,4 @@
+
 package com.contamovil.core.database.security
 
 import androidx.test.core.app.ApplicationProvider
@@ -32,7 +33,7 @@ class BackupFileCipherInstrumentedTest {
 
     @After
     fun tearDown() {
-        password.fill('\\u0000')
+        password.fill(0.toChar())
         directory.deleteRecursively()
     }
 
