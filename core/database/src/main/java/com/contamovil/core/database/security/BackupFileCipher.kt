@@ -17,29 +17,27 @@ import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * Cifrado autenticado de archivos portátiles de respaldo.
+ * Cifrado autenticado de respaldos portátiles.
  *
- * Formato v1:
- * - Magic: CMBK
- * - Versión: 1
- * - Iteraciones PBKDF2
- * - Tamaño del bloque
- * - Longitud original
- * - Sal aleatoria de 16 bytes
- * - Prefijo aleatorio de nonce de 8 bytes
- * - Bloques cifrados individualmente con AES-256-GCM
+ * Formato v2:
+ * magic, versión de formato, versión del esquema Room, parámetros PBKDF2,
+ * tamaño de bloque, longitud original, salt y prefijo de nonce.
  *
- * Cada bloque utiliza un nonce diferente y autentica la cabecera,
- * su posición y la longitud del bloque.
+ * La cabecera completa se autentica en cada bloque AES-GCM.
  *
- * El llamador debe usar destinos temporales y solo instalarlos
- * después de validar completamente la operación.
+ * v1 fue un formato provisional que nunca se integró en el flujo de respaldos.
+ * Se rechaza expresamente para evitar interpretar archivos antiguos sin metadatos.
  */
+data class BackupMetadata(
+    val schemaVersion: Int,
+    val plaintextLength: Long
+)
+
 class BackupFileCipher {
 
     companion object {
         private const val MAGIC = "CMBK"
-        private const val FORMAT_VERSION = 1
+        private const val FORMAT_VERSION = 2
 
         private const val PBKDF2_ITERATIONS = 600_000
         private const val KEY_SIZE_BITS = 256
@@ -51,13 +49,11 @@ class BackupFileCipher {
         private const val GCM_TAG_BITS = 128
 
         private const val CHUNK_SIZE = 64 * 1024
-
         private const val HEADER_SIZE =
-            4 + 1 + 4 + 4 + 8 + SALT_SIZE + NONCE_PREFIX_SIZE
+            4 + 1 + 4 + 4 + 4 + 8 + SALT_SIZE + NONCE_PREFIX_SIZE
 
         private const val MIN_PASSWORD_LENGTH = 12
         private const val MAX_PASSWORD_LENGTH = 1024
-
         private const val MAX_CHUNK_COUNT = 0x1_0000_0000L
 
         private const val KDF_ALGORITHM = "PBKDF2WithHmacSHA256"
@@ -66,18 +62,15 @@ class BackupFileCipher {
         private val random = SecureRandom()
     }
 
-    /**
-     * Cifra un archivo y crea un respaldo portátil.
-     * No sobrescribe archivos existentes, incluso ante carreras
-     * entre la comprobación inicial y la creación del destino.
-     */
     @Throws(IOException::class)
     fun encrypt(
         source: File,
         destination: File,
-        password: CharArray
+        password: CharArray,
+        schemaVersion: Int
     ) {
         validatePassword(password)
+        require(schemaVersion > 0) { "La versión del esquema Room debe ser positiva." }
         validateFiles(source, destination)
 
         val plaintextLength = source.length()
@@ -87,35 +80,24 @@ class BackupFileCipher {
 
         val salt = ByteArray(SALT_SIZE).also(random::nextBytes)
         val noncePrefix = ByteArray(NONCE_PREFIX_SIZE).also(random::nextBytes)
-        val header = createHeader(plaintextLength, salt, noncePrefix)
+        val header = createHeader(schemaVersion, plaintextLength, salt, noncePrefix)
 
         var derivedKey: ByteArray? = null
         var destinationCreated = false
 
         try {
             derivedKey = deriveKey(password, salt)
-
             createDestinationExclusively(destination)
             destinationCreated = true
 
             FileInputStream(source).use { input ->
                 FileOutputStream(destination).use { output ->
-                    encryptStream(
-                        input = input,
-                        output = output,
-                        plaintextLength = plaintextLength,
-                        header = header,
-                        noncePrefix = noncePrefix,
-                        key = derivedKey
-                    )
+                    encryptStream(input, output, plaintextLength, header, noncePrefix, derivedKey)
                     output.fd.sync()
                 }
             }
         } catch (exception: Exception) {
-            if (destinationCreated) {
-                deleteDestination(destination, exception)
-            }
-
+            if (destinationCreated) deleteDestination(destination, exception)
             if (exception is IOException) throw exception
             throw IOException("No se pudo cifrar el respaldo.", exception)
         } finally {
@@ -127,16 +109,16 @@ class BackupFileCipher {
     }
 
     /**
-     * Descifra un respaldo portátil.
-     * Una contraseña incorrecta o un archivo alterado producen
-     * un error de autenticación. No sobrescribe destinos existentes.
+     * Descifra y devuelve metadatos autenticados por GCM.
+     * El llamador debe comparar schemaVersion con las versiones admitidas
+     * y validar la estructura Room real antes de instalar la base.
      */
     @Throws(IOException::class)
     fun decrypt(
         source: File,
         destination: File,
         password: CharArray
-    ) {
+    ): BackupMetadata {
         validatePassword(password)
         validateFiles(source, destination)
 
@@ -160,34 +142,24 @@ class BackupFileCipher {
 
                 FileOutputStream(destination).use { output ->
                     decryptStream(
-                        input = input,
-                        output = output,
-                        plaintextLength = metadata.plaintextLength,
-                        header = header!!,
-                        noncePrefix = noncePrefix!!,
-                        key = derivedKey!!
+                        input,
+                        output,
+                        metadata.plaintextLength,
+                        header!!,
+                        noncePrefix!!,
+                        derivedKey!!
                     )
                     output.fd.sync()
                 }
+                return BackupMetadata(metadata.schemaVersion, metadata.plaintextLength)
             }
         } catch (exception: Exception) {
-            if (destinationCreated) {
-                deleteDestination(destination, exception)
-            }
-
+            if (destinationCreated) deleteDestination(destination, exception)
             if (exception is IOException) throw exception
-
             if (exception is AEADBadTagException) {
-                throw IOException(
-                    "La contraseña es incorrecta o el respaldo fue alterado.",
-                    exception
-                )
+                throw IOException("La contraseña es incorrecta o el respaldo fue alterado.", exception)
             }
-
-            throw IOException(
-                "No se pudo validar o descifrar el respaldo.",
-                exception
-            )
+            throw IOException("No se pudo validar o descifrar el respaldo.", exception)
         } finally {
             derivedKey?.fill(0)
             header?.fill(0)
@@ -196,73 +168,63 @@ class BackupFileCipher {
         }
     }
 
-    private data class Metadata(
+    private data class ParsedHeader(
+        val schemaVersion: Int,
         val plaintextLength: Long,
         val salt: ByteArray,
         val noncePrefix: ByteArray
     )
 
     private fun createHeader(
+        schemaVersion: Int,
         plaintextLength: Long,
         salt: ByteArray,
         noncePrefix: ByteArray
-    ): ByteArray {
-        return ByteBuffer.allocate(HEADER_SIZE).apply {
-            put(MAGIC.toByteArray(Charsets.US_ASCII))
-            put(FORMAT_VERSION.toByte())
-            putInt(PBKDF2_ITERATIONS)
-            putInt(CHUNK_SIZE)
-            putLong(plaintextLength)
-            put(salt)
-            put(noncePrefix)
-        }.array()
-    }
+    ): ByteArray = ByteBuffer.allocate(HEADER_SIZE).apply {
+        put(MAGIC.toByteArray(Charsets.US_ASCII))
+        put(FORMAT_VERSION.toByte())
+        putInt(schemaVersion)
+        putInt(PBKDF2_ITERATIONS)
+        putInt(CHUNK_SIZE)
+        putLong(plaintextLength)
+        put(salt)
+        put(noncePrefix)
+    }.array()
 
-    private fun parseHeader(header: ByteArray): Metadata {
-        if (header.size != HEADER_SIZE) {
-            throw IOException("La cabecera del respaldo está incompleta.")
-        }
+    private fun parseHeader(header: ByteArray): ParsedHeader {
+        if (header.size != HEADER_SIZE) throw IOException("La cabecera del respaldo está incompleta.")
 
         val buffer = ByteBuffer.wrap(header)
         val magic = ByteArray(4)
         buffer.get(magic)
-
         if (!magic.contentEquals(MAGIC.toByteArray(Charsets.US_ASCII))) {
             throw IOException("El archivo no es un respaldo de ContaMovil.")
         }
 
         val version = buffer.get().toInt() and 0xFF
         if (version != FORMAT_VERSION) {
-            throw IOException("La versión del respaldo no es compatible.")
+            throw IOException("Formato de respaldo no compatible. Se requiere formato v2.")
         }
 
+        val schemaVersion = buffer.int
         val iterations = buffer.int
         val chunkSize = buffer.int
         val plaintextLength = buffer.long
 
-        if (iterations != PBKDF2_ITERATIONS) {
+        if (schemaVersion <= 0) throw IOException("La versión del esquema Room no es válida.")
+        if (iterations != PBKDF2_ITERATIONS || chunkSize != CHUNK_SIZE) {
             throw IOException("Los parámetros de cifrado del respaldo no son compatibles.")
         }
-        if (chunkSize != CHUNK_SIZE) {
-            throw IOException("El tamaño de bloque del respaldo no es compatible.")
-        }
-        if (plaintextLength <= 0L) {
+        if (plaintextLength <= 0L || calculateChunkCount(plaintextLength) > MAX_CHUNK_COUNT) {
             throw IOException("La longitud del respaldo no es válida.")
         }
 
         val salt = ByteArray(SALT_SIZE)
         buffer.get(salt)
-
         val noncePrefix = ByteArray(NONCE_PREFIX_SIZE)
         buffer.get(noncePrefix)
 
-        if (calculateChunkCount(plaintextLength) > MAX_CHUNK_COUNT) {
-            salt.fill(0)
-            noncePrefix.fill(0)
-            throw IOException("El respaldo supera el tamaño máximo admitido.")
-        }
-
-        return Metadata(plaintextLength, salt, noncePrefix)
+        return ParsedHeader(schemaVersion, plaintextLength, salt, noncePrefix)
     }
 
     private fun encryptStream(
@@ -274,23 +236,14 @@ class BackupFileCipher {
         key: ByteArray
     ) {
         output.write(header)
-
-        val chunkCount = calculateChunkCount(plaintextLength)
         var remaining = plaintextLength
         var counter = 0L
 
         while (remaining > 0L) {
             val blockLength = minOf(CHUNK_SIZE.toLong(), remaining).toInt()
             val plaintext = readExactly(input, blockLength)
-
             try {
-                val encrypted = encryptBlock(
-                    plaintext,
-                    header,
-                    noncePrefix,
-                    key,
-                    counter
-                )
+                val encrypted = encryptBlock(plaintext, header, noncePrefix, key, counter)
                 try {
                     output.write(encrypted)
                 } finally {
@@ -299,18 +252,12 @@ class BackupFileCipher {
             } finally {
                 plaintext.fill(0)
             }
-
             remaining -= blockLength
             counter++
         }
 
-        if (counter != chunkCount) {
-            throw IOException("No se completó el cifrado del respaldo.")
-        }
         if (input.read() != -1) {
-            throw IOException(
-                "El archivo original cambió durante la creación del respaldo."
-            )
+            throw IOException("El archivo original cambió durante la creación del respaldo.")
         }
     }
 
@@ -322,40 +269,26 @@ class BackupFileCipher {
         noncePrefix: ByteArray,
         key: ByteArray
     ) {
-        val chunkCount = calculateChunkCount(plaintextLength)
         var remaining = plaintextLength
         var counter = 0L
 
         while (remaining > 0L) {
             val blockLength = minOf(CHUNK_SIZE.toLong(), remaining).toInt()
             val encrypted = readExactly(input, blockLength + GCM_TAG_SIZE)
-
             val plaintext = try {
-                decryptBlock(
-                    encrypted,
-                    header,
-                    noncePrefix,
-                    key,
-                    counter,
-                    blockLength
-                )
+                decryptBlock(encrypted, header, noncePrefix, key, counter, blockLength)
             } finally {
                 encrypted.fill(0)
             }
-
             try {
                 output.write(plaintext)
             } finally {
                 plaintext.fill(0)
             }
-
             remaining -= blockLength
             counter++
         }
 
-        if (counter != chunkCount) {
-            throw IOException("El respaldo está incompleto.")
-        }
         if (input.read() != -1) {
             throw IOException("El respaldo contiene datos adicionales no válidos.")
         }
@@ -372,10 +305,7 @@ class BackupFileCipher {
         cipher.init(
             Cipher.ENCRYPT_MODE,
             SecretKeySpec(key, "AES"),
-            GCMParameterSpec(
-                GCM_TAG_BITS,
-                createNonce(noncePrefix, counter)
-            )
+            GCMParameterSpec(GCM_TAG_BITS, createNonce(noncePrefix, counter))
         )
         cipher.updateAAD(createAssociatedData(header, counter, plaintext.size))
         return cipher.doFinal(plaintext)
@@ -387,72 +317,44 @@ class BackupFileCipher {
         noncePrefix: ByteArray,
         key: ByteArray,
         counter: Long,
-        expectedPlaintextLength: Int
+        expectedLength: Int
     ): ByteArray {
         val cipher = Cipher.getInstance(CIPHER_ALGORITHM)
         cipher.init(
             Cipher.DECRYPT_MODE,
             SecretKeySpec(key, "AES"),
-            GCMParameterSpec(
-                GCM_TAG_BITS,
-                createNonce(noncePrefix, counter)
-            )
+            GCMParameterSpec(GCM_TAG_BITS, createNonce(noncePrefix, counter))
         )
-        cipher.updateAAD(
-            createAssociatedData(header, counter, expectedPlaintextLength)
-        )
-
+        cipher.updateAAD(createAssociatedData(header, counter, expectedLength))
         val plaintext = cipher.doFinal(encrypted)
-        if (plaintext.size != expectedPlaintextLength) {
+        if (plaintext.size != expectedLength) {
             plaintext.fill(0)
             throw IOException("Un bloque del respaldo tiene una longitud inválida.")
         }
         return plaintext
     }
 
-    private fun createNonce(
-        prefix: ByteArray,
-        counter: Long
-    ): ByteArray {
-        if (counter < 0L || counter >= MAX_CHUNK_COUNT) {
-            throw IOException("Contador de bloques no válido.")
-        }
+    private fun createNonce(prefix: ByteArray, counter: Long): ByteArray {
+        if (counter < 0L || counter >= MAX_CHUNK_COUNT) throw IOException("Contador de bloques no válido.")
         return ByteBuffer.allocate(GCM_NONCE_SIZE).apply {
             put(prefix)
             putInt(counter.toInt())
         }.array()
     }
 
-    private fun createAssociatedData(
-        header: ByteArray,
-        counter: Long,
-        plaintextLength: Int
-    ): ByteArray {
-        return ByteBuffer.allocate(header.size + 8).apply {
+    private fun createAssociatedData(header: ByteArray, counter: Long, length: Int): ByteArray =
+        ByteBuffer.allocate(header.size + 8).apply {
             put(header)
             putInt(counter.toInt())
-            putInt(plaintextLength)
+            putInt(length)
         }.array()
-    }
 
-    private fun deriveKey(
-        password: CharArray,
-        salt: ByteArray
-    ): ByteArray {
-        val specification = PBEKeySpec(
-            password,
-            salt,
-            PBKDF2_ITERATIONS,
-            KEY_SIZE_BITS
-        )
+    private fun deriveKey(password: CharArray, salt: ByteArray): ByteArray {
+        val specification = PBEKeySpec(password, salt, PBKDF2_ITERATIONS, KEY_SIZE_BITS)
         return try {
-            val factory = SecretKeyFactory.getInstance(KDF_ALGORITHM)
-            factory.generateSecret(specification).encoded
+            SecretKeyFactory.getInstance(KDF_ALGORITHM).generateSecret(specification).encoded
         } catch (exception: GeneralSecurityException) {
-            throw IOException(
-                "El dispositivo no pudo derivar la clave del respaldo.",
-                exception
-            )
+            throw IOException("El dispositivo no pudo derivar la clave del respaldo.", exception)
         } finally {
             specification.clearPassword()
         }
@@ -465,61 +367,40 @@ class BackupFileCipher {
     }
 
     private fun validateFiles(source: File, destination: File) {
-        if (!source.isFile || !source.canRead()) {
-            throw IOException("No se puede leer el archivo de origen.")
-        }
+        if (!source.isFile || !source.canRead()) throw IOException("No se puede leer el archivo de origen.")
         if (source.canonicalFile == destination.canonicalFile) {
             throw IOException("El origen y el destino no pueden ser el mismo archivo.")
         }
-        if (destination.exists()) {
-            throw IOException("El archivo de destino ya existe.")
-        }
+        if (destination.exists()) throw IOException("El archivo de destino ya existe.")
 
-        val parent = destination.parentFile
-            ?: throw IOException("No se encontró la carpeta de destino.")
-        if (!parent.exists() && !parent.mkdirs()) {
-            throw IOException("No se pudo preparar la carpeta de destino.")
-        }
-        if (!parent.isDirectory) {
-            throw IOException("La carpeta de destino no es válida.")
-        }
+        val parent = destination.parentFile ?: throw IOException("No se encontró la carpeta de destino.")
+        if (!parent.exists() && !parent.mkdirs()) throw IOException("No se pudo preparar la carpeta de destino.")
+        if (!parent.isDirectory) throw IOException("La carpeta de destino no es válida.")
     }
 
-    /**
-     * createNewFile() reserva el destino de forma exclusiva. Así evitamos
-     * truncar un archivo ajeno si aparece después de validateFiles().
-     */
     private fun createDestinationExclusively(destination: File) {
-        if (!destination.createNewFile()) {
-            throw IOException("El archivo de destino ya existe.")
-        }
+        if (!destination.createNewFile()) throw IOException("El archivo de destino ya existe.")
     }
 
-    private fun calculateChunkCount(length: Long): Long {
-        if (length <= 0L) return 0L
-        return ((length - 1L) / CHUNK_SIZE) + 1L
-    }
+    private fun calculateChunkCount(length: Long): Long =
+        if (length <= 0L) 0L else ((length - 1L) / CHUNK_SIZE) + 1L
 
     private fun readExactly(input: InputStream, length: Int): ByteArray {
         val result = ByteArray(length)
         var offset = 0
-
         while (offset < length) {
             val count = input.read(result, offset, length - offset)
-
             if (count < 0) {
                 result.fill(0)
                 throw IOException("El respaldo está incompleto o truncado.")
             }
-
             if (count == 0) {
-                val singleByte = input.read()
-                if (singleByte < 0) {
+                val value = input.read()
+                if (value < 0) {
                     result.fill(0)
                     throw IOException("El respaldo está incompleto o truncado.")
                 }
-                result[offset] = singleByte.toByte()
-                offset++
+                result[offset++] = value.toByte()
             } else {
                 offset += count
             }
@@ -529,11 +410,7 @@ class BackupFileCipher {
 
     private fun deleteDestination(file: File, originalException: Exception) {
         if (file.exists() && !file.delete()) {
-            originalException.addSuppressed(
-                IOException(
-                    "No se pudo eliminar el archivo temporal incompleto: ${file.name}"
-                )
-            )
+            originalException.addSuppressed(IOException("No se pudo eliminar el archivo temporal incompleto: ${file.name}"))
         }
     }
 }
