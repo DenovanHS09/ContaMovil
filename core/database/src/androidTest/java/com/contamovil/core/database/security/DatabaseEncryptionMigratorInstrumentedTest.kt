@@ -278,11 +278,11 @@ class DatabaseEncryptionMigratorInstrumentedTest {
             migrator.exportPlaintext(destination, portable, clave, 9)
 
             assertTrue("Debe generarse el archivo portátil", portable.isFile && portable.length() > 0L)
-            val header = ByteArray("SQLite format 3\\u0000".toByteArray(Charsets.US_ASCII).size)
+            val header = ByteArray("SQLite format 3\u0000".toByteArray(Charsets.US_ASCII).size)
             portable.inputStream().use { assertEquals(header.size, it.read(header)) }
             assertTrue(
                 "El archivo exportado debe ser SQLite convencional para cifrarlo después con CMBK",
-                header.contentEquals("SQLite format 3\\u0000".toByteArray(Charsets.US_ASCII))
+                header.contentEquals("SQLite format 3\u0000".toByteArray(Charsets.US_ASCII))
             )
 
             FrameworkSQLiteDatabase.openDatabase(
