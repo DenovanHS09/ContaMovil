@@ -155,8 +155,11 @@ class EncryptedDatabaseRecovery(context: Context) {
                 snapshot.inputStream().use { input -> input.copyTo(output) }
                 output.fd.sync()
             }
-            deleteSidecars(activeDatabase)
+            // No retirar WAL/journal antes del rename: si la instalación falla,
+            // la base activa anterior debe conservar sus archivos auxiliares.
+            // La aplicación debe resolver esta marca antes de volver a abrir Room.
             Os.rename(temporary.absolutePath, activeDatabase.absolutePath)
+            deleteSidecars(activeDatabase)
 
             // Si la validación falla, no se elimina la copia ni la marca.
             validateEncryptedDatabase(
@@ -393,9 +396,12 @@ class EncryptedDatabaseRecovery(context: Context) {
     }
 
     private fun deleteSidecars(file: File) {
-        File(file.absolutePath + "-wal").delete()
-        File(file.absolutePath + "-shm").delete()
-        File(file.absolutePath + "-journal").delete()
+        listOf("-wal", "-shm", "-journal").forEach { suffix ->
+            val sidecar = File(file.absolutePath + suffix)
+            if (sidecar.exists() && !sidecar.delete() && sidecar.exists()) {
+                throw IOException("No se pudo retirar el archivo auxiliar ${sidecar.name}.")
+            }
+        }
     }
 
     private fun deleteDatabaseFiles(file: File) {
