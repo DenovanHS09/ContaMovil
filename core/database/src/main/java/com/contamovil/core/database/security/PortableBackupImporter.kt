@@ -92,7 +92,7 @@ class PortableBackupImporter(
 
             return metadata
         } finally {
-            password.fill('\\u0000')
+            password.fill('\u0000')
             plaintext.delete()
             deleteAuxiliaryFiles(plaintext)
         }
