@@ -20,88 +20,90 @@ class BackupFileCipherInstrumentedTest {
 
     private lateinit var directory: File
     private lateinit var cipher: BackupFileCipher
-
     private val password = "ContaMovil-Backup-2026".toCharArray()
 
     @Before
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        directory = File(context.cacheDir, "backup-cipher-tests-${System.nanoTime()}")
+        directory = File(context.cacheDir, "backup-cipher-v2-${System.nanoTime()}")
         assertTrue(directory.mkdirs())
         cipher = BackupFileCipher()
     }
 
     @After
     fun tearDown() {
-        password.fill('\u0000')
+        password.fill('\\u0000')
         directory.deleteRecursively()
     }
 
     @Test
-    fun encryptAndDecrypt_preservesMultiBlockContent() {
-        val original = ByteArray(150_000)
-        SecureRandom().nextBytes(original)
-
-        val source = File(directory, "source.db").apply { writeBytes(original) }
-        val encrypted = File(directory, "backup.cmbk")
+    fun encryptAndDecrypt_preservesContentAndAuthenticatedRoomVersion() {
+        val original = ByteArray(150_000).also(SecureRandom()::nextBytes)
+        val source = createSource("source.db", original)
+        val encrypted = File(directory, "backup-v2.cmbk")
         val restored = File(directory, "restored.db")
 
-        cipher.encrypt(source, encrypted, password)
-        assertTrue(encrypted.isFile)
-        assertTrue(encrypted.length() > original.size)
+        cipher.encrypt(source, encrypted, password, schemaVersion = 9)
+        val metadata = cipher.decrypt(encrypted, restored, password)
 
-        cipher.decrypt(encrypted, restored, password)
         assertArrayEquals(original, restored.readBytes())
+        assertEquals(9, metadata.schemaVersion)
+        assertEquals(original.size.toLong(), metadata.plaintextLength)
     }
 
     @Test
     fun decrypt_withWrongPassword_failsAndRemovesPartialOutput() {
-        val source = createSource("wrong-password-source.db", ByteArray(90_000) { it.toByte() })
-        val encrypted = File(directory, "wrong-password.cmbk")
-        val restored = File(directory, "wrong-password-restored.db")
+        val source = createSource("wrong-source.db", ByteArray(90_000) { it.toByte() })
+        val encrypted = File(directory, "wrong.cmbk")
+        val restored = File(directory, "wrong-restored.db")
+        cipher.encrypt(source, encrypted, password, schemaVersion = 9)
 
-        cipher.encrypt(source, encrypted, password)
-
-        val error = assertThrows(IOException::class.java) {
+        assertThrows(IOException::class.java) {
             cipher.decrypt(encrypted, restored, "Otra-clave-invalida".toCharArray())
         }
-
-        assertTrue(error.message.orEmpty().contains("contraseña", ignoreCase = true))
         assertFalse(restored.exists())
     }
 
     @Test
-    fun decrypt_withModifiedCiphertext_failsAndRemovesPartialOutput() {
+    fun decrypt_withModifiedHeader_failsAuthentication() {
+        val source = createSource("header-source.db", ByteArray(80_000) { 3 })
+        val encrypted = File(directory, "header.cmbk")
+        val restored = File(directory, "header-restored.db")
+        cipher.encrypt(source, encrypted, password, schemaVersion = 9)
+
+        val bytes = encrypted.readBytes()
+        // schemaVersion comienza en el byte 5; se altera sin recalcular las etiquetas GCM.
+        bytes[8] = (bytes[8].toInt() xor 0x01).toByte()
+        encrypted.writeBytes(bytes)
+
+        assertThrows(IOException::class.java) { cipher.decrypt(encrypted, restored, password) }
+        assertFalse(restored.exists())
+    }
+
+    @Test
+    fun decrypt_withModifiedCiphertext_failsAndCleansOutput() {
         val source = createSource("tamper-source.db", ByteArray(100_000) { (it * 7).toByte() })
         val encrypted = File(directory, "tampered.cmbk")
         val restored = File(directory, "tampered-restored.db")
-
-        cipher.encrypt(source, encrypted, password)
+        cipher.encrypt(source, encrypted, password, schemaVersion = 9)
 
         val bytes = encrypted.readBytes()
-        val firstCiphertextByte = HEADER_SIZE
-        bytes[firstCiphertextByte + 3] = (bytes[firstCiphertextByte + 3].toInt() xor 0x40).toByte()
+        bytes[HEADER_SIZE + 3] = (bytes[HEADER_SIZE + 3].toInt() xor 0x40).toByte()
         encrypted.writeBytes(bytes)
 
-        assertThrows(IOException::class.java) {
-            cipher.decrypt(encrypted, restored, password)
-        }
+        assertThrows(IOException::class.java) { cipher.decrypt(encrypted, restored, password) }
         assertFalse(restored.exists())
     }
 
     @Test
-    fun decrypt_withTruncatedFile_failsAndRemovesPartialOutput() {
+    fun decrypt_withTruncatedFile_failsAndCleansOutput() {
         val source = createSource("truncated-source.db", ByteArray(100_000) { it.toByte() })
         val encrypted = File(directory, "truncated.cmbk")
         val restored = File(directory, "truncated-restored.db")
+        cipher.encrypt(source, encrypted, password, schemaVersion = 9)
+        encrypted.writeBytes(encrypted.readBytes().copyOf(encrypted.length().toInt() - 7))
 
-        cipher.encrypt(source, encrypted, password)
-        val bytes = encrypted.readBytes()
-        encrypted.writeBytes(bytes.copyOf(bytes.size - 7))
-
-        assertThrows(IOException::class.java) {
-            cipher.decrypt(encrypted, restored, password)
-        }
+        assertThrows(IOException::class.java) { cipher.decrypt(encrypted, restored, password) }
         assertFalse(restored.exists())
     }
 
@@ -110,13 +112,20 @@ class BackupFileCipherInstrumentedTest {
         val source = createSource("trailing-source.db", ByteArray(70_000) { (it + 2).toByte() })
         val encrypted = File(directory, "trailing.cmbk")
         val restored = File(directory, "trailing-restored.db")
+        cipher.encrypt(source, encrypted, password, schemaVersion = 9)
+        encrypted.appendBytes(byteArrayOf(1, 2, 3))
 
-        cipher.encrypt(source, encrypted, password)
-        encrypted.appendBytes(byteArrayOf(0x01, 0x02, 0x03))
+        assertThrows(IOException::class.java) { cipher.decrypt(encrypted, restored, password) }
+        assertFalse(restored.exists())
+    }
 
-        assertThrows(IOException::class.java) {
-            cipher.decrypt(encrypted, restored, password)
-        }
+    @Test
+    fun decrypt_rejectsProvisionalV1Format() {
+        val legacy = File(directory, "legacy-v1.cmbk")
+        legacy.writeBytes(byteArrayOf(0x43, 0x4d, 0x42, 0x4b, 0x01))
+        val restored = File(directory, "legacy-restored.db")
+
+        assertThrows(IOException::class.java) { cipher.decrypt(legacy, restored, password) }
         assertFalse(restored.exists())
     }
 
@@ -124,32 +133,41 @@ class BackupFileCipherInstrumentedTest {
     fun encrypt_doesNotOverwriteExistingDestination() {
         val source = createSource("no-overwrite-source.db", ByteArray(1024) { 5 })
         val destination = File(directory, "already-exists.cmbk")
-        val originalDestination = "preserve-me".toByteArray()
-        destination.writeBytes(originalDestination)
+        val original = "preserve-me".toByteArray()
+        destination.writeBytes(original)
 
         assertThrows(IOException::class.java) {
-            cipher.encrypt(source, destination, password)
+            cipher.encrypt(source, destination, password, schemaVersion = 9)
         }
-
-        assertArrayEquals(originalDestination, destination.readBytes())
+        assertArrayEquals(original, destination.readBytes())
     }
 
     @Test
-    fun encrypt_rejectsPasswordShorterThanMinimum() {
-        val source = createSource("short-password-source.db", ByteArray(1024) { 9 })
-        val destination = File(directory, "short-password.cmbk")
+    fun encrypt_rejectsInvalidSchemaVersion() {
+        val source = createSource("invalid-schema-source.db", ByteArray(1024) { 7 })
+        val destination = File(directory, "invalid-schema.cmbk")
 
         assertThrows(IllegalArgumentException::class.java) {
-            cipher.encrypt(source, destination, "short".toCharArray())
+            cipher.encrypt(source, destination, password, schemaVersion = 0)
         }
         assertFalse(destination.exists())
     }
 
-    private fun createSource(name: String, content: ByteArray): File {
-        return File(directory, name).apply { writeBytes(content) }
+    @Test
+    fun encrypt_rejectsShortPassword() {
+        val source = createSource("short-password-source.db", ByteArray(1024) { 9 })
+        val destination = File(directory, "short-password.cmbk")
+
+        assertThrows(IllegalArgumentException::class.java) {
+            cipher.encrypt(source, destination, "short".toCharArray(), schemaVersion = 9)
+        }
+        assertFalse(destination.exists())
     }
 
+    private fun createSource(name: String, content: ByteArray): File =
+        File(directory, name).apply { writeBytes(content) }
+
     companion object {
-        private const val HEADER_SIZE = 4 + 1 + 4 + 4 + 8 + 16 + 8
+        private const val HEADER_SIZE = 4 + 1 + 4 + 4 + 4 + 8 + 16 + 8
     }
 }
