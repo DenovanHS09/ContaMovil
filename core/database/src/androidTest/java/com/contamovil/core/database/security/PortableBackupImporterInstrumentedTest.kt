@@ -51,7 +51,7 @@ class PortableBackupImporterInstrumentedTest {
 
     @After
     fun tearDown() {
-        backupPassword.fill('\\u0000')
+        backupPassword.fill('\u0000')
         directory.deleteRecursively()
     }
 
@@ -118,7 +118,7 @@ class PortableBackupImporterInstrumentedTest {
             )
         }
 
-        assertTrue(contrasenaIncorrecta.all { it == '\\u0000' })
+        assertTrue(contrasenaIncorrecta.all { it == '\u0000' })
         assertFalse(destinationEncrypted.exists())
         assertFalse(quedanTemporalesDescifrados())
         assertTrue("El CMBK original debe permanecer intacto.", backup.isFile)
@@ -229,7 +229,7 @@ class PortableBackupImporterInstrumentedTest {
     private fun tieneCabeceraSQLite(file: File): Boolean {
         val header = ByteArray(16)
         file.inputStream().use { assertEquals(16, it.read(header)) }
-        return header.contentEquals("SQLite format 3\\u0000".toByteArray(Charsets.US_ASCII))
+        return header.contentEquals("SQLite format 3\u0000".toByteArray(Charsets.US_ASCII))
     }
 
     private fun quedanTemporalesDescifrados(): Boolean =
