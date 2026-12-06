@@ -214,9 +214,6 @@ class EncryptedDatabaseRecovery(context: Context) {
             "La clave SQLCipher debe tener 256 bits."
         }
         require(version > 0) { "La versión de la base de datos no es válida." }
-        if (source.canonicalFile == File(recoveryDirectory, "unused").canonicalFile) {
-            throw IOException("La ruta de la base activa no es válida.")
-        }
     }
 
     private fun ensureRecoveryDirectory() {
