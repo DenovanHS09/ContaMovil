@@ -272,6 +272,19 @@ class EncryptedDatabaseRecovery(context: Context) {
             attached = false
             database.close()
             database = null
+
+            // sqlcipher_export no conserva PRAGMA user_version en el destino.
+            val exportedDatabase = SQLiteDatabase.openDatabase(
+                destination.absolutePath,
+                keyHex.toByteArray(Charsets.UTF_8),
+                null,
+                SQLiteDatabase.OPEN_READWRITE,
+                null
+            )
+            exportedDatabase.use {
+                it.rawExecSQL("PRAGMA user_version = $version")
+            }
+
             validateEncryptedDatabase(destination, key, version)
         } catch (failure: Exception) {
             if (created) deleteDatabaseFiles(destination)
