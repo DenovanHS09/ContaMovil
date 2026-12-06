@@ -60,6 +60,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Aislar datos y Android Keystore de la instalación de producción.
+            applicationIdSuffix = ".debug"
+        }
+
         release {
             signingConfig = signingConfigs.getByName("release")
 
