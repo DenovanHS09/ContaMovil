@@ -1,73 +1,83 @@
 name: 💡 Sugerir una mejora
-description: Propón una idea o una mejora para ContaMovil.
+description: Propón una función nueva o una mejora para una función existente.
 title: "[Mejora] "
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Agradecemos tus ideas. Ten en cuenta que **enviar una sugerencia no garantiza que se implemente**; todas se revisan y se valoran según su viabilidad y las prioridades del proyecto.
+        Gracias por compartir tu propuesta. No es necesario explicar cómo programarla: lo importante es comprender la necesidad y el beneficio esperado.
 
-        ⚠️ No publiques datos personales ni información contable real. Usa ejemplos ficticios.
+        Las propuestas se revisan según su utilidad, viabilidad, seguridad y prioridades del proyecto. Enviar una sugerencia no garantiza que se implemente.
   - type: dropdown
     id: area
     attributes:
-      label: Área de la aplicación relacionada
+      label: ¿Qué área se relaciona con tu propuesta?
       options:
-        - Inicio
-        - Cuentas (plan de cuentas)
+        - Inicio o navegación
+        - Perfil empresarial
+        - Cuentas (plan de cuentas) o normativa
         - Comprobantes
-        - Informes
-        - Libro diario, mayor o balance de comprobación
-        - Exportación (PDF o Excel)
-        - Respaldo y restauración
-        - Normativa
-        - Ajustes
-        - Aspecto visual o navegación
-        - Un módulo nuevo
-        - Otra
+        - Informes o libros contables
+        - Exportación PDF o Excel
+        - Respaldo, restauración o seguridad
+        - Actualizaciones
+        - Inventarios o almacenes
+        - Compras, ventas, facturación, cobros o pagos
+        - Nóminas
+        - Activos fijos o costos
+        - Integración con sistemas externos / SQL Server
+        - Apariencia o accesibilidad
+        - Otra área
     validations:
       required: true
   - type: textarea
-    id: problema
+    id: necesidad
     attributes:
-      label: Problema o necesidad
-      description: ¿Qué dificultad encuentras o qué te gustaría poder hacer?
+      label: ¿Qué necesidad o dificultad quieres resolver?
+      description: Explica qué te resulta difícil, qué falta o qué tarea te gustaría realizar.
     validations:
       required: true
   - type: textarea
     id: propuesta
     attributes:
-      label: Descripción de la propuesta
-      description: ¿Cómo imaginas que funcionaría?
+      label: ¿Qué te gustaría que hiciera ContaMovil?
+      description: Describe el comportamiento o resultado que imaginas. Puedes explicarlo sin términos técnicos.
     validations:
       required: true
-  - type: textarea
-    id: beneficios
-    attributes:
-      label: Beneficios esperados
   - type: textarea
     id: ejemplo
     attributes:
       label: Ejemplo de uso (opcional)
-      description: Un caso sencillo con datos ficticios.
+      description: Cuenta una situación concreta en la que esta mejora te sería útil. Utiliza datos ficticios.
   - type: textarea
-    id: referencias
+    id: beneficio
     attributes:
-      label: Referencias visuales (opcional)
-      description: Imágenes, bocetos o ejemplos de otras apps. No incluyas datos reales.
+      label: ¿Qué beneficio aportaría? (opcional)
+      description: Por ejemplo, ahorrar tiempo, evitar errores, facilitar controles o consultar información.
+  - type: textarea
+    id: alternativa
+    attributes:
+      label: ¿Cómo resuelves hoy esa necesidad? (opcional)
+      description: Indica si utilizas otro procedimiento o herramienta, o si actualmente no puedes realizar la tarea.
   - type: dropdown
     id: importancia
     attributes:
-      label: Importancia que le das a esta propuesta
+      label: ¿Qué importancia tendría para tu trabajo?
       options:
-        - Baja, sería agradable tenerla
-        - Media, me ayudaría bastante
-        - Alta, la necesito para mi trabajo
+        - Baja: sería una comodidad adicional
+        - Media: facilitaría bastante una tarea
+        - Alta: resolvería una necesidad importante
+        - No estoy seguro
+  - type: textarea
+    id: referencias
+    attributes:
+      label: Referencias o imágenes (opcional)
+      description: Puedes adjuntar bocetos o capturas de ejemplo. No incluyas datos reales ni material privado.
   - type: checkboxes
     id: privacidad
     attributes:
-      label: Confirmación de privacidad
+      label: Protección de datos
       options:
-        - label: No incluí datos personales ni información contable real.
+        - label: Confirmo que no he incluido información privada ni datos contables reales.
           required: true
