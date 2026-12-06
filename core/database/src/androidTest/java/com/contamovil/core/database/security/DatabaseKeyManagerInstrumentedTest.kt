@@ -289,6 +289,27 @@ class DatabaseKeyManagerInstrumentedTest {
     }
 
     /**
+     * Un archivo de base vacío no demuestra que sea SQLite
+     * sin cifrar. Debe impedir limpiar una clave maestra huérfana.
+     */
+    @Test
+    fun archivoVacioImpideRecuperacionYConservaClaveMaestra() {
+        manager.createDatabaseKey()
+
+        assertTrue(keyFile.delete())
+        assertTrue(testDatabase.createNewFile())
+
+        assertIOException {
+            manager.recoverInterruptedCreation(testDatabase)
+        }
+
+        assertTrue(
+            loadAndroidKeyStore().containsAlias(keyAlias)
+        )
+        assertFalse(keyFile.exists())
+    }
+
+    /**
      * Un archivo de base desconocido debe impedir
      * la recuperación y conservar la clave maestra.
      */
