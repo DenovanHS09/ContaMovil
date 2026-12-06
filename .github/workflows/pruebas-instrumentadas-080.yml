@@ -26,7 +26,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: contamovil-instrumented-080
+  group: contamovil-instrumented-080-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
