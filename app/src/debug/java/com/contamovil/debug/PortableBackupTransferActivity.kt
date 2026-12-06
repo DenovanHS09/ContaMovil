@@ -276,7 +276,9 @@ class PortableBackupTransferActivity : Activity() {
             }
             db.rawQuery("SELECT count(*) FROM comprobantes", emptyArray<String>()).use { cursor ->
                 check(cursor.moveToFirst()) { "No se pudo consultar la tabla de comprobantes." }
-                return cursor.getInt(0)
+                val count = cursor.getInt(0)
+                check(count == 1) { "No se conservó el comprobante sintético esperado." }
+                return count
             }
         }
     }
