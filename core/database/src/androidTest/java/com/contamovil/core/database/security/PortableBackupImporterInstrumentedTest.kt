@@ -29,6 +29,7 @@ class PortableBackupImporterInstrumentedTest {
     private lateinit var destinationEncrypted: File
 
     private val backupPassword = "ContaMovil-portable-2026".toCharArray()
+    private lateinit var originDatabaseKey: ByteArray
     private val migrator = DatabaseEncryptionMigrator()
     private val backupCipher = BackupFileCipher()
     private lateinit var importer: PortableBackupImporter
@@ -58,7 +59,7 @@ class PortableBackupImporterInstrumentedTest {
     fun importarCmbk_creaBaseCifradaConClaveLocalNuevaYConservaDatos() {
         prepararRespaldoPortatil()
 
-        val claveDispositivoOrigen = generarClave()
+        val claveDispositivoOrigen = originDatabaseKey
         val claveDispositivoDestino = generarClave()
         assertFalse(claveDispositivoOrigen.contentEquals(claveDispositivoDestino))
 
@@ -164,10 +165,10 @@ class PortableBackupImporterInstrumentedTest {
 
     private fun prepararRespaldoPortatil() {
         crearBaseSQLiteValida(sqliteSource)
-        val claveOrigen = generarClave()
+        originDatabaseKey = generarClave()
 
-        migrator.convert(sqliteSource, sourceEncrypted, claveOrigen, 9)
-        migrator.exportPlaintext(sourceEncrypted, portableSqlite, claveOrigen, 9)
+        migrator.convert(sqliteSource, sourceEncrypted, originDatabaseKey, 9)
+        migrator.exportPlaintext(sourceEncrypted, portableSqlite, originDatabaseKey, 9)
         backupCipher.encrypt(portableSqlite, backup, backupPassword.copyOf(), 9)
     }
 
