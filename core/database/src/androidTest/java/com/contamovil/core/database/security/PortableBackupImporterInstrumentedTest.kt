@@ -24,7 +24,6 @@ class PortableBackupImporterInstrumentedTest {
     private lateinit var directory: File
     private lateinit var sqliteSource: File
     private lateinit var sourceEncrypted: File
-    private lateinit var portableSqlite: File
     private lateinit var backup: File
     private lateinit var destinationEncrypted: File
 
@@ -32,6 +31,7 @@ class PortableBackupImporterInstrumentedTest {
     private lateinit var originDatabaseKey: ByteArray
     private val migrator = DatabaseEncryptionMigrator()
     private val backupCipher = BackupFileCipher()
+    private lateinit var exporter: PortableBackupExporter
     private lateinit var importer: PortableBackupImporter
 
     @Before
@@ -42,10 +42,10 @@ class PortableBackupImporterInstrumentedTest {
 
         sqliteSource = File(directory, "source.db")
         sourceEncrypted = File(directory, "source-encrypted.db")
-        portableSqlite = File(directory, "portable.db")
         backup = File(directory, "transfer.cmbk")
         destinationEncrypted = File(directory, "destination-encrypted.db")
 
+        exporter = PortableBackupExporter(context, backupCipher, migrator)
         importer = PortableBackupImporter(context, backupCipher, migrator)
     }
 
@@ -277,8 +277,13 @@ class PortableBackupImporterInstrumentedTest {
         originDatabaseKey = generarClave()
 
         migrator.convert(sqliteSource, sourceEncrypted, originDatabaseKey, 9)
-        migrator.exportPlaintext(sourceEncrypted, portableSqlite, originDatabaseKey, 9)
-        backupCipher.encrypt(portableSqlite, backup, backupPassword.copyOf(), 9)
+        exporter.exportBackup(
+            source = sourceEncrypted,
+            destination = backup,
+            password = backupPassword.copyOf(),
+            databaseKey = originDatabaseKey,
+            expectedVersion = 9
+        )
     }
 
     private fun crearBaseSQLiteValida(file: File) {
