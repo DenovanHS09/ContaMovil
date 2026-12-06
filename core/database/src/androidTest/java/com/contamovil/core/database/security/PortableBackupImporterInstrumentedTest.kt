@@ -63,10 +63,11 @@ class PortableBackupImporterInstrumentedTest {
         val claveDispositivoDestino = generarClave()
         assertFalse(claveDispositivoOrigen.contentEquals(claveDispositivoDestino))
 
+        val password = backupPassword.copyOf()
         val metadata = importer.importBackup(
             source = backup,
             destination = destinationEncrypted,
-            password = backupPassword.copyOf(),
+            password = password,
             databaseKey = claveDispositivoDestino,
             maxSupportedSchemaVersion = 9
         )
@@ -76,6 +77,7 @@ class PortableBackupImporterInstrumentedTest {
         assertFalse("La salida no debe tener cabecera SQLite en claro.", tieneCabeceraSQLite(destinationEncrypted))
         assertTrue("El CMBK original debe conservarse.", backup.isFile)
         assertTrue("La base cifrada de origen no debe modificarse.", sourceEncrypted.isFile)
+        assertTrue("La contraseña debe limpiarse.", password.all { it == '\u0000' })
         assertFalse("No debe quedar SQLite temporal descifrado.", quedanTemporalesDescifrados())
 
         abrirCifrada(destinationEncrypted, claveDispositivoDestino).use { database ->
@@ -125,41 +127,148 @@ class PortableBackupImporterInstrumentedTest {
     }
 
     @Test
-    fun esquemaMasNuevoQueElAdmitido_seRechazaAntesDeCrearDestino() {
+    fun esquemaMasNuevoQueElAdmitido_seRechazaYSeLimpiaContrasena() {
         crearBaseSQLiteValida(sqliteSource)
         backupCipher.encrypt(sqliteSource, backup, backupPassword.copyOf(), 10)
+        val password = backupPassword.copyOf()
 
         assertIOException {
             importer.importBackup(
                 backup,
                 destinationEncrypted,
-                backupPassword.copyOf(),
+                password,
                 generarClave(),
                 9
             )
         }
 
+        assertTrue(password.all { it == '\u0000' })
         assertFalse(destinationEncrypted.exists())
         assertFalse(quedanTemporalesDescifrados())
     }
 
     @Test
-    fun destinoExistente_noSeSobrescribe() {
+    fun claveLocalInvalida_seRechazaYSeLimpiaContrasena() {
         prepararRespaldoPortatil()
-        val contenidoProtegido = "NO-SOBRESCRIBIR".toByteArray()
-        destinationEncrypted.writeBytes(contenidoProtegido)
+        val password = backupPassword.copyOf()
+
+        assertIllegalArgumentException {
+            importer.importBackup(
+                backup,
+                destinationEncrypted,
+                password,
+                ByteArray(16),
+                9
+            )
+        }
+
+        assertTrue(password.all { it == '\u0000' })
+        assertFalse(destinationEncrypted.exists())
+        assertFalse(quedanTemporalesDescifrados())
+    }
+
+    @Test
+    fun versionMaximaInvalida_seRechazaYSeLimpiaContrasena() {
+        prepararRespaldoPortatil()
+        val password = backupPassword.copyOf()
+
+        assertIllegalArgumentException {
+            importer.importBackup(
+                backup,
+                destinationEncrypted,
+                password,
+                generarClave(),
+                0
+            )
+        }
+
+        assertTrue(password.all { it == '\u0000' })
+        assertFalse(destinationEncrypted.exists())
+        assertFalse(quedanTemporalesDescifrados())
+    }
+
+    @Test
+    fun respaldoInexistente_seRechazaYSeLimpiaContrasena() {
+        val password = backupPassword.copyOf()
 
         assertIOException {
             importer.importBackup(
                 backup,
                 destinationEncrypted,
-                backupPassword.copyOf(),
+                password,
+                generarClave(),
+                9
+            )
+        }
+
+        assertTrue(password.all { it == '\u0000' })
+        assertFalse(destinationEncrypted.exists())
+        assertFalse(quedanTemporalesDescifrados())
+    }
+
+    @Test
+    fun respaldoAlterado_seRechazaYSeLimpiaContrasena() {
+        prepararRespaldoPortatil()
+        val bytes = backup.readBytes()
+        bytes[bytes.lastIndex] = (bytes.last().toInt() xor 0x01).toByte()
+        backup.writeBytes(bytes)
+        val password = backupPassword.copyOf()
+
+        assertIOException {
+            importer.importBackup(
+                backup,
+                destinationEncrypted,
+                password,
+                generarClave(),
+                9
+            )
+        }
+
+        assertTrue(password.all { it == '\u0000' })
+        assertFalse(destinationEncrypted.exists())
+        assertFalse(quedanTemporalesDescifrados())
+    }
+
+    @Test
+    fun sqliteInvalidoDentroDeCmbk_seRechazaSinDejarDestinoNiTemporal() {
+        sqliteSource.writeBytes("esto no es una base SQLite".toByteArray())
+        backupCipher.encrypt(sqliteSource, backup, backupPassword.copyOf(), 9)
+        val password = backupPassword.copyOf()
+
+        assertIOException {
+            importer.importBackup(
+                backup,
+                destinationEncrypted,
+                password,
+                generarClave(),
+                9
+            )
+        }
+
+        assertTrue(password.all { it == '\u0000' })
+        assertFalse(destinationEncrypted.exists())
+        assertFalse(quedanTemporalesDescifrados())
+    }
+
+    @Test
+    fun destinoExistente_noSeSobrescribeYLimpiaContrasena() {
+        prepararRespaldoPortatil()
+        val contenidoProtegido = "NO-SOBRESCRIBIR".toByteArray()
+        destinationEncrypted.writeBytes(contenidoProtegido)
+        val password = backupPassword.copyOf()
+
+        assertIOException {
+            importer.importBackup(
+                backup,
+                destinationEncrypted,
+                password,
                 generarClave(),
                 9
             )
         }
 
         assertArrayEquals(contenidoProtegido, destinationEncrypted.readBytes())
+        assertTrue(password.all { it == '\u0000' })
         assertFalse(quedanTemporalesDescifrados())
     }
 
@@ -258,6 +367,16 @@ class PortableBackupImporterInstrumentedTest {
         } catch (_: IOException) {
             failed = true
         }
-        assertTrue("Se esperaba IOException.", failed)
+        assertTrue("Se esperaba una IOException.", failed)
+    }
+
+    private fun assertIllegalArgumentException(block: () -> Unit) {
+        var failed = false
+        try {
+            block()
+        } catch (_: IllegalArgumentException) {
+            failed = true
+        }
+        assertTrue("Se esperaba una IllegalArgumentException.", failed)
     }
 }
