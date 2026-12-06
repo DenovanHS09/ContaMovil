@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import android.system.Os
+import com.contamovil.core.database.security.BackupFileCipher
 import androidx.room.Room
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -34,37 +35,53 @@ class RespaldoManager @Inject constructor(
 
     /** Serializa exportaciones y restauraciones iniciadas desde esta pantalla. */
     private val mantenimiento = Mutex()
+    private val cifradorRespaldos = BackupFileCipher()
 
     /** Momento (ms) del último respaldo creado, o 0 si no hay ninguno. */
     fun ultimoRespaldo(): Long = prefs.getLong("ultimo", 0L)
 
     fun baseAbierta(): Boolean = db.isOpen
 
-    /** Escribe una instantánea SQLite consistente en [destino]. */
-    suspend fun exportar(destino: Uri): Result<Unit> = withContext(Dispatchers.IO) {
-        mantenimiento.withLock {
-            runCatching {
-                val temporal = File.createTempFile("contamovil-respaldo-", ".db", context.cacheDir)
-                try {
-                    temporal.delete()
-                    crearCopiaConsistente(temporal)
-                    validar(temporal)
+    /** Crea una instantánea consistente y la entrega cifrada en formato CMBK v2. */
+    suspend fun exportar(destino: Uri, password: CharArray): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            mantenimiento.withLock {
+                runCatching {
+                    val temporal = File.createTempFile("contamovil-respaldo-", ".db", context.cacheDir)
+                    val cifrado = File.createTempFile("contamovil-respaldo-", ".cmbk", context.cacheDir)
+                    try {
+                        temporal.delete()
+                        cifrado.delete()
+                        crearCopiaConsistente(temporal)
+                        validar(temporal)
 
-                    val tamanoEsperado = temporal.length()
-                    check(tamanoEsperado > 0L) { "La copia de seguridad quedó vacía." }
-                    val copiados = context.contentResolver.openOutputStream(destino, "wt")?.use { salida ->
-                        temporal.inputStream().use { entrada -> entrada.copyTo(salida) }
-                    } ?: error("No se pudo abrir el archivo de destino.")
+                        val versionEsquema = SQLiteDatabase.openDatabase(
+                            temporal.path, null, SQLiteDatabase.OPEN_READONLY
+                        ).use { it.version }
+                        check(versionEsquema == AppDatabase.VERSION) {
+                            "La copia no corresponde a la versión actual del esquema de ContaMovil."
+                        }
 
-                    if (copiados != tamanoEsperado) {
-                        error("La copia quedó incompleta. Comprueba el espacio disponible e inténtalo de nuevo.")
+                        cifradorRespaldos.encrypt(temporal, cifrado, password, versionEsquema)
+                        val tamanoEsperado = cifrado.length()
+                        check(tamanoEsperado > 0L) { "El respaldo cifrado quedó vacío." }
+                        val copiados = context.contentResolver.openOutputStream(destino, "wt")?.use { salida ->
+                            cifrado.inputStream().use { entrada -> entrada.copyTo(salida) }
+                        } ?: error("No se pudo abrir el archivo de destino.")
+
+                        check(copiados == tamanoEsperado) {
+                            "La copia quedó incompleta. Comprueba el espacio disponible e inténtalo de nuevo."
+                        }
+                        prefs.edit().putLong("ultimo", System.currentTimeMillis()).apply()
+                    } finally {
+                        temporal.delete()
+                        eliminarArchivosAuxiliares(temporal)
+                        cifrado.delete()
                     }
-                    prefs.edit().putLong("ultimo", System.currentTimeMillis()).apply()
-                } finally {
-                    temporal.delete()
-                    eliminarArchivosAuxiliares(temporal)
                 }
             }
+        } finally {
+            password.fill('\\u0000')
         }
     }
 
@@ -73,10 +90,12 @@ class RespaldoManager @Inject constructor(
      * La copia anterior se conserva hasta que Room abre y valida la restaurada.
      * Si algo falla después de cerrar la base, se recupera la copia anterior.
      */
-    suspend fun restaurar(origen: Uri): Result<Unit> = withContext(Dispatchers.IO) {
-        mantenimiento.withLock {
-            runCatching {
+    suspend fun restaurar(origen: Uri, password: CharArray): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            mantenimiento.withLock {
+                runCatching {
                 val importado = File.createTempFile("contamovil-importado-", ".db", context.cacheDir)
+                val cifrado = File.createTempFile("contamovil-importado-", ".cmbk", context.cacheDir)
                 val actual = context.getDatabasePath(AppDatabase.NOMBRE)
                 var preparado: File? = null
                 var previo: File? = null
@@ -92,8 +111,21 @@ class RespaldoManager @Inject constructor(
                         preparado = archivoPreparado
 
                         context.contentResolver.openInputStream(origen)?.use { entrada ->
-                            importado.outputStream().use { salida -> entrada.copyTo(salida) }
+                            cifrado.outputStream().use { salida -> entrada.copyTo(salida) }
                         } ?: error("No se pudo leer el archivo seleccionado.")
+
+                        // El contenido solo se instala después de autenticar y descifrar CMBK v2.
+                        importado.delete()
+                        val metadatos = cifradorRespaldos.decrypt(cifrado, importado, password)
+                        check(importado.length() == metadatos.plaintextLength) {
+                            "La longitud del respaldo descifrado no coincide con sus metadatos."
+                        }
+                        val versionArchivo = SQLiteDatabase.openDatabase(
+                            importado.path, null, SQLiteDatabase.OPEN_READONLY
+                        ).use { it.version }
+                        check(versionArchivo == metadatos.schemaVersion) {
+                            "La versión del esquema no coincide con los metadatos autenticados del respaldo."
+                        }
 
                         // Validación previa: nunca se toca la base actual con un archivo inválido.
                         validar(importado)
@@ -179,6 +211,7 @@ class RespaldoManager @Inject constructor(
                 } finally {
                     importado.delete()
                     eliminarArchivosAuxiliares(importado)
+                    cifrado.delete()
                     preparado?.delete()
                     preparado?.let(::eliminarArchivosAuxiliares)
                     // Si el cierre no llegó a ocurrir, la base original sigue activa.
@@ -190,8 +223,11 @@ class RespaldoManager @Inject constructor(
                         if (marcaRetirada) previo?.delete()
                     }
                 }
-                Unit
+                    Unit
+                }
             }
+        } finally {
+            password.fill('\\u0000')
         }
     }
 
