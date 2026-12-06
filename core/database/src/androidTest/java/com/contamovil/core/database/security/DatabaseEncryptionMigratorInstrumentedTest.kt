@@ -266,6 +266,78 @@ class DatabaseEncryptionMigratorInstrumentedTest {
         assertFalse(destination.exists())
     }
 
+
+    @Test
+    fun exportacionSqlCipherGeneraSQLitePortatilConDatosYVersion() {
+        crearBaseSQLiteValida(source)
+        val clave = generarClave()
+        migrator.convert(source, destination, clave, 9)
+
+        val portable = File(context.cacheDir, "encryption-portable-${System.nanoTime()}.db")
+        try {
+            migrator.exportPlaintext(destination, portable, clave, 9)
+
+            assertTrue("Debe generarse el archivo portátil", portable.isFile && portable.length() > 0L)
+            val header = ByteArray("SQLite format 3\\u0000".toByteArray(Charsets.US_ASCII).size)
+            portable.inputStream().use { assertEquals(header.size, it.read(header)) }
+            assertTrue(
+                "El archivo exportado debe ser SQLite convencional para cifrarlo después con CMBK",
+                header.contentEquals("SQLite format 3\\u0000".toByteArray(Charsets.US_ASCII))
+            )
+
+            FrameworkSQLiteDatabase.openDatabase(
+                portable.absolutePath, null, FrameworkSQLiteDatabase.OPEN_READONLY
+            ).use { db ->
+                assertEquals(9, db.version)
+                db.rawQuery("SELECT nombre FROM cuentas WHERE id = 1", null).use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals("Caja principal", cursor.getString(0))
+                }
+                db.rawQuery("PRAGMA integrity_check", null).use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals("ok", cursor.getString(0))
+                }
+            }
+            assertTrue("La base cifrada original debe conservarse", destination.isFile)
+        } finally {
+            eliminarArchivos(portable)
+        }
+    }
+
+    @Test
+    fun exportacionSqlCipher_conClaveIncorrectaNoDejaArchivoTemporal() {
+        crearBaseSQLiteValida(source)
+        val clave = generarClave()
+        migrator.convert(source, destination, clave, 9)
+        val portable = File(context.cacheDir, "encryption-portable-invalid-${System.nanoTime()}.db")
+
+        assertIOException {
+            migrator.exportPlaintext(destination, portable, generarClave(), 9)
+        }
+
+        assertFalse("No debe quedar un archivo temporal tras fallar la autenticación", portable.exists())
+        assertTrue("La base cifrada original debe permanecer intacta", destination.isFile)
+    }
+
+    @Test
+    fun exportacionSqlCipher_noSobrescribeDestinoExistente() {
+        crearBaseSQLiteValida(source)
+        val clave = generarClave()
+        migrator.convert(source, destination, clave, 9)
+        val portable = File(context.cacheDir, "encryption-portable-existing-${System.nanoTime()}.db")
+        val contenidoOriginal = "ARCHIVO-PROTEGIDO".toByteArray()
+        portable.writeBytes(contenidoOriginal)
+
+        try {
+            assertIOException {
+                migrator.exportPlaintext(destination, portable, clave, 9)
+            }
+            assertTrue(contenidoOriginal.contentEquals(portable.readBytes()))
+        } finally {
+            portable.delete()
+        }
+    }
+
     private fun crearBaseSQLiteValida(file: File) {
         val database = FrameworkSQLiteDatabase.openOrCreateDatabase(
             file.absolutePath,
