@@ -95,7 +95,7 @@ class PortableBackupTransferActivity : Activity() {
     private fun exportBackup() {
         val password = consumePassword()
         if (password.size < 12) {
-            password.fill('\\u0000')
+            password.fill('\u0000')
             status.text = "La contraseña debe tener al menos 12 caracteres."
             return
         }
@@ -139,7 +139,7 @@ class PortableBackupTransferActivity : Activity() {
                     launchCreateDocument()
                 }
             } catch (failure: Throwable) {
-                password.fill('\\u0000')
+                password.fill('\u0000')
                 runOnUiThread { status.text = "Error al exportar: ${failure.message}" }
             }
         }
@@ -157,7 +157,7 @@ class PortableBackupTransferActivity : Activity() {
     private fun openBackup() {
         val password = consumePassword()
         if (password.size < 12) {
-            password.fill('\\u0000')
+            password.fill('\u0000')
             status.text = "La contraseña debe tener al menos 12 caracteres."
             return
         }
@@ -175,7 +175,7 @@ class PortableBackupTransferActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != RESULT_OK || data?.data == null) {
-            pendingPassword?.fill('\\u0000')
+            pendingPassword?.fill('\u0000')
             pendingPassword = null
             return
         }
@@ -226,10 +226,10 @@ class PortableBackupTransferActivity : Activity() {
                     } finally {
                         key.fill(0)
                         incoming.delete()
-                        password.fill('\\u0000')
+                        password.fill('\u0000')
                     }
                 } catch (failure: Throwable) {
-                    password.fill('\\u0000')
+                    password.fill('\u0000')
                     runOnUiThread { status.text = "Error al importar: ${failure.message}" }
                 }
             }
@@ -293,7 +293,7 @@ class PortableBackupTransferActivity : Activity() {
     }
 
     override fun onDestroy() {
-        pendingPassword?.fill('\\u0000')
+        pendingPassword?.fill('\u0000')
         pendingPassword = null
         executor.shutdownNow()
         super.onDestroy()
