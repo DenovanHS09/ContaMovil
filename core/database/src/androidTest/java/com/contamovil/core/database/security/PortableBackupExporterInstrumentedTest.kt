@@ -129,17 +129,19 @@ class PortableBackupExporterInstrumentedTest {
     @Test
     fun versionEsperadaIncorrecta_noCreaRespaldo() {
         prepararBaseCifrada()
+        val password = backupPassword.copyOf()
 
         assertIOException {
             exporter.exportBackup(
                 encryptedSource,
                 portableBackup,
-                backupPassword.copyOf(),
+                password,
                 databaseKey,
                 8
             )
         }
 
+        assertTrue(password.all { it == '\u0000' })
         assertFalse(portableBackup.exists())
         assertFalse(quedanTemporalesDescifrados())
     }
@@ -148,32 +150,35 @@ class PortableBackupExporterInstrumentedTest {
     fun destinoExistente_noSeSobrescribe() {
         prepararBaseCifrada()
         val protectedContent = "NO-SOBRESCRIBIR".toByteArray()
+        val password = backupPassword.copyOf()
         portableBackup.writeBytes(protectedContent)
 
         assertIOException {
             exporter.exportBackup(
                 encryptedSource,
                 portableBackup,
-                backupPassword.copyOf(),
+                password,
                 databaseKey,
                 9
             )
         }
 
         assertArrayEquals(protectedContent, portableBackup.readBytes())
+        assertTrue(password.all { it == '\u0000' })
         assertFalse(quedanTemporalesDescifrados())
     }
 
     @Test
-    fun claveLocalConLongitudIncorrecta_seRechazaAntesDeExportar() {
+    fun claveLocalConLongitudIncorrecta_seRechazaYSeLimpiaLaContrasena() {
         prepararBaseCifrada()
+        val password = backupPassword.copyOf()
 
         var failed = false
         try {
             exporter.exportBackup(
                 encryptedSource,
                 portableBackup,
-                backupPassword.copyOf(),
+                password,
                 ByteArray(16),
                 9
             )
@@ -182,6 +187,7 @@ class PortableBackupExporterInstrumentedTest {
         }
 
         assertTrue("Se esperaba rechazar una clave local que no tenga 256 bits.", failed)
+        assertTrue("La contraseña debe limpiarse incluso si falla la validación inicial.", password.all { it == '\u0000' })
         assertFalse(portableBackup.exists())
         assertFalse(quedanTemporalesDescifrados())
     }
