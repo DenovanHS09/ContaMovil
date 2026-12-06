@@ -312,10 +312,13 @@ class DatabaseKeyManager(context: Context) {
         }
 
     /**
-     * Comprueba que el archivo de base de datos está ausente,
-     * vacío o conserva la cabecera SQLite sin cifrar.
+     * Comprueba que el archivo de base de datos está ausente
+     * o conserva una cabecera SQLite sin cifrar.
      *
-     * Un archivo con formato desconocido se considera inseguro.
+     * Un archivo existente y vacío no demuestra que la base
+     * sea SQLite sin cifrar: puede ser un archivo incompleto
+     * dejado por una creación o conversión interrumpida.
+     * Por seguridad, se considera un estado desconocido.
      */
     private fun isDatabasePlaintextOrAbsent(
         databaseFile: File
@@ -330,7 +333,7 @@ class DatabaseKeyManager(context: Context) {
         }
 
         if (databaseFile.length() == 0L) {
-            return true
+            return false
         }
 
         if (databaseFile.length() < SQLITE_HEADER.size) {
