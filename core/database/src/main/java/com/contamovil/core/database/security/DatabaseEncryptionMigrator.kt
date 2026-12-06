@@ -190,6 +190,105 @@ class DatabaseEncryptionMigrator {
         }
     }
 
+
+    /**
+     * Exporta una base SQLCipher a SQLite sin cifrar para incorporarla
+     * posteriormente a un respaldo portátil CMBK.
+     *
+     * El archivo de destino debe permanecer en almacenamiento privado temporal
+     * y ser cifrado por BackupFileCipher antes de salir del dispositivo.
+     * No sustituye ni elimina la base cifrada original.
+     */
+    @Throws(IOException::class)
+    fun exportPlaintext(
+        source: File,
+        destination: File,
+        databaseKey: ByteArray,
+        expectedVersion: Int = DATABASE_VERSION
+    ) {
+        require(databaseKey.size == KEY_SIZE_BYTES) {
+            "La clave de base de datos debe tener 256 bits."
+        }
+        require(expectedVersion > 0) {
+            "La versión de la base de datos no es válida."
+        }
+        if (!source.isFile || source.length() == 0L) {
+            throw IOException("La base SQLCipher de origen no existe o está vacía.")
+        }
+        if (source.canonicalFile == destination.canonicalFile) {
+            throw IOException("El origen y el destino no pueden ser el mismo archivo.")
+        }
+        if (destination.exists()) {
+            throw IOException("El archivo de destino ya existe.")
+        }
+        val destinationDirectory = destination.parentFile
+            ?: throw IOException("No se encontró el directorio de destino.")
+        if (!destinationDirectory.exists() && !destinationDirectory.mkdirs()) {
+            throw IOException("No se pudo crear el directorio de destino.")
+        }
+
+        validateEncryptedDatabase(source, databaseKey, expectedVersion)
+
+        var destinationCreatedByThisCall = false
+        var database: SQLCipherDatabase? = null
+        var attached = false
+        try {
+            destinationCreatedByThisCall = destination.createNewFile()
+            if (!destinationCreatedByThisCall) {
+                throw IOException("No se pudo crear el archivo SQLite temporal.")
+            }
+
+            System.loadLibrary(SQLCIPHER_LIBRARY)
+            val keyHex = databaseKey.toHex()
+            database = SQLCipherDatabase.openDatabase(
+                source.absolutePath,
+                keyHex.toByteArray(Charsets.UTF_8),
+                null,
+                SQLCipherDatabase.OPEN_READWRITE,
+                null
+            )
+
+            val escapedDestination = destination.absolutePath.replace("'", "''")
+            database.rawExecSQL(
+                """
+                ATTACH DATABASE '$escapedDestination'
+                AS plaintext
+                KEY ''
+                """.trimIndent()
+            )
+            attached = true
+            database.rawExecSQL("SELECT sqlcipher_export('plaintext')")
+            database.rawExecSQL("DETACH DATABASE plaintext")
+            attached = false
+            database.close()
+            database = null
+
+            // sqlcipher_export no asigna user_version al destino.
+            FrameworkSQLiteDatabase.openDatabase(
+                destination.absolutePath,
+                null,
+                FrameworkSQLiteDatabase.OPEN_READWRITE
+            ).use { it.version = expectedVersion }
+
+            validatePlaintextDatabase(destination, expectedVersion)
+        } catch (exception: Exception) {
+            if (destinationCreatedByThisCall) {
+                deleteDatabaseFiles(destination)
+            }
+            throw IOException(
+                "Falló la exportación de SQLCipher a SQLite: " +
+                    "${exception.javaClass.simpleName}: " +
+                    "${exception.message ?: "sin detalles adicionales"}.",
+                exception
+            )
+        } finally {
+            if (attached) {
+                runCatching { database?.rawExecSQL("DETACH DATABASE plaintext") }
+            }
+            runCatching { database?.close() }
+        }
+    }
+
     private fun validatePlaintextDatabase(
         file: File,
         expectedVersion: Int
