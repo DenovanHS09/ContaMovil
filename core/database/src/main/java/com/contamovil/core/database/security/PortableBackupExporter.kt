@@ -112,6 +112,7 @@ class PortableBackupExporter(
             failure = exception
             when (exception) {
                 is IOException -> throw exception
+                is IllegalArgumentException -> throw exception
                 is Error -> throw exception
                 else -> throw IOException("No se pudo exportar la base SQLCipher a CMBK.", exception)
             }
