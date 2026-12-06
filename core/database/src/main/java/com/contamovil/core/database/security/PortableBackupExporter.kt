@@ -27,8 +27,8 @@ class PortableBackupExporter(
      *
      * La base SQLCipher se valida antes de exportar. El SQLite intermedio se
      * valida por integridad y claves foráneas antes de cifrarlo con CMBK.
-     * La clave local pertenece al llamador y no se modifica; [password] sí se
-     * limpia siempre al terminar.
+     * La clave local pertenece al llamador y no se modifica; [password] se
+     * limpia siempre, incluso si falla una validación inicial.
      */
     @Throws(IOException::class)
     fun exportBackup(
@@ -38,40 +38,43 @@ class PortableBackupExporter(
         databaseKey: ByteArray,
         expectedVersion: Int
     ): BackupMetadata {
-        require(databaseKey.size == DATABASE_KEY_SIZE) {
-            "La clave local SQLCipher debe tener 256 bits."
-        }
-        require(expectedVersion > 0) {
-            "La versión del esquema no es válida."
-        }
-
-        if (!source.isFile || !source.canRead() || source.length() == 0L) {
-            throw IOException("La base SQLCipher de origen no existe o no se puede leer.")
-        }
-        if (source.canonicalFile == destination.canonicalFile) {
-            throw IOException("La base de origen y el respaldo no pueden ser el mismo archivo.")
-        }
-        if (destination.exists()) {
-            throw IOException("El archivo de respaldo ya existe y no será sobrescrito.")
-        }
-        val destinationDirectory = destination.parentFile
-            ?: throw IOException("No se encontró la carpeta de destino.")
-        if (!destinationDirectory.exists() && !destinationDirectory.mkdirs()) {
-            throw IOException("No se pudo preparar la carpeta de destino.")
-        }
-        if (!destinationDirectory.isDirectory) {
-            throw IOException("La carpeta de destino no es válida.")
-        }
-
-        val plaintext = File.createTempFile(
-            "contamovil-exportacion-portatil-",
-            ".db",
-            temporaryDirectory
-        )
+        var plaintext: File? = null
         var failure: Throwable? = null
 
         try {
-            if (!plaintext.delete()) {
+            require(databaseKey.size == DATABASE_KEY_SIZE) {
+                "La clave local SQLCipher debe tener 256 bits."
+            }
+            require(expectedVersion > 0) {
+                "La versión del esquema no es válida."
+            }
+
+            if (!source.isFile || !source.canRead() || source.length() == 0L) {
+                throw IOException("La base SQLCipher de origen no existe o no se puede leer.")
+            }
+            if (source.canonicalFile == destination.canonicalFile) {
+                throw IOException("La base de origen y el respaldo no pueden ser el mismo archivo.")
+            }
+            if (destination.exists()) {
+                throw IOException("El archivo de respaldo ya existe y no será sobrescrito.")
+            }
+            val destinationDirectory = destination.parentFile
+                ?: throw IOException("No se encontró la carpeta de destino.")
+            if (!destinationDirectory.exists() && !destinationDirectory.mkdirs()) {
+                throw IOException("No se pudo preparar la carpeta de destino.")
+            }
+            if (!destinationDirectory.isDirectory) {
+                throw IOException("La carpeta de destino no es válida.")
+            }
+
+            val temporary = File.createTempFile(
+                "contamovil-exportacion-portatil-",
+                ".db",
+                temporaryDirectory
+            )
+            plaintext = temporary
+
+            if (!temporary.delete()) {
                 throw IOException("No se pudo preparar el archivo temporal privado.")
             }
 
@@ -79,19 +82,19 @@ class PortableBackupExporter(
             // La exportación restaura user_version y valida SQLite/FK.
             encryptionMigrator.exportPlaintext(
                 source = source,
-                destination = plaintext,
+                destination = temporary,
                 databaseKey = databaseKey,
                 expectedVersion = expectedVersion
             )
 
-            val plaintextLength = plaintext.length()
+            val plaintextLength = temporary.length()
             if (plaintextLength <= 0L) {
                 throw IOException("La exportación SQLite temporal quedó vacía.")
             }
 
             // CMBK v2 autentica su cabecera y cada bloque mediante AES-GCM.
             backupCipher.encrypt(
-                source = plaintext,
+                source = temporary,
                 destination = destination,
                 password = password,
                 schemaVersion = expectedVersion
@@ -107,18 +110,23 @@ class PortableBackupExporter(
             )
         } catch (exception: Throwable) {
             failure = exception
-            if (exception is IOException) throw exception
-            throw IOException("No se pudo exportar la base SQLCipher a CMBK.", exception)
+            when (exception) {
+                is IOException -> throw exception
+                is Error -> throw exception
+                else -> throw IOException("No se pudo exportar la base SQLCipher a CMBK.", exception)
+            }
         } finally {
             password.fill('\u0000')
-            try {
-                deleteTemporaryDatabase(plaintext)
-            } catch (cleanupFailure: IOException) {
-                val originalFailure = failure
-                if (originalFailure != null) {
-                    originalFailure.addSuppressed(cleanupFailure)
-                } else {
-                    throw cleanupFailure
+            plaintext?.let { temporary ->
+                try {
+                    deleteTemporaryDatabase(temporary)
+                } catch (cleanupFailure: IOException) {
+                    val originalFailure = failure
+                    if (originalFailure != null) {
+                        originalFailure.addSuppressed(cleanupFailure)
+                    } else {
+                        throw cleanupFailure
+                    }
                 }
             }
         }
