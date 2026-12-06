@@ -23,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: contamovil-validation-080
+  group: contamovil-validation-080-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

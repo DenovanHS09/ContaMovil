@@ -75,6 +75,8 @@ class EncryptedDatabaseRecoveryInstrumentedTest {
         manager.markRecoveryPending(snapshot!!, 9)
 
         updateActiveValue(key, "estado-nuevo")
+        val activeBytesBeforeWrongKey = active.readBytes()
+        createSidecars()
         val wrongKey = newKey()
 
         var failed = false
@@ -85,12 +87,17 @@ class EncryptedDatabaseRecoveryInstrumentedTest {
         }
 
         assertTrue("La clave incorrecta debe impedir la recuperación", failed)
-        assertEquals("La base activa no debe modificarse", "estado-nuevo", readActiveValue(key))
+        assertTrue(
+            "El archivo activo no debe modificarse",
+            activeBytesBeforeWrongKey.contentEquals(active.readBytes())
+        )
         assertTrue("La marca debe conservarse para reintentar", pendingMarkerExists())
         assertTrue("La copia cifrada debe conservarse para reintentar", snapshot!!.isFile)
+        assertSidecarsExist()
 
         assertTrue(manager.recoverPending(active, key))
         assertEquals("estado-original", readActiveValue(key))
+        assertSidecarsRemoved()
         snapshot = null
     }
 
@@ -165,6 +172,24 @@ class EncryptedDatabaseRecoveryInstrumentedTest {
     private fun pendingMarkerExists(): Boolean {
         val directory = File(context.noBackupFilesDir, "database-security/encrypted-recovery")
         return File(directory, "pending-recovery-v1.marker").exists()
+    }
+
+    private fun createSidecars() {
+        listOf("-wal", "-shm", "-journal").forEach { suffix ->
+            File(active.absolutePath + suffix).writeText("sidecar-anterior")
+        }
+    }
+
+    private fun assertSidecarsExist() {
+        listOf("-wal", "-shm", "-journal").forEach { suffix ->
+            assertTrue("Debe conservarse $suffix ante una clave incorrecta", File(active.absolutePath + suffix).exists())
+        }
+    }
+
+    private fun assertSidecarsRemoved() {
+        listOf("-wal", "-shm", "-journal").forEach { suffix ->
+            assertFalse("Debe retirarse $suffix tras instalar la copia", File(active.absolutePath + suffix).exists())
+        }
     }
 
     private fun deleteDatabaseFiles(file: File) {
