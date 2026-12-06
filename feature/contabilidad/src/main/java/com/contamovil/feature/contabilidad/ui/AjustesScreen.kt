@@ -52,10 +52,33 @@ import com.contamovil.feature.contabilidad.ui.theme.FUENTE_SOURCE_SANS_PRO
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_SERIF
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_MONO
 import android.net.Uri
+import android.content.Context
+import android.provider.DocumentsContract
+import android.widget.Toast
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+
+
+/**
+ * Elimina únicamente el documento vacío creado por ACTION_CREATE_DOCUMENT.
+ * Si no se puede confirmar que está vacío, se conserva por seguridad.
+ */
+private fun eliminarDocumentoVacio(context: Context, uri: Uri): Boolean {
+    return try {
+        val longitud = context.contentResolver
+            .openAssetFileDescriptor(uri, "r")
+            ?.use { it.length }
+            ?: return false
+
+        if (longitud != 0L) return false
+
+        DocumentsContract.deleteDocument(context.contentResolver, uri)
+    } catch (_: Exception) {
+        false
+    }
+}
 
 private const val SIETE_DIAS_MS = 7L * 24 * 60 * 60 * 1000
 private const val EMPRESA = "Empresa"
@@ -102,6 +125,24 @@ private fun AjustesCategoriaScreen(
     var mostrarClaveRestauracion by remember { mutableStateOf(false) }
     var claveRestauracion by remember { mutableStateOf("") }
     var errorClave by remember { mutableStateOf<String?>(null) }
+
+    fun cancelarExportacion() {
+        val destino = destinoRespaldo
+        val eliminado = destino == null || eliminarDocumentoVacio(context, destino)
+        mostrarClaveExportacion = false
+        destinoRespaldo = null
+        claveExportacion = ""
+        confirmarClaveExportacion = ""
+        errorClave = null
+        if (!eliminado) {
+            Toast.makeText(
+                context,
+                "No se pudo eliminar el archivo vacío. Comprueba la ubicación y elimínalo manualmente si sigue allí.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
     val crearArchivo = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) {
         uri ->
         if (uri != null) {
@@ -310,13 +351,7 @@ private fun AjustesCategoriaScreen(
 
     if (mostrarClaveExportacion) {
         AlertDialog(
-            onDismissRequest = {
-                mostrarClaveExportacion = false
-                destinoRespaldo = null
-                claveExportacion = ""
-                confirmarClaveExportacion = ""
-                errorClave = null
-            },
+            onDismissRequest = { cancelarExportacion() },
             title = { Text("Proteger respaldo") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -363,13 +398,7 @@ private fun AjustesCategoriaScreen(
                 }) { Text("Crear respaldo cifrado") }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    mostrarClaveExportacion = false
-                    destinoRespaldo = null
-                    claveExportacion = ""
-                    confirmarClaveExportacion = ""
-                    errorClave = null
-                }) { Text("Cancelar") }
+                TextButton(onClick = { cancelarExportacion() }) { Text("Cancelar") }
             }
         )
     }
