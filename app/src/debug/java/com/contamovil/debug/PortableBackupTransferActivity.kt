@@ -101,11 +101,12 @@ class PortableBackupTransferActivity : Activity() {
         }
         status.text = "Preparando la base SQLCipher sintética y exportando…"
         executor.execute {
+            var localKey: ByteArray? = null
             try {
                 check(transferDirectory.exists() || transferDirectory.mkdirs()) {
                     "No se pudo crear el directorio privado de prueba."
                 }
-                val key = keyManager.readDatabaseKey() ?: run {
+                localKey = keyManager.readDatabaseKey() ?: run {
                     check(!sourceDatabase.exists()) {
                         "Existe una base de origen sin una clave recuperable. No se regenerará la clave."
                     }
@@ -124,6 +125,7 @@ class PortableBackupTransferActivity : Activity() {
                         ?: error("No se pudo recuperar la clave local de origen.")
                 }
 
+                val key = checkNotNull(localKey)
                 pendingBackup.delete()
                 val metadata = PortableBackupExporter(this).exportBackup(
                     source = sourceDatabase,
@@ -133,14 +135,15 @@ class PortableBackupTransferActivity : Activity() {
                     expectedVersion = SCHEMA_VERSION
                 )
                 val fingerprint = key.fingerprint()
-                key.fill(0)
                 runOnUiThread {
                     status.text = "CMBK preparado. Esquema: ${metadata.schemaVersion}. Huella SHA-256 de la clave local de origen: $fingerprint. Ahora pulsa Importar en el otro teléfono y transfiere el archivo CMBK."
                     launchCreateDocument()
                 }
             } catch (failure: Throwable) {
-                password.fill('\u0000')
                 runOnUiThread { status.text = "Error al exportar: ${failure.message}" }
+            } finally {
+                localKey?.fill(0)
+                password.fill('\u0000')
             }
         }
     }
