@@ -95,6 +95,8 @@ android {
 
 dependencies {
     implementation(project(":core:database"))
+    // La actividad de transferencia Debug usa SQLCipher directamente para validar la importación.
+    debugImplementation(libs.sqlcipher.android)
     implementation(project(":feature:contabilidad"))
 
     implementation(libs.androidx.core.ktx)
