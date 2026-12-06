@@ -227,6 +227,7 @@ class DatabaseEncryptionMigrator {
             throw IOException("No se pudo crear el directorio de destino.")
         }
 
+        System.loadLibrary(SQLCIPHER_LIBRARY)
         validateEncryptedDatabase(source, databaseKey, expectedVersion)
 
         var destinationCreatedByThisCall = false
