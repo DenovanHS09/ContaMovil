@@ -79,7 +79,7 @@ class EncryptedDatabaseRecoveryInstrumentedTest {
         // Un directorio no vacío simula un archivo auxiliar que el sistema no permite eliminar.
         val blockingSidecar = File(active.absolutePath + "-wal")
         assertTrue(blockingSidecar.mkdirs())
-        assertTrue(File(blockingSidecar, "bloqueo").writeText("ocupado").let { true })
+        File(blockingSidecar, "bloqueo").writeText("ocupado")
 
         var failed = false
         try {
