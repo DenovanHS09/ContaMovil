@@ -43,7 +43,7 @@ class AjustesViewModel @Inject constructor(
 
     fun exportar(destino: Uri, password: CharArray) {
         if (_ui.value.trabajando) {
-            password.fill('\\u0000')
+            password.fill('\u0000')
             return
         }
         _ui.update { it.copy(trabajando = true, mensaje = null) }
@@ -74,11 +74,11 @@ class AjustesViewModel @Inject constructor(
 
     fun confirmarRestaurar(password: CharArray) {
         if (_ui.value.trabajando) {
-            password.fill('\\u0000')
+            password.fill('\u0000')
             return
         }
         val origen = _ui.value.pendiente ?: run {
-            password.fill('\\u0000')
+            password.fill('\u0000')
             return
         }
         _ui.update { it.copy(pendiente = null, trabajando = true, mensaje = null) }
