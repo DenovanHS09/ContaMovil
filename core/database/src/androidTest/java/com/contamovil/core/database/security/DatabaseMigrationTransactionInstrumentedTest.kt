@@ -200,6 +200,58 @@ class DatabaseMigrationTransactionInstrumentedTest {
         assertTrue(staging.readBytes().contentEquals(CANDIDATE))
     }
 
+
+    @Test
+    fun marcadorTemporalSinRegistroDurableFallaCerradoYConservaArchivos() {
+        val temporaryMarker = File(directory, "contamovil-sqlcipher-migration-v1.properties.tmp")
+        val temporaryContents = "registro-temporal-incompleto".toByteArray()
+        temporaryMarker.writeBytes(temporaryContents)
+
+        assertIOException {
+            DatabaseMigrationTransaction(directory).recover()
+        }
+
+        assertTrue("El activo debe permanecer intacto", active.readBytes().contentEquals(ORIGINAL))
+        assertTrue("El staging debe permanecer intacto", staging.readBytes().contentEquals(CANDIDATE))
+        assertFalse("No debe crearse rollback", backup().exists())
+        assertTrue("El marcador temporal debe conservarse para diagnóstico", temporaryMarker.exists())
+        assertTrue(temporaryContents.contentEquals(temporaryMarker.readBytes()))
+    }
+
+    @Test
+    fun interrupcionesDuranteRollbackPermitenReintentarEnCadaFrontera() {
+        val interruptionPoints = listOf(
+            DatabaseMigrationCheckpoint.ROLLBACK_RECORDED,
+            DatabaseMigrationCheckpoint.ROLLBACK_RESTORED
+        )
+
+        for (point in interruptionPoints) {
+            resetFiles()
+            DatabaseMigrationTransaction(directory).beginSwap(active, staging)
+
+            val interruptedRecovery = DatabaseMigrationTransaction(directory) {
+                if (it == point) throw SimulatedInterruption()
+            }
+
+            try {
+                interruptedRecovery.recover()
+                throw AssertionError("Se esperaba una interrupción en $point")
+            } catch (_: SimulatedInterruption) {
+                // Simula que el proceso terminó durante la recuperación.
+            }
+
+            assertEquals(
+                "El estado debe poder recuperarse después de $point",
+                DatabaseMigrationRecovery.ROLLED_BACK,
+                DatabaseMigrationTransaction(directory).recover()
+            )
+            assertTrue("El original debe quedar activo: $point", active.readBytes().contentEquals(ORIGINAL))
+            assertFalse("No debe quedar rollback: $point", backup().exists())
+            assertFalse("No debe quedar staging: $point", staging.exists())
+            assertFalse("No debe quedar marcador: $point", marker().exists())
+        }
+    }
+
     private fun resetFiles() {
         directory.deleteRecursively()
         assertTrue(directory.mkdirs())
