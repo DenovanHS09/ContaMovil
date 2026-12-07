@@ -98,7 +98,15 @@ class DatabaseEncryptionMigrationOrchestrator(
             // Completar WAL y volver a DELETE para que no queden sidecars al cerrar.
             // La base original se abre con passphrase vacía; staging con la clave real.
             prepareForAtomicSwap(canonicalActive, ByteArray(0))
-            prepareForAtomicSwap(candidate, key)
+
+            // El migrador crea y valida SQLCipher usando la clave como passphrase hexadecimal.
+            // La preparación debe abrir el staging con exactamente la misma representación.
+            val stagingPassphrase = key.toSqlCipherPassphrase()
+            try {
+                prepareForAtomicSwap(candidate, stagingPassphrase)
+            } finally {
+                stagingPassphrase.fill(0)
+            }
 
             // Verificar otra vez después del cierre/checkpoint y antes del swap.
             migrator.validateEncrypted(candidate, key, expectedVersion)
@@ -211,6 +219,17 @@ class DatabaseEncryptionMigrationOrchestrator(
                 "Persisten archivos auxiliares junto a ${file.name} después del checkpoint: $details."
             )
         }
+    }
+
+    private fun ByteArray.toSqlCipherPassphrase(): ByteArray {
+        val alphabet = "0123456789ABCDEF"
+        return buildString(size * 2) {
+            for (byte in this@toSqlCipherPassphrase) {
+                val value = byte.toInt() and 0xFF
+                append(alphabet[value ushr 4])
+                append(alphabet[value and 0x0F])
+            }
+        }.toByteArray(Charsets.UTF_8)
     }
 
     private fun existingSidecars(file: File): List<File> =
