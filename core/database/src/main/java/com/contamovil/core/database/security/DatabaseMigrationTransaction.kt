@@ -113,6 +113,10 @@ class DatabaseMigrationTransaction(
 
         val record = readRecord()
             ?: throw IOException("El marcador de migración no se pudo leer.")
+        // Si una actualización del marcador quedó en el temporal, la operación
+        // protegida por el estado anterior no llegó a ejecutarse. El estado durable
+        // anterior es suficiente para recuperar de forma conservadora.
+        deleteIfExists(markerTemporary)
         return when (record.state) {
             State.PREPARED -> {
                 when {
@@ -218,7 +222,7 @@ class DatabaseMigrationTransaction(
         if (!marker.isFile) return null
         val properties = Properties()
         try {
-            marker.inputStream().use(properties::load)
+            marker.inputStream().use { properties.load(it) }
             if (properties.getProperty("format") != FORMAT_VERSION) {
                 throw IOException("Versión del marcador de migración no compatible.")
             }
