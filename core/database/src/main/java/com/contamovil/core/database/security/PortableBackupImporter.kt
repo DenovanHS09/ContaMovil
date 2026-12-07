@@ -119,6 +119,16 @@ class PortableBackupImporter(
                 expectedVersion = metadata.schemaVersion
             )
 
+            // El enlace atómico publica un único archivo. No se permite instalar
+            // una base que todavía dependa de WAL/SHM o de un journal lateral.
+            listOf("-wal", "-shm", "-journal").forEach { suffix ->
+                if (File(stagingFile.absolutePath + suffix).exists()) {
+                    throw IOException(
+                        "La base cifrada temporal conserva archivos auxiliares y no puede instalarse."
+                    )
+                }
+            }
+
             // No publicar el destino si el SQLite descifrado no pudo eliminarse.
             deleteTemporaryFiles(plaintextFile)
             plaintext = null
