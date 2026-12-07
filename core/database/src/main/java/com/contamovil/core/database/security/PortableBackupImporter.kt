@@ -140,7 +140,7 @@ class PortableBackupImporter(
             failure = exception
             throw exception
         } finally {
-            password.fill('\\u0000')
+            password.fill('\u0000')
 
             plaintext?.let { temporary ->
                 try {
