@@ -29,6 +29,7 @@ class EncryptedDatabaseRecoveryInstrumentedTest {
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
+        clearRecoveryState()
         plaintext = File(context.cacheDir, "encrypted-recovery-source.db")
         active = File(context.cacheDir, "encrypted-recovery-active.db")
         deleteDatabaseFiles(plaintext)
@@ -40,6 +41,7 @@ class EncryptedDatabaseRecoveryInstrumentedTest {
         snapshot?.let(::deleteDatabaseFiles)
         deleteDatabaseFiles(plaintext)
         deleteDatabaseFiles(active)
+        clearRecoveryState()
     }
 
     @Test
@@ -294,6 +296,25 @@ class EncryptedDatabaseRecoveryInstrumentedTest {
         assertFalse(recovery.value.recoverPending(active, key))
         assertEquals("estado-original", readActiveValue(key))
         assertFalse(pendingMarkerExists())
+    }
+
+    /**
+     * Cada prueba usa el mismo noBackupFilesDir de la aplicación instrumentada.
+     * Eliminar solo los archivos SQLCipher deja la marca persistente y contamina
+     * las pruebas siguientes; limpiar el directorio dedicado a recovery aísla
+     * tanto ejecuciones consecutivas como reintentos del workflow.
+     */
+    private fun clearRecoveryState() {
+        val directory = File(
+            context.noBackupFilesDir,
+            "database-security/encrypted-recovery"
+        )
+        if (directory.exists()) {
+            assertTrue(
+                "Debe poder limpiarse el estado de recuperación de la prueba",
+                directory.deleteRecursively()
+            )
+        }
     }
 
     private fun createPlaintextDatabase() {
