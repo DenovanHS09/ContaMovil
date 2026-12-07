@@ -12,7 +12,7 @@ import net.zetetic.database.sqlcipher.SQLiteDatabase as SQLCipherDatabase
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.AssertTrue
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
