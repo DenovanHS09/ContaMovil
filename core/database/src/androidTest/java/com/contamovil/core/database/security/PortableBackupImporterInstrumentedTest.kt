@@ -364,7 +364,7 @@ class PortableBackupImporterInstrumentedTest {
         assertEquals(1, expectedRejections.get())
         assertTrue("La base instalada debe existir y no estar vacía.", destinationEncrypted.isFile && destinationEncrypted.length() > 0L)
         passwords.forEach { password ->
-            assertTrue("Cada contraseña debe limpiarse.", password.all { it == '\\u0000' })
+            assertTrue("Cada contraseña debe limpiarse.", password.all { it == '\u0000' })
         }
         assertFalse("No debe quedar SQLite temporal descifrado.", quedanTemporalesDescifrados())
         assertFalse("No debe quedar staging cifrado.", quedanTemporalesCifrados())
