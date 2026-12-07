@@ -3,7 +3,6 @@ package com.contamovil.core.database.security
 import android.content.Context
 import android.system.ErrnoException
 import android.system.Os
-import android.system.Os
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -61,7 +60,7 @@ class PortableBackupImporter(
                 }
             }
         } finally {
-            password.fill('\\u0000')
+            password.fill('\u0000')
         }
     }
 
@@ -150,8 +149,8 @@ class PortableBackupImporter(
                 expectedVersion = metadata.schemaVersion
             )
 
-            // El enlace atómico publica un único archivo. No se permite instalar
-            // una base que todavía dependa de WAL/SHM o de un journal lateral.
+            // No se permite instalar una base que todavía dependa de WAL/SHM
+            // o de un journal lateral.
             listOf("-wal", "-shm", "-journal").forEach { suffix ->
                 if (File(stagingFile.absolutePath + suffix).exists()) {
                     throw IOException(
@@ -204,7 +203,7 @@ class PortableBackupImporter(
                 try {
                     deleteTemporaryFiles(temporary)
                 } catch (cleanupFailure: IOException) {
-                    // Si el enlace ya se publicó, el destino es una base completa.
+                    // Si el renombrado ya se publicó, el destino es una base completa.
                     // El staging restante está cifrado y se retirará al vencer 24 h.
                     if (!destinationInstalled) {
                         val originalFailure = failure
