@@ -12,7 +12,7 @@ import net.zetetic.database.sqlcipher.SQLiteDatabase as SQLCipherDatabase
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import org.junit.AssertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,6 +48,8 @@ class DatabaseEncryptionMigrationOrchestratorInstrumentedTest {
         assertFalse("No debe quedar el staging", staging().exists())
         assertFalse("No debe quedar rollback tras confirmar", rollback().exists())
         assertFalse("No debe quedar marcador tras confirmar", marker().exists())
+        assertNoSidecars(active)
+        assertNoSidecars(staging())
 
         val database = openEncrypted(active, key)
         database.use {
@@ -156,6 +158,12 @@ class DatabaseEncryptionMigrationOrchestratorInstrumentedTest {
         val expected = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
         val actual = ByteArray(expected.size)
         file.inputStream().use { return it.read(actual) == actual.size && actual.contentEquals(expected) }
+    }
+
+    private fun assertNoSidecars(file: File) {
+        for (suffix in listOf("-wal", "-shm", "-journal")) {
+            assertFalse("No debe quedar ${file.name}${suffix}", File(file.absolutePath + suffix).exists())
+        }
     }
 
     private fun staging() = File(directory, "contamovil.db.sqlcipher-staging")
