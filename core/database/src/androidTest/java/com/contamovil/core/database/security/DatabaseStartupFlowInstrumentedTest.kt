@@ -127,6 +127,34 @@ class DatabaseStartupFlowInstrumentedTest {
         assertTrue(contenido.contentEquals(databaseFile.readBytes()))
     }
 
+    @Test
+    fun temporalDeClaveSeConservaYBloqueaPreparacionDeSQLite() {
+        crearBaseSQLite(databaseFile)
+        val databaseBytes = databaseFile.readBytes()
+        val keyTemporaryFile = File(
+            context.noBackupFilesDir,
+            "database-security/database-key-v1.tmp"
+        )
+        val keyTemporaryBytes = "clave-pendiente-no-promover".toByteArray()
+        keyTemporaryFile.parentFile?.mkdirs()
+        keyTemporaryFile.writeBytes(keyTemporaryBytes)
+
+        try {
+            val result = flow.assess(databaseFile)
+
+            assertEquals(
+                DatabaseStartupAction.STOP_AND_PRESERVE_STATE,
+                result.decision.action
+            )
+            assertEquals(DatabaseKeyState.UNAVAILABLE, result.inspection?.snapshot?.key)
+            assertTrue(databaseBytes.contentEquals(databaseFile.readBytes()))
+            assertTrue(keyTemporaryFile.exists())
+            assertTrue(keyTemporaryBytes.contentEquals(keyTemporaryFile.readBytes()))
+        } finally {
+            keyTemporaryFile.delete()
+        }
+    }
+
     private fun crearBaseSQLite(file: File) {
         val database = FrameworkSQLiteDatabase.openOrCreateDatabase(file.absolutePath, null)
         database.use {
