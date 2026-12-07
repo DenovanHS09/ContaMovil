@@ -142,6 +142,73 @@ class EncryptedDatabaseRecoveryInstrumentedTest {
         snapshot = null
     }
 
+    @Test
+    fun recoveryRestoresSnapshotAfterAnotherEncryptedFileWasInstalled() {
+        val key = newKey()
+        createPlaintextDatabase()
+        migrator.convert(plaintext, active, key, 9)
+
+        val manager = recovery.value
+        snapshot = manager.createRollbackSnapshot(active, key, 9)
+        manager.markRecoveryPending(snapshot!!, 9)
+
+        val replacementPlaintext = File(context.cacheDir, "encrypted-recovery-replacement-plain.db")
+        val replacementEncrypted = File(context.cacheDir, "encrypted-recovery-replacement.db")
+        deleteDatabaseFiles(replacementPlaintext)
+        deleteDatabaseFiles(replacementEncrypted)
+        try {
+            FrameworkSQLiteDatabase.openOrCreateDatabase(replacementPlaintext.absolutePath, null).use { db ->
+                db.execSQL("CREATE TABLE recovery_test (id INTEGER PRIMARY KEY, value TEXT NOT NULL)")
+                db.execSQL("INSERT INTO recovery_test (id, value) VALUES (1, 'estado-reemplazo')")
+                db.version = 9
+            }
+            migrator.convert(replacementPlaintext, replacementEncrypted, key, 9)
+            replacementEncrypted.copyTo(active, overwrite = true)
+
+            assertEquals("estado-reemplazo", readActiveValue(key))
+            assertTrue(manager.recoverPending(active, key))
+            assertEquals("estado-original", readActiveValue(key))
+            assertFalse(pendingMarkerExists())
+            assertFalse(snapshot!!.exists())
+            snapshot = null
+        } finally {
+            deleteDatabaseFiles(replacementPlaintext)
+            deleteDatabaseFiles(replacementEncrypted)
+        }
+    }
+
+    @Test
+    fun completeReplacementRemovesMarkerAndSnapshotOnlyAfterCallerValidation() {
+        val key = newKey()
+        createPlaintextDatabase()
+        migrator.convert(plaintext, active, key, 9)
+
+        val manager = recovery.value
+        snapshot = manager.createRollbackSnapshot(active, key, 9)
+        manager.markRecoveryPending(snapshot!!, 9)
+
+        updateActiveValue(key, "estado-validado")
+        assertEquals("estado-validado", readActiveValue(key))
+
+        manager.completeReplacement()
+
+        assertFalse("La marca debe retirarse al confirmar el reemplazo", pendingMarkerExists())
+        assertFalse("La copia anterior debe eliminarse al confirmar el reemplazo", snapshot!!.exists())
+        assertEquals("El reemplazo validado debe permanecer instalado", "estado-validado", readActiveValue(key))
+        snapshot = null
+    }
+
+    @Test
+    fun recoverPendingWithoutMarkerIsIdempotent() {
+        val key = newKey()
+        createPlaintextDatabase()
+        migrator.convert(plaintext, active, key, 9)
+
+        assertFalse(recovery.value.recoverPending(active, key))
+        assertEquals("estado-original", readActiveValue(key))
+        assertFalse(pendingMarkerExists())
+    }
+
     private fun createPlaintextDatabase() {
         FrameworkSQLiteDatabase.openOrCreateDatabase(plaintext.absolutePath, null).use { db ->
             db.execSQL("CREATE TABLE recovery_test (id INTEGER PRIMARY KEY, value TEXT NOT NULL)")
