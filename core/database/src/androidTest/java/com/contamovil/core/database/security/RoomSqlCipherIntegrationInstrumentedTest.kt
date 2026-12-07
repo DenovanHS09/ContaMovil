@@ -98,10 +98,8 @@ class RoomSqlCipherIntegrationInstrumentedTest {
     fun roomRechazaClaveIncorrectaYLaClaveCorrectaSigueFuncionando() = runBlocking {
         val correctKey = newDatabaseKey()
         val wrongKey = newDatabaseKey()
-        val insertedId: Long
-
         database = openRoomDatabase(correctKey)
-        insertedId = database!!.cuentaDao().insertar(
+        val insertedId = database!!.cuentaDao().insertar(
             CuentaEntity(
                 codigo = "T-202",
                 nombre = "Dato que debe permanecer",
