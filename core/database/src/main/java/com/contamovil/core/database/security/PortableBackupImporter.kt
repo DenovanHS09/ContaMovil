@@ -3,15 +3,21 @@ package com.contamovil.core.database.security
 import android.content.Context
 import android.system.ErrnoException
 import android.system.Os
+import android.system.Os
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
+import java.security.MessageDigest
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /**
  * Importa un respaldo portátil CMBK en un archivo SQLCipher independiente.
  *
  * El SQLite descifrado solo existe temporalmente en cacheDir privado. La base
  * cifrada se construye en el directorio del destino y se publica mediante un
- * enlace duro atómico: el destino aparece completo o no aparece.
+ * renombrado atómico. Un bloqueo de archivo coordina importaciones concurrentes
+ * entre hilos y procesos de la aplicación, y evita sobrescribir el destino.
  *
  * Esta clase no sustituye la base activa, no conecta SQLCipher a Room y no
  * administra la persistencia de la clave.
@@ -36,6 +42,31 @@ class PortableBackupImporter(
      */
     @Throws(IOException::class)
     fun importBackup(
+        source: File,
+        destination: File,
+        password: CharArray,
+        databaseKey: ByteArray,
+        maxSupportedSchemaVersion: Int
+    ): BackupMetadata {
+        try {
+            return processLock.withLock {
+                withDestinationLock(destination) {
+                    importBackupLocked(
+                        source,
+                        destination,
+                        password,
+                        databaseKey,
+                        maxSupportedSchemaVersion
+                    )
+                }
+            }
+        } finally {
+            password.fill('\\u0000')
+        }
+    }
+
+    @Throws(IOException::class)
+    private fun importBackupLocked(
         source: File,
         destination: File,
         password: CharArray,
@@ -133,13 +164,17 @@ class PortableBackupImporter(
             deleteTemporaryFiles(plaintextFile)
             plaintext = null
 
-            // link(2) es atómico y falla si destination ya existe; no hay ventana
-            // en la que un destino parcial sea visible ni sobrescritura concurrente.
+            // El bloqueo exclusivo ya protege la comprobación inicial del destino.
+            // El staging comparte directorio/sistema de archivos con el destino:
+            // rename(2) publica el archivo completo en una única operación atómica.
+            if (destination.exists()) {
+                throw IOException("La base de destino ya existe y no será sobrescrita.")
+            }
             try {
-                Os.link(stagingFile.absolutePath, destination.absolutePath)
+                Os.rename(stagingFile.absolutePath, destination.absolutePath)
             } catch (exception: ErrnoException) {
                 throw IOException(
-                    "No se pudo instalar la base importada sin sobrescribir el destino.",
+                    "No se pudo instalar atómicamente la base importada.",
                     exception
                 )
             }
@@ -184,6 +219,25 @@ class PortableBackupImporter(
         }
     }
 
+    private fun <T> withDestinationLock(destination: File, block: () -> T): T {
+        val canonicalPath = destination.canonicalPath
+        val lockName = MessageDigest.getInstance("SHA-256")
+            .digest(canonicalPath.toByteArray(Charsets.UTF_8))
+            .joinToString("") { byte -> "%02x".format(byte) }
+        val lockFile = File(temporaryDirectory, "contamovil-import-lock-$lockName.lck")
+        val channel = FileOutputStream(lockFile, true).channel
+        try {
+            val lock = channel.lock()
+            try {
+                return block()
+            } finally {
+                lock.release()
+            }
+        } finally {
+            channel.close()
+        }
+    }
+
     private fun cleanupStaleArtifacts(directory: File) {
         val cutoff = System.currentTimeMillis() - STALE_TEMP_AGE_MILLIS
         val abandoned = directory.listFiles().orEmpty().filter { file ->
@@ -219,6 +273,7 @@ class PortableBackupImporter(
     }
 
     private companion object {
+        val processLock = ReentrantLock()
         const val DATABASE_KEY_SIZE = 32
         const val PLAINTEXT_TEMP_PREFIX = "contamovil-importacion-portatil-"
         const val ENCRYPTED_TEMP_PREFIX = "contamovil-importacion-portatil-cifrado-"
