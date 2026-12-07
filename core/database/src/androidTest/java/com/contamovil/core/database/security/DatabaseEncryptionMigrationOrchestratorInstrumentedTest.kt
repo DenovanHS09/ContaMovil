@@ -87,6 +87,46 @@ class DatabaseEncryptionMigrationOrchestratorInstrumentedTest {
     }
 
     @Test
+    fun eliminaUnicamenteJournalVacioCuandoNoHayOtrosSidecars() {
+        val journal = File(active.absolutePath + "-journal")
+        journal.createNewFile()
+        assertEquals(0L, journal.length())
+
+        DatabaseEncryptionMigrationOrchestrator().removeEmptyJournalSidecar(active)
+
+        assertFalse("El journal vacío debe retirarse", journal.exists())
+    }
+
+    @Test
+    fun conservaJournalConContenidoYAborta() {
+        val journal = File(active.absolutePath + "-journal")
+        val contents = byteArrayOf(1, 2, 3, 4)
+        journal.writeBytes(contents)
+
+        assertIOException {
+            DatabaseEncryptionMigrationOrchestrator().removeEmptyJournalSidecar(active)
+        }
+
+        assertTrue("El journal con contenido debe conservarse", journal.exists())
+        assertTrue(contents.contentEquals(journal.readBytes()))
+    }
+
+    @Test
+    fun noRetiraJournalVacioSiExisteWALOSHM() {
+        val journal = File(active.absolutePath + "-journal")
+        val wal = File(active.absolutePath + "-wal")
+        journal.createNewFile()
+        wal.writeBytes(byteArrayOf(9))
+
+        assertIOException {
+            DatabaseEncryptionMigrationOrchestrator().removeEmptyJournalSidecar(active)
+        }
+
+        assertTrue("El journal debe conservarse ante WAL", journal.exists())
+        assertTrue("El WAL debe conservarse", wal.exists())
+    }
+
+    @Test
     fun origenInvalidoConservaBytesOriginalesYNoDejaArtefactos() {
         val invalid = "ARCHIVO-ORIGINAL-INVALIDO".toByteArray()
         active.writeBytes(invalid)
