@@ -2,6 +2,7 @@
 package com.contamovil.core.database.security
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase as FrameworkSQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
@@ -52,6 +53,12 @@ class DatabaseKeyManagerInstrumentedTest {
         get() = File(
             context.cacheDir,
             "recovery-test.db"
+        )
+
+    private val encryptedTestDatabase: File
+        get() = File(
+            context.cacheDir,
+            "recovery-test-encrypted.db"
         )
 
     @Before
@@ -289,6 +296,46 @@ class DatabaseKeyManagerInstrumentedTest {
     }
 
     /**
+     * Si la base ya está cifrada y falta el archivo protegido,
+     * no se debe eliminar la clave maestra ni permitir reiniciar
+     * la creación con una clave diferente.
+     */
+    @Test
+    fun baseCifradaConArchivoDeClaveAusenteConservaClaveMaestra() {
+        val originalKey = manager.createDatabaseKey()
+        crearBaseSQLiteValida(testDatabase)
+
+        DatabaseEncryptionMigrator().convert(
+            testDatabase,
+            encryptedTestDatabase,
+            originalKey,
+            9
+        )
+
+        val bytesBeforeRecovery = encryptedTestDatabase.readBytes()
+        assertTrue(keyFile.delete())
+        assertTrue(loadAndroidKeyStore().containsAlias(keyAlias))
+
+        assertIOException {
+            manager.recoverInterruptedCreation(encryptedTestDatabase)
+        }
+
+        assertTrue(
+            "La clave maestra no debe eliminarse si la base está cifrada",
+            loadAndroidKeyStore().containsAlias(keyAlias)
+        )
+        assertFalse(
+            "No debe generarse un archivo de clave sustituto",
+            keyFile.exists()
+        )
+        assertTrue(
+            "La base cifrada debe permanecer intacta",
+            bytesBeforeRecovery.contentEquals(encryptedTestDatabase.readBytes())
+        )
+        assertFalse(temporaryFile.exists())
+    }
+
+    /**
      * Un archivo de base vacío no demuestra que sea SQLite
      * sin cifrar. Debe impedir limpiar una clave maestra huérfana.
      */
@@ -376,6 +423,21 @@ class DatabaseKeyManagerInstrumentedTest {
         )
     }
 
+    private fun crearBaseSQLiteValida(file: File) {
+        FrameworkSQLiteDatabase.openOrCreateDatabase(
+            file.absolutePath,
+            null
+        ).use { database ->
+            database.execSQL(
+                "CREATE TABLE recovery_test (id INTEGER PRIMARY KEY, value TEXT NOT NULL)"
+            )
+            database.execSQL(
+                "INSERT INTO recovery_test (id, value) VALUES (1, 'dato-original')"
+            )
+            database.version = 9
+        }
+    }
+
     private fun loadAndroidKeyStore(): KeyStore {
         return KeyStore.getInstance("AndroidKeyStore").apply {
             load(null)
@@ -411,6 +473,10 @@ class DatabaseKeyManagerInstrumentedTest {
 
             if (testDatabase.exists()) {
                 testDatabase.delete()
+            }
+
+            if (encryptedTestDatabase.exists()) {
+                encryptedTestDatabase.delete()
             }
         }
     }
