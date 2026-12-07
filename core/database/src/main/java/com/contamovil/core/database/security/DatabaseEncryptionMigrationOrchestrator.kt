@@ -200,6 +200,8 @@ class DatabaseEncryptionMigrationOrchestrator(
             }
         }
 
+        removeEmptyJournalSidecar(file)
+
         val remainingSidecars = existingSidecars(file)
         if (remainingSidecars.isNotEmpty()) {
             val details = remainingSidecars.joinToString(", ") { sidecar ->
@@ -215,6 +217,34 @@ class DatabaseEncryptionMigrationOrchestrator(
         SIDECAR_SUFFIXES
             .map { suffix -> File(file.absolutePath + suffix) }
             .filter { it.exists() }
+
+    /**
+     * SQLite puede dejar un journal DELETE vacío después de cerrar la conexión.
+     * Solo se retira ese artefacto si mide exactamente cero bytes y no hay WAL/SHM.
+     * Nunca se eliminan journals con contenido ni otros sidecars.
+     */
+    internal fun removeEmptyJournalSidecar(file: File) {
+        val wal = File(file.absolutePath + "-wal")
+        val shm = File(file.absolutePath + "-shm")
+        if (wal.exists() || shm.exists()) {
+            throw IOException(
+                "Persisten archivos WAL/SHM junto a ${file.name}; se conservan sin modificaciones."
+            )
+        }
+
+        val journal = File(file.absolutePath + "-journal")
+        if (!journal.exists()) return
+
+        if (journal.length() != 0L) {
+            throw IOException(
+                "El journal de ${file.name} contiene datos (${journal.length()} bytes); se conserva."
+            )
+        }
+
+        if (!journal.delete() || journal.exists()) {
+            throw IOException("No se pudo eliminar el journal vacío de ${file.name}.")
+        }
+    }
 
     private fun deleteTemporaryDatabase(file: File) {
         for (candidate in listOf(
