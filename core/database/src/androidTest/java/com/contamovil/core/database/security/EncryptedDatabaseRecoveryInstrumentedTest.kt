@@ -143,6 +143,93 @@ class EncryptedDatabaseRecoveryInstrumentedTest {
     }
 
     @Test
+    fun corruptedSnapshotDoesNotReplaceActiveDatabaseOrDiscardRecoveryData() {
+        val key = newKey()
+        createPlaintextDatabase()
+        migrator.convert(plaintext, active, key, 9)
+
+        val manager = recovery.value
+        snapshot = manager.createRollbackSnapshot(active, key, 9)
+        manager.markRecoveryPending(snapshot!!, 9)
+
+        updateActiveValue(key, "estado-nuevo")
+        val activeBytesBeforeRecovery = active.readBytes()
+
+        val corruptedBytes = snapshot!!.readBytes()
+        corruptedBytes[corruptedBytes.lastIndex] =
+            (corruptedBytes.last().toInt() xor 0x01).toByte()
+        snapshot!!.writeBytes(corruptedBytes)
+
+        var failed = false
+        try {
+            manager.recoverPending(active, key)
+        } catch (_: IOException) {
+            failed = true
+        }
+
+        assertTrue("Una instantánea alterada debe rechazarse", failed)
+        assertTrue(
+            "La base activa debe permanecer intacta si la instantánea no se autentica",
+            activeBytesBeforeRecovery.contentEquals(active.readBytes())
+        )
+        assertTrue("La marca debe conservarse para diagnóstico o reintento", pendingMarkerExists())
+        assertTrue("La instantánea alterada no debe eliminarse automáticamente", snapshot!!.isFile)
+    }
+
+    @Test
+    fun missingSnapshotKeepsActiveDatabaseAndPendingMarker() {
+        val key = newKey()
+        createPlaintextDatabase()
+        migrator.convert(plaintext, active, key, 9)
+
+        val manager = recovery.value
+        snapshot = manager.createRollbackSnapshot(active, key, 9)
+        manager.markRecoveryPending(snapshot!!, 9)
+
+        updateActiveValue(key, "estado-nuevo")
+        val activeBytesBeforeRecovery = active.readBytes()
+        assertTrue(snapshot!!.delete())
+
+        var failed = false
+        try {
+            manager.recoverPending(active, key)
+        } catch (_: IOException) {
+            failed = true
+        }
+
+        assertTrue("La recuperación debe fallar si falta la instantánea", failed)
+        assertTrue(
+            "La base activa no debe cambiar cuando falta la instantánea",
+            activeBytesBeforeRecovery.contentEquals(active.readBytes())
+        )
+        assertTrue("La marca pendiente debe conservarse", pendingMarkerExists())
+    }
+
+    @Test
+    fun pendingRecoveryCanBeCompletedByNewManagerInstance() {
+        val key = newKey()
+        createPlaintextDatabase()
+        migrator.convert(plaintext, active, key, 9)
+
+        val firstManager = recovery.value
+        snapshot = firstManager.createRollbackSnapshot(active, key, 9)
+        firstManager.markRecoveryPending(snapshot!!, 9)
+
+        updateActiveValue(key, "estado-nuevo")
+        assertEquals("estado-nuevo", readActiveValue(key))
+
+        // Una instancia nueva comprueba que la recuperación depende de los
+        // archivos persistidos y no del estado en memoria de la instancia anterior.
+        val restartedManager = EncryptedDatabaseRecovery(context)
+        assertTrue(restartedManager.recoverPending(active, key))
+
+        assertEquals("estado-original", readActiveValue(key))
+        assertFalse("La marca debe retirarse tras recuperar", pendingMarkerExists())
+        assertFalse("La instantánea debe retirarse tras recuperar", snapshot!!.exists())
+        snapshot = null
+    }
+
+    @Test
     fun recoveryRestoresSnapshotAfterAnotherEncryptedFileWasInstalled() {
         val key = newKey()
         createPlaintextDatabase()
