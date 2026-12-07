@@ -7,6 +7,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import java.io.IOException
 import java.security.SecureRandom
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import net.zetetic.database.sqlcipher.SQLiteDatabase as SQLCipherDatabase
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -79,6 +83,7 @@ class PortableBackupImporterInstrumentedTest {
         assertTrue("La base cifrada de origen no debe modificarse.", sourceEncrypted.isFile)
         assertTrue("La contraseña debe limpiarse.", password.all { it == '\u0000' })
         assertFalse("No debe quedar SQLite temporal descifrado.", quedanTemporalesDescifrados())
+        assertFalse("No debe quedar staging cifrado tras una importación normal.", quedanTemporalesCifrados())
 
         abrirCifrada(destinationEncrypted, claveDispositivoDestino).use { database ->
             database.rawQuery(
@@ -102,6 +107,50 @@ class PortableBackupImporterInstrumentedTest {
             "La clave del dispositivo de origen no debe abrir la base importada.",
             puedeAbrir(destinationEncrypted, claveDispositivoOrigen)
         )
+    }
+
+    @Test
+    fun nuevaImportacion_limpiaTemporalesAbandonadosPeroConservaLosRecientes() {
+        prepararRespaldoPortatil()
+
+        val cutoff = System.currentTimeMillis() - 48L * 60L * 60L * 1000L
+        val stalePlaintext = File(
+            context.cacheDir,
+            "contamovil-importacion-portatil-abandonado.db"
+        ).apply {
+            writeText("temporal descifrado abandonado")
+            setLastModified(cutoff)
+        }
+        val staleEncrypted = File(
+            directory,
+            "contamovil-importacion-portatil-cifrado-abandonado.db"
+        ).apply {
+            writeText("staging cifrado abandonado")
+            setLastModified(cutoff)
+        }
+        val recentEncrypted = File(
+            directory,
+            "contamovil-importacion-portatil-cifrado-reciente.db"
+        ).apply {
+            writeText("staging reciente")
+            setLastModified(System.currentTimeMillis())
+        }
+
+        val password = backupPassword.copyOf()
+        importer.importBackup(
+            backup,
+            destinationEncrypted,
+            password,
+            generarClave(),
+            9
+        )
+
+        assertFalse("Debe retirar el SQLite dejado por una ejecución anterior.", stalePlaintext.exists())
+        assertFalse("Debe retirar el staging cifrado abandonado.", staleEncrypted.exists())
+        assertTrue("No debe borrar un temporal reciente que podría pertenecer a otra importación.", recentEncrypted.exists())
+        assertTrue("La importación nueva debe completarse.", destinationEncrypted.isFile)
+        assertTrue("La contraseña debe limpiarse.", password.all { it == '\u0000' })
+        assertFalse("No debe quedar SQLite temporal descifrado.", quedanTemporalesDescifrados())
     }
 
     @Test
@@ -272,6 +321,55 @@ class PortableBackupImporterInstrumentedTest {
         assertFalse(quedanTemporalesDescifrados())
     }
 
+    @Test
+    fun importacionesConcurrentes_alMismoDestinoSoloUnaPuedeInstalarse() {
+        prepararRespaldoPortatil()
+
+        val segundoImporter = PortableBackupImporter(context, backupCipher, migrator)
+        val start = CountDownLatch(1)
+        val finished = CountDownLatch(2)
+        val successes = AtomicInteger(0)
+        val expectedRejections = AtomicInteger(0)
+        val unexpectedFailure = AtomicReference<Throwable?>(null)
+        val passwords = listOf(backupPassword.copyOf(), backupPassword.copyOf())
+
+        val importers = listOf(importer, segundoImporter)
+        importers.forEachIndexed { index, candidate ->
+            Thread {
+                try {
+                    start.await()
+                    candidate.importBackup(
+                        backup,
+                        destinationEncrypted,
+                        passwords[index],
+                        generarClave(),
+                        9
+                    )
+                    successes.incrementAndGet()
+                } catch (_: IOException) {
+                    expectedRejections.incrementAndGet()
+                } catch (failure: Throwable) {
+                    unexpectedFailure.compareAndSet(null, failure)
+                } finally {
+                    finished.countDown()
+                }
+            }.start()
+        }
+
+        start.countDown()
+        assertTrue("Las importaciones concurrentes deben terminar.", finished.await(60, TimeUnit.SECONDS))
+        unexpectedFailure.get()?.let { throw AssertionError("Falló una importación concurrente.", it) }
+
+        assertEquals(1, successes.get())
+        assertEquals(1, expectedRejections.get())
+        assertTrue("La base instalada debe existir y no estar vacía.", destinationEncrypted.isFile && destinationEncrypted.length() > 0L)
+        passwords.forEach { password ->
+            assertTrue("Cada contraseña debe limpiarse.", password.all { it == '\u0000' })
+        }
+        assertFalse("No debe quedar SQLite temporal descifrado.", quedanTemporalesDescifrados())
+        assertFalse("No debe quedar staging cifrado.", quedanTemporalesCifrados())
+    }
+
     private fun prepararRespaldoPortatil() {
         crearBaseSQLiteValida(sqliteSource)
         originDatabaseKey = generarClave()
@@ -346,9 +444,15 @@ class PortableBackupImporterInstrumentedTest {
         return header.contentEquals("SQLite format 3\u0000".toByteArray(Charsets.US_ASCII))
     }
 
+    private fun quedanTemporalesCifrados(): Boolean =
+        directory.listFiles().orEmpty().any {
+            it.name.startsWith("contamovil-importacion-portatil-cifrado-")
+        }
+
     private fun quedanTemporalesDescifrados(): Boolean =
         context.cacheDir.listFiles().orEmpty().any {
-            it.name.startsWith("contamovil-importacion-portatil-")
+            it.name.startsWith("contamovil-importacion-portatil-") &&
+                !it.name.startsWith("contamovil-importacion-portatil-cifrado-")
         }
 
     private fun generarClave(): ByteArray =
