@@ -2,6 +2,7 @@ package com.contamovil.core.database.security
 
 import java.io.File
 import java.io.IOException
+import net.zetetic.database.sqlcipher.SQLiteDatabase as SQLCipherDatabase
 
 /**
  * Coordina una conversión SQLite -> SQLCipher sin conectarse al arranque de Room.
@@ -82,7 +83,7 @@ class DatabaseEncryptionMigrationOrchestrator(
                 throw IOException("Ya existe un staging o un archivo auxiliar; se conserva para diagnóstico.")
             }
 
-            // convert valida SQLite de origen y SQLCipher de destino; no toca el origen.
+            // convert valida SQLite de origen y SQLCipher de destino; no sustituye el origen.
             migrator.convert(
                 source = canonicalActive,
                 destination = candidate,
@@ -91,7 +92,15 @@ class DatabaseEncryptionMigrationOrchestrator(
             )
             stagingCreated = true
 
-            // Segunda validación explícita antes del reemplazo.
+            // Validar el staging antes de prepararlo para el intercambio atómico.
+            migrator.validateEncrypted(candidate, key, expectedVersion)
+
+            // Completar WAL y volver a DELETE para que no queden sidecars al cerrar.
+            // La base original se abre con passphrase vacía; staging con la clave real.
+            prepareForAtomicSwap(canonicalActive, ByteArray(0))
+            prepareForAtomicSwap(candidate, key)
+
+            // Verificar otra vez después del cierre/checkpoint y antes del swap.
             migrator.validateEncrypted(candidate, key, expectedVersion)
 
             // Desde aquí cualquier fallo requiere recuperar el estado transaccional.
@@ -151,6 +160,53 @@ class DatabaseEncryptionMigrationOrchestrator(
         }
     }
 
+    /**
+     * Cierra de forma controlada el modo WAL antes de renombrar el archivo.
+     * No elimina sidecars a ciegas: primero exige un checkpoint sin lectores
+     * bloqueantes y cambia el journal mode a DELETE.
+     */
+    private fun prepareForAtomicSwap(file: File, passphrase: ByteArray) {
+        val database = try {
+            SQLCipherDatabase.openDatabase(
+                file.absolutePath,
+                passphrase,
+                null,
+                SQLCipherDatabase.OPEN_READWRITE,
+                null
+            )
+        } catch (exception: Exception) {
+            throw IOException("No se pudo preparar ${file.name} para el intercambio atómico.", exception)
+        }
+
+        database.use { db ->
+            db.rawQuery(
+                "PRAGMA wal_checkpoint(TRUNCATE)",
+                emptyArray<String>()
+            ).use { cursor ->
+                if (!cursor.moveToFirst() || cursor.getInt(0) != 0) {
+                    throw IOException("No se pudo completar el checkpoint WAL de ${file.name}.")
+                }
+            }
+
+            db.rawQuery(
+                "PRAGMA journal_mode=DELETE",
+                emptyArray<String>()
+            ).use { cursor ->
+                if (!cursor.moveToFirst() ||
+                    !cursor.getString(0).equals("delete", ignoreCase = true)
+                ) {
+                    throw IOException("No se pudo cambiar el journal mode de ${file.name} a DELETE.")
+                }
+            }
+        }
+
+        for (suffix in SIDECAR_SUFFIXES) {
+            if (File(file.absolutePath + suffix).exists()) {
+                throw IOException("Persisten archivos auxiliares junto a ${file.name} después del checkpoint.")
+            }
+        }
+    }
+
     private fun deleteTemporaryDatabase(file: File) {
         for (candidate in listOf(
             file,
@@ -168,5 +224,6 @@ class DatabaseEncryptionMigrationOrchestrator(
         private const val DATABASE_VERSION = 9
         private const val KEY_SIZE_BYTES = 32
         private const val STAGING_SUFFIX = ".sqlcipher-staging"
+        private val SIDECAR_SUFFIXES = listOf("-wal", "-shm", "-journal")
     }
 }
