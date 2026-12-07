@@ -95,7 +95,12 @@ class SqlCipherEndToEndMigrationTest {
         val active = File(directory, "contamovil-test.db")
         val key = newKey(17)
         try {
-            createPlaintextRoom(active).use { insertSampleAccount(it) }
+            val plaintextRoom = createPlaintextRoom(active)
+            try {
+                insertSampleAccount(plaintextRoom)
+            } finally {
+                plaintextRoom.close()
+            }
             assertTrue(active.isFile)
 
             DatabaseEncryptionMigrationOrchestrator().migrate(
@@ -114,7 +119,7 @@ class SqlCipherEndToEndMigrationTest {
 
             val (encryptedRoom, passphrase) = openEncryptedRoom(active, key)
             try {
-                val accounts = encryptedRoom.cuentaDao().listarTodas()
+                val accounts = runBlocking { encryptedRoom.cuentaDao().listarTodas() }
                 assertEquals(1, accounts.size)
                 assertEquals("E2E-101", accounts.single().codigo)
                 assertEquals("Cuenta de prueba integral", accounts.single().nombre)
@@ -137,7 +142,12 @@ class SqlCipherEndToEndMigrationTest {
         val active = File(directory, "contamovil-test.db")
         val key = newKey(37)
         try {
-            createPlaintextRoom(active).use { insertSampleAccount(it) }
+            val plaintextRoom = createPlaintextRoom(active)
+            try {
+                insertSampleAccount(plaintextRoom)
+            } finally {
+                plaintextRoom.close()
+            }
             val originalDigest = sha256(active)
             var failureInjected = false
 
@@ -164,11 +174,14 @@ class SqlCipherEndToEndMigrationTest {
                 originalDigest.contentEquals(sha256(active))
             )
 
-            createPlaintextRoom(active).use { database ->
-                val accounts = database.cuentaDao().listarTodas()
+            val restoredRoom = createPlaintextRoom(active)
+            try {
+                val accounts = runBlocking { restoredRoom.cuentaDao().listarTodas() }
                 assertEquals(1, accounts.size)
                 assertEquals("E2E-101", accounts.single().codigo)
                 assertEquals("Cuenta de prueba integral", accounts.single().nombre)
+            } finally {
+                restoredRoom.close()
             }
 
             assertFalse(File(directory, "contamovil-test.db.sqlcipher-rollback").exists())
