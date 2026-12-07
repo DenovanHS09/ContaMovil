@@ -131,7 +131,11 @@ class DatabaseEncryptionMigrationOrchestrator(
             }
 
             if (recoveryCompleted && stagingCreated) {
-                staging?.let(::deleteTemporaryDatabase)
+                try {
+                    staging?.let(::deleteTemporaryDatabase)
+                } catch (cleanupException: Exception) {
+                    exception.addSuppressed(cleanupException)
+                }
             }
 
             throw IOException(
