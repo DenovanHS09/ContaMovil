@@ -325,7 +325,7 @@ class DatabaseMigrationTransaction(
         try {
             descriptor = Os.open(
                 directory.absolutePath,
-                OsConstants.O_RDONLY or OsConstants.O_DIRECTORY,
+                OsConstants.O_RDONLY,
                 0
             )
             Os.fsync(descriptor)
