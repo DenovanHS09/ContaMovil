@@ -145,7 +145,7 @@ class PortableBackupImporterInstrumentedTest {
         assertFalse("Debe retirar el staging cifrado abandonado.", staleEncrypted.exists())
         assertTrue("No debe borrar un temporal reciente que podría pertenecer a otra importación.", recentEncrypted.exists())
         assertTrue("La importación nueva debe completarse.", destinationEncrypted.isFile)
-        assertTrue("La contraseña debe limpiarse.", password.all { it == '\\u0000' })
+        assertTrue("La contraseña debe limpiarse.", password.all { it == '\u0000' })
         assertFalse("No debe quedar SQLite temporal descifrado.", quedanTemporalesDescifrados())
     }
 
@@ -398,7 +398,8 @@ class PortableBackupImporterInstrumentedTest {
 
     private fun quedanTemporalesDescifrados(): Boolean =
         context.cacheDir.listFiles().orEmpty().any {
-            it.name.startsWith("contamovil-importacion-portatil-")
+            it.name.startsWith("contamovil-importacion-portatil-") &&
+                !it.name.startsWith("contamovil-importacion-portatil-cifrado-")
         }
 
     private fun generarClave(): ByteArray =
