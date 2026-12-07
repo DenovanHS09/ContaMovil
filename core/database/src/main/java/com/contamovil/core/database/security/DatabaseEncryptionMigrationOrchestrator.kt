@@ -162,8 +162,8 @@ class DatabaseEncryptionMigrationOrchestrator(
 
     /**
      * Cierra de forma controlada el modo WAL antes de renombrar el archivo.
-     * No elimina sidecars a ciegas: primero exige un checkpoint sin lectores
-     * bloqueantes y cambia el journal mode a DELETE.
+     * No elimina sidecars: exige checkpoint sin lectores bloqueantes y
+     * confirma que el journal mode cambió a DELETE.
      */
     private fun prepareForAtomicSwap(file: File, passphrase: ByteArray) {
         val database = try {
@@ -200,12 +200,21 @@ class DatabaseEncryptionMigrationOrchestrator(
             }
         }
 
-        for (suffix in SIDECAR_SUFFIXES) {
-            if (File(file.absolutePath + suffix).exists()) {
-                throw IOException("Persisten archivos auxiliares junto a ${file.name} después del checkpoint.")
+        val remainingSidecars = existingSidecars(file)
+        if (remainingSidecars.isNotEmpty()) {
+            val details = remainingSidecars.joinToString(", ") { sidecar ->
+                "${sidecar.name} (${sidecar.length()} bytes)"
             }
+            throw IOException(
+                "Persisten archivos auxiliares junto a ${file.name} después del checkpoint: $details."
+            )
         }
     }
+
+    private fun existingSidecars(file: File): List<File> =
+        SIDECAR_SUFFIXES
+            .map { suffix -> File(file.absolutePath + suffix) }
+            .filter { it.exists() }
 
     private fun deleteTemporaryDatabase(file: File) {
         for (candidate in listOf(
