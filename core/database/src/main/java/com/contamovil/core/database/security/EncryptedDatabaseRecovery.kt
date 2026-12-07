@@ -334,32 +334,40 @@ class EncryptedDatabaseRecovery(context: Context) {
         } catch (failure: Exception) {
             throw IOException("No se pudo autenticar la copia SQLCipher.", failure)
         }
-        database.use {
-            assertIntegrity(
-                it.rawQuery("PRAGMA integrity_check", emptyArray<String>()),
-                "La copia SQLCipher no superó integrity_check."
-            )
-            val foreignKeys = it.rawQuery(
-                "PRAGMA foreign_key_check",
-                emptyArray<String>()
-            )
-            foreignKeys.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    throw IOException("La copia SQLCipher contiene errores de claves foráneas.")
+        try {
+            database.use {
+                assertIntegrity(
+                    it.rawQuery("PRAGMA integrity_check", emptyArray<String>()),
+                    "La copia SQLCipher no superó integrity_check."
+                )
+                val foreignKeys = it.rawQuery(
+                    "PRAGMA foreign_key_check",
+                    emptyArray<String>()
+                )
+                foreignKeys.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        throw IOException("La copia SQLCipher contiene errores de claves foráneas.")
+                    }
+                }
+                val version = it.rawQuery(
+                    "PRAGMA user_version",
+                    emptyArray<String>()
+                ).use { cursor ->
+                    if (!cursor.moveToFirst()) throw IOException("No se pudo leer la versión del esquema.")
+                    cursor.getInt(0)
+                }
+                if (version != expectedVersion) {
+                    throw IOException(
+                        "La copia usa el esquema $version; se esperaba $expectedVersion."
+                    )
                 }
             }
-            val version = it.rawQuery(
-                "PRAGMA user_version",
-                emptyArray<String>()
-            ).use { cursor ->
-                if (!cursor.moveToFirst()) throw IOException("No se pudo leer la versión del esquema.")
-                cursor.getInt(0)
-            }
-            if (version != expectedVersion) {
-                throw IOException(
-                    "La copia usa el esquema $version; se esperaba $expectedVersion."
-                )
-            }
+        } catch (failure: Exception) {
+            if (failure is IOException) throw failure
+            throw IOException(
+                "No se pudo validar la integridad de la copia SQLCipher.",
+                failure
+            )
         }
     }
 
