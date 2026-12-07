@@ -287,7 +287,7 @@ class PortableBackupTransferActivity : Activity() {
         MessageDigest.getInstance("SHA-256").digest(this).toHex()
 
     private fun ByteArray.toHex(): String {
-        val alphabet = "0123456789abcdef"
+        val alphabet = "0123456789ABCDEF"
         return buildString(size * 2) {
             for (byte in this@toHex) {
                 val value = byte.toInt() and 0xff
