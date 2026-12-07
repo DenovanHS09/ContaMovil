@@ -43,12 +43,14 @@ class DatabaseStartupInspector(
         rollbackPending: Boolean = false
     ): DatabaseStartupInspection {
         val keyInspection = inspectKeyMaterial()
-        val databaseInspection = inspectDatabase(
-            databaseFile = databaseFile,
-            databaseKey = keyInspection.key
-        )
-
-        keyInspection.key?.fill(0)
+        val databaseInspection = try {
+            inspectDatabase(
+                databaseFile = databaseFile,
+                databaseKey = keyInspection.key
+            )
+        } finally {
+            keyInspection.key?.fill(0)
+        }
 
         return DatabaseStartupInspection(
             snapshot = DatabaseStartupSnapshot(
