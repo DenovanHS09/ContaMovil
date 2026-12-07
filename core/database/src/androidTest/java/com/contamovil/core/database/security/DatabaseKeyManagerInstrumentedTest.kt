@@ -336,6 +336,76 @@ class DatabaseKeyManagerInstrumentedTest {
     }
 
     /**
+     * Una creación de clave interrumpida no puede limpiarse
+     * cuando el archivo de base ya está cifrado: el temporal
+     * y la clave maestra deben conservarse para diagnóstico.
+     */
+    @Test
+    fun baseCifradaConTemporalValidoConservaTemporalYClaveMaestra() {
+        val originalKey = manager.createDatabaseKey()
+        crearBaseSQLiteValida(testDatabase)
+        DatabaseEncryptionMigrator().convert(
+            testDatabase,
+            encryptedTestDatabase,
+            originalKey,
+            9
+        )
+        val encryptedBytes = encryptedTestDatabase.readBytes()
+
+        assertTrue(keyFile.renameTo(temporaryFile))
+        assertFalse(keyFile.exists())
+        assertTrue(temporaryFile.isFile)
+        assertTrue(loadAndroidKeyStore().containsAlias(keyAlias))
+
+        assertIOException {
+            manager.recoverInterruptedCreation(encryptedTestDatabase)
+        }
+
+        assertTrue("El temporal válido debe conservarse", temporaryFile.isFile)
+        assertTrue("La clave maestra debe conservarse", loadAndroidKeyStore().containsAlias(keyAlias))
+        assertFalse("No debe crearse una clave definitiva nueva", keyFile.exists())
+        assertTrue(
+            "La base cifrada no debe modificarse",
+            encryptedBytes.contentEquals(encryptedTestDatabase.readBytes())
+        )
+    }
+
+    /**
+     * Incluso si el temporal está dañado, no puede eliminarse
+     * mientras no se haya demostrado que la base es plaintext.
+     */
+    @Test
+    fun baseCifradaConTemporalCorruptoConservaTemporalYClaveMaestra() {
+        val originalKey = manager.createDatabaseKey()
+        crearBaseSQLiteValida(testDatabase)
+        DatabaseEncryptionMigrator().convert(
+            testDatabase,
+            encryptedTestDatabase,
+            originalKey,
+            9
+        )
+        val encryptedBytes = encryptedTestDatabase.readBytes()
+
+        assertTrue(keyFile.renameTo(temporaryFile))
+        val temporaryBytes = temporaryFile.readBytes()
+        temporaryBytes[temporaryBytes.lastIndex] =
+            (temporaryBytes.last().toInt() xor 0x01).toByte()
+        temporaryFile.writeBytes(temporaryBytes)
+
+        assertIOException {
+            manager.recoverInterruptedCreation(encryptedTestDatabase)
+        }
+
+        assertTrue("El temporal corrupto debe conservarse para diagnóstico", temporaryFile.isFile)
+        assertTrue("La clave maestra debe conservarse", loadAndroidKeyStore().containsAlias(keyAlias))
+        assertFalse("No debe crearse una clave definitiva nueva", keyFile.exists())
+        assertTrue(
+            "La base cifrada no debe modificarse",
+            encryptedBytes.contentEquals(encryptedTestDatabase.readBytes())
+        )
+    }
+
+    /**
      * Un archivo de base vacío no demuestra que sea SQLite
      * sin cifrar. Debe impedir limpiar una clave maestra huérfana.
      */
