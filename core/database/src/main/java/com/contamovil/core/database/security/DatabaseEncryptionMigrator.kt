@@ -290,6 +290,28 @@ class DatabaseEncryptionMigrator {
         }
     }
 
+    /**
+     * Valida una base SQLCipher ya cerrada sin modificarla.
+     *
+     * Se expone para que el orquestador pueda repetir la validación después
+     * de instalar el staging como archivo activo.
+     */
+    @Throws(IOException::class)
+    fun validateEncrypted(
+        file: File,
+        databaseKey: ByteArray,
+        expectedVersion: Int = DATABASE_VERSION
+    ) {
+        require(databaseKey.size == KEY_SIZE_BYTES) {
+            "La clave de base de datos debe tener 256 bits."
+        }
+        require(expectedVersion > 0) {
+            "La versión de la base de datos no es válida."
+        }
+        System.loadLibrary(SQLCIPHER_LIBRARY)
+        validateEncryptedDatabase(file, databaseKey, expectedVersion)
+    }
+
     private fun validatePlaintextDatabase(
         file: File,
         expectedVersion: Int
