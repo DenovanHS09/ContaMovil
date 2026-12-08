@@ -60,8 +60,8 @@ fun CampoFechaCalendario(
         modifier = modifier,
         trailingIcon = {
             IconButton(enabled = enabled, onClick = { mostrarCalendario = true }) {
-                Text("▦", style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary)
+                ContaMovilIcon("calendar", Modifier.size(22.dp), MaterialTheme.colorScheme.primary,
+                    contentDescription = "Abrir calendario")
             }
         }
     )
@@ -158,10 +158,10 @@ fun CalendarioMensualDialog(
 @Composable
 fun BotonVolverCircular(onClick: () -> Unit, descripcion: String = "Volver") {
     TextButton(onClick = onClick, shape = CircleShape,
-        modifier = Modifier.size(44.dp).clip(CircleShape)
+        modifier = Modifier.size(48.dp).clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .semantics { contentDescription = descripcion }) {
-        Text("←", style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ContaMovilIcon("back", Modifier.size(24.dp),
+            MaterialTheme.colorScheme.onSurfaceVariant, contentDescription = descripcion, strokeWidth = 2.2.dp)
     }
 }

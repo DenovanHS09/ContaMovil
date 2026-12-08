@@ -7,6 +7,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
@@ -114,11 +115,11 @@ private const val ACERCA = "Acerca de ContaMovil"
 
 private data class CategoriaAjustes(val titulo: String, val descripcion: String, val icono: String)
 private val categoriasAjustes = listOf(
-    CategoriaAjustes(EMPRESA, "Perfil, identidad y clasificación empresarial", "▣"),
-    CategoriaAjustes(APARIENCIA, "Tema, tamaño de texto y tipografía", "◐"),
-    CategoriaAjustes(ACTUALIZACIONES, "Versiones estables, preliminares y novedades", "↻"),
-    CategoriaAjustes(RESPALDOS, "Crear y restaurar copias de seguridad", "▤"),
-    CategoriaAjustes(ACERCA, "Información de la aplicación y del proyecto", "ⓘ")
+    CategoriaAjustes(EMPRESA, "Perfil, identidad y clasificación empresarial", "company"),
+    CategoriaAjustes(APARIENCIA, "Tema, tamaño de texto y tipografía", "palette"),
+    CategoriaAjustes(ACTUALIZACIONES, "Versiones estables, preliminares y novedades", "refresh"),
+    CategoriaAjustes(RESPALDOS, "Crear y restaurar copias de seguridad", "backup"),
+    CategoriaAjustes(ACERCA, "Información de la aplicación y del proyecto", "info")
 )
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -434,7 +435,8 @@ private fun AjustesCategoriaScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text("▣", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            ContaMovilIcon("backup", Modifier.size(28.dp), MaterialTheme.colorScheme.onPrimaryContainer,
+                                contentDescription = "Protección de información")
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text("Protege tu información", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                                 Text(
@@ -604,7 +606,8 @@ private fun AjustesCategoriaScreen(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
-                                    Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    ContaMovilIcon("chevron-right", Modifier.size(22.dp), MaterialTheme.colorScheme.onSurfaceVariant,
+                                    contentDescription = "Abrir licencias")
                                 }
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                                 Text(
@@ -865,15 +868,18 @@ fun AjustesScreen(
                         Card(modifier = Modifier.fillMaxWidth().animateContentSize().clickable { if (item.titulo == EMPRESA) editarPerfil = true else categoria = item.titulo }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text(item.icono, modifier = Modifier.size(42.dp).clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.secondaryContainer).padding(9.dp),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                Box(Modifier.size(48.dp).clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                                    contentAlignment = Alignment.Center) {
+                                    ContaMovilIcon(item.icono, Modifier.size(25.dp),
+                                        MaterialTheme.colorScheme.onSecondaryContainer,
+                                        contentDescription = item.titulo, strokeWidth = 1.9.dp)
+                                }
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(item.titulo, style = MaterialTheme.typography.titleMedium)
                                     Text(item.descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                ContaMovilIcon("chevron-right", Modifier.size(22.dp), MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
