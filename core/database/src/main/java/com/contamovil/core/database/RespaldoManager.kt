@@ -210,36 +210,20 @@ class RespaldoManager @Inject constructor(
     }
 
     /**
-     * Construye una copia de rollback cifrada usando el mismo mecanismo de
-     * exportación SQLCipher y conversión validada. El SQLite intermedio solo
-     * existe en cacheDir privado y se elimina incluso ante errores.
+     * Construye el rollback mediante una copia SQLCipher → SQLCipher.
+     * Nunca crea una base SQLite temporal sin cifrar.
      */
     private fun createEncryptedRollbackSnapshot(
         source: File,
         destination: File,
         databaseKey: ByteArray
     ) {
-        val plaintext = File.createTempFile(
-            "contamovil-rollback-plaintext-", ".db", context.cacheDir
+        DatabaseEncryptionMigrator().copyEncrypted(
+            source = source,
+            destination = destination,
+            databaseKey = databaseKey,
+            expectedVersion = AppDatabase.VERSION
         )
-        try {
-            plaintext.delete()
-            DatabaseEncryptionMigrator().exportPlaintext(
-                source = source,
-                destination = plaintext,
-                databaseKey = databaseKey,
-                expectedVersion = AppDatabase.VERSION
-            )
-            DatabaseEncryptionMigrator().convert(
-                source = plaintext,
-                destination = destination,
-                databaseKey = databaseKey,
-                expectedVersion = AppDatabase.VERSION
-            )
-        } finally {
-            plaintext.delete()
-            eliminarArchivosAuxiliares(plaintext)
-        }
     }
 
     private fun installDatabaseAtomically(source: File, destination: File) {
