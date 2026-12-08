@@ -10,7 +10,6 @@ import com.contamovil.core.database.security.DatabaseEncryptionMigrator
 import com.contamovil.core.database.security.DatabaseKeyManager
 import com.contamovil.core.database.security.PortableBackupExporter
 import com.contamovil.core.database.security.PortableBackupImporter
-import androidx.room.Room
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -38,7 +37,6 @@ class RespaldoManager @Inject constructor(
 
     /** Serializa exportaciones y restauraciones iniciadas desde esta pantalla. */
     private val mantenimiento = Mutex()
-    private val cifradorRespaldos = BackupFileCipher()
 
     /** Momento (ms) del último respaldo creado, o 0 si no hay ninguno. */
     fun ultimoRespaldo(): Long = prefs.getLong("ultimo", 0L)
@@ -50,36 +48,38 @@ class RespaldoManager @Inject constructor(
         try {
             mantenimiento.withLock {
                 runCatching {
-                    val active = context.getDatabasePath(AppDatabase.NOMBRE)
-                    val portableFile = File.createTempFile(
-                        "contamovil-respaldo-portatil-", ".cmbk", context.cacheDir
-                    )
                     val databaseKey = DatabaseKeyManager(context).readDatabaseKey()
                         ?: error("No se pudo recuperar la clave local de la base de datos.")
                     try {
-                        portableFile.delete()
-                        PortableBackupExporter(context).exportBackup(
-                            source = active,
-                            destination = portableFile,
-                            password = password,
-                            databaseKey = databaseKey,
-                            expectedVersion = AppDatabase.VERSION
+                        val active = context.getDatabasePath(AppDatabase.NOMBRE)
+                        val portableFile = File.createTempFile(
+                            "contamovil-respaldo-portatil-", ".cmbk", context.cacheDir
                         )
+                        try {
+                            PortableBackupExporter(context).exportBackup(
+                                source = active,
+                                destination = portableFile,
+                                password = password,
+                                databaseKey = databaseKey,
+                                expectedVersion = AppDatabase.VERSION
+                            )
 
-                        val expectedLength = portableFile.length()
-                        check(expectedLength > 0L) {
-                            "El respaldo portátil quedó vacío."
+                            val expectedLength = portableFile.length()
+                            check(expectedLength > 0L) {
+                                "El respaldo portátil quedó vacío."
+                            }
+                            val copied = context.contentResolver.openOutputStream(destino, "wt")?.use { output ->
+                                portableFile.inputStream().use { input -> input.copyTo(output) }
+                            } ?: error("No se pudo abrir el archivo de destino.")
+                            check(copied == expectedLength) {
+                                "La copia quedó incompleta. Comprueba el espacio disponible e inténtalo de nuevo."
+                            }
+                            prefs.edit().putLong("ultimo", System.currentTimeMillis()).apply()
+                        } finally {
+                            portableFile.delete()
                         }
-                        val copied = context.contentResolver.openOutputStream(destino, "wt")?.use { output ->
-                            portableFile.inputStream().use { input -> input.copyTo(output) }
-                        } ?: error("No se pudo abrir el archivo de destino.")
-                        check(copied == expectedLength) {
-                            "La copia quedó incompleta. Comprueba el espacio disponible e inténtalo de nuevo."
-                        }
-                        prefs.edit().putLong("ultimo", System.currentTimeMillis()).apply()
                     } finally {
                         databaseKey.fill(0)
-                        portableFile.delete()
                     }
                 }
             }
@@ -97,32 +97,34 @@ class RespaldoManager @Inject constructor(
             mantenimiento.withLock {
                 runCatching {
                     val actual = context.getDatabasePath(AppDatabase.NOMBRE)
-                    val databaseDirectory = actual.parentFile
-                        ?: error("No se encontró la carpeta privada de la base de datos.")
-                    val portableFile = File.createTempFile(
-                        "contamovil-importacion-portatil-", ".cmbk", context.cacheDir
-                    )
-                    val prepared = File.createTempFile(
-                        "contamovil-restaurando-cifrado-", ".db", databaseDirectory
-                    )
-                    val previous = File.createTempFile(
-                        "contamovil-previo-cifrado-", ".db", context.filesDir
-                    )
                     val databaseKey = DatabaseKeyManager(context).readDatabaseKey()
                         ?: error("No se pudo recuperar la clave local para restaurar el respaldo.")
+                    var portableFile: File? = null
+                    var prepared: File? = null
+                    var previous: File? = null
                     var baseCerrada = false
                     var rollbackMarked = false
 
                     try {
-                        prepared.delete()
-                        previous.delete()
+                        val databaseDirectory = actual.parentFile
+                            ?: error("No se encontró la carpeta privada de la base de datos.")
+                        portableFile = File.createTempFile(
+                            "contamovil-importacion-portatil-", ".cmbk", context.cacheDir
+                        )
+                        prepared = File.createTempFile(
+                            "contamovil-restaurando-cifrado-", ".db", databaseDirectory
+                        ).also { it.delete() }
+                        previous = File.createTempFile(
+                            "contamovil-previo-cifrado-", ".db", context.filesDir
+                        ).also { it.delete() }
+
                         context.contentResolver.openInputStream(origen)?.use { input ->
-                            portableFile.outputStream().use { output -> input.copyTo(output) }
+                            checkNotNull(portableFile).outputStream().use { output -> input.copyTo(output) }
                         } ?: error("No se pudo leer el archivo seleccionado.")
 
                         val metadata = PortableBackupImporter(context).importBackup(
-                            source = portableFile,
-                            destination = prepared,
+                            source = checkNotNull(portableFile),
+                            destination = checkNotNull(prepared),
                             password = password,
                             databaseKey = databaseKey,
                             maxSupportedSchemaVersion = AppDatabase.VERSION
@@ -134,33 +136,40 @@ class RespaldoManager @Inject constructor(
                             "No se encontró la base actual para crear la copia de seguridad previa."
                         }
 
-                        createEncryptedRollbackSnapshot(actual, previous, databaseKey)
-                        marcarRollbackPendiente(previous)
+                        createEncryptedRollbackSnapshot(
+                            source = actual,
+                            destination = checkNotNull(previous),
+                            databaseKey = databaseKey
+                        )
+                        marcarRollbackPendiente(checkNotNull(previous))
                         rollbackMarked = true
 
                         // No se sustituye la base mientras la instancia Hilt la mantiene abierta.
                         db.close()
                         baseCerrada = true
-                        Os.rename(prepared.absolutePath, actual.absolutePath)
+                        Os.rename(checkNotNull(prepared).absolutePath, actual.absolutePath)
 
                         // El proveedor ejecuta las migraciones Room necesarias y valida SQLCipher.
                         validarAperturaConRoom()
                         limpiarMarcaRollbackPendiente()
                         rollbackMarked = false
-                        previous.delete()
+                        checkNotNull(previous).delete()
                     } catch (failure: Throwable) {
                         if (baseCerrada) {
                             try {
-                                check(previous.isFile && previous.length() > 0L) {
+                                val rollbackFile = checkNotNull(previous) {
                                     "La copia cifrada anterior no está disponible."
                                 }
-                                installDatabaseAtomically(previous, actual)
+                                check(rollbackFile.isFile && rollbackFile.length() > 0L) {
+                                    "La copia cifrada anterior no está disponible."
+                                }
+                                installDatabaseAtomically(rollbackFile, actual)
                                 validarAperturaConRoom()
                                 if (rollbackMarked) {
                                     limpiarMarcaRollbackPendiente()
                                     rollbackMarked = false
                                 }
-                                previous.delete()
+                                rollbackFile.delete()
                             } catch (rollbackFailure: Throwable) {
                                 failure.addSuppressed(rollbackFailure)
                                 throw IllegalStateException(
@@ -178,15 +187,17 @@ class RespaldoManager @Inject constructor(
                         throw failure
                     } finally {
                         databaseKey.fill(0)
-                        portableFile.delete()
-                        prepared.delete()
-                        eliminarArchivosAuxiliares(prepared)
+                        portableFile?.delete()
+                        prepared?.let {
+                            it.delete()
+                            eliminarArchivosAuxiliares(it)
+                        }
                         // Si no se cerró Room, la base activa no se sustituyó.
                         if (!baseCerrada) {
                             if (rollbackMarked) {
                                 runCatching { limpiarMarcaRollbackPendiente() }
                             }
-                            previous.delete()
+                            previous?.delete()
                         }
                     }
                     Unit
