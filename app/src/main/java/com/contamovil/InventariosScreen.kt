@@ -60,6 +60,7 @@ import com.contamovil.core.database.entity.PrecioProductoEntity
 import com.contamovil.core.database.entity.ProductoEntity
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
+import java.math.BigInteger
 import java.math.RoundingMode
 import java.time.LocalDate
 import javax.inject.Inject
@@ -502,6 +503,23 @@ private fun ResumenInventario(
                 IndicadorInventario("Bajo mínimo", alertas.toString(), Modifier.weight(1f),
                     alerta = alertas > 0)
             }
+        }
+        item {
+            val valorEnMilicentavos = existencias.fold(BigInteger.ZERO) { total, fila ->
+                total.add(
+                    BigInteger.valueOf(fila.cantidadMilli)
+                        .multiply(BigInteger.valueOf(fila.costoPromedioCentavos))
+                )
+            }
+            val valorInventario = valorEnMilicentavos
+                .add(BigInteger.valueOf(500L))
+                .divide(BigInteger.valueOf(1_000L))
+                .longValueExact()
+            IndicadorInventario(
+                "Valoración estimada",
+                "${dineroTexto(valorInventario)} CUP",
+                Modifier.fillMaxWidth()
+            )
         }
         item {
             Text("Existencias recientes", style = MaterialTheme.typography.titleMedium,
