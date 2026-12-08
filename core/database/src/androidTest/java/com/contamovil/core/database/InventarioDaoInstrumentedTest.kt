@@ -1,0 +1,103 @@
+package com.contamovil.core.database
+
+import androidx.room.Room
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.contamovil.core.database.dao.NuevaLineaMovimiento
+import com.contamovil.core.database.dao.NuevoMovimientoInventario
+import com.contamovil.core.database.entity.AlmacenEntity
+import com.contamovil.core.database.entity.ProductoEntity
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class InventarioDaoInstrumentedTest {
+    private lateinit var db: AppDatabase
+
+    @Before
+    fun crearBase() {
+        db = Room.inMemoryDatabaseBuilder(
+            InstrumentationRegistry.getInstrumentation().targetContext,
+            AppDatabase::class.java
+        ).allowMainThreadQueries().build()
+    }
+
+    @After
+    fun cerrarBase() {
+        db.close()
+    }
+
+    @Test
+    fun entradaSalidaYTransferenciaActualizanExistenciasAtomica() = runBlocking {
+        val ahora = 1_800_000_000_000L
+        val producto = db.productoInventarioDao().insertar(
+            ProductoEntity(codigo = "P-001", nombre = "Producto de prueba",
+                unidadMedida = "unidad", creadoEn = ahora)
+        )
+        val almacenA = db.almacenInventarioDao().insertar(
+            AlmacenEntity(codigo = "A-01", nombre = "Almacén A", creadoEn = ahora)
+        )
+        val almacenB = db.almacenInventarioDao().insertar(
+            AlmacenEntity(codigo = "A-02", nombre = "Almacén B", creadoEn = ahora)
+        )
+        val movimientos = db.movimientoInventarioDao()
+
+        movimientos.registrar(
+            NuevoMovimientoInventario(
+                tipo = "ENTRADA", fecha = 21000, almacenDestinoId = almacenA,
+                lineas = listOf(NuevaLineaMovimiento(producto, 5_000, 1200))
+            )
+        )
+        assertEquals(5_000L, db.existenciaInventarioDao().obtener(producto, almacenA)?.cantidadMilli)
+
+        movimientos.registrar(
+            NuevoMovimientoInventario(
+                tipo = "TRANSFERENCIA", fecha = 21001,
+                almacenOrigenId = almacenA, almacenDestinoId = almacenB,
+                lineas = listOf(NuevaLineaMovimiento(producto, 2_000, 1200))
+            )
+        )
+        assertEquals(3_000L, db.existenciaInventarioDao().obtener(producto, almacenA)?.cantidadMilli)
+        assertEquals(2_000L, db.existenciaInventarioDao().obtener(producto, almacenB)?.cantidadMilli)
+    }
+
+    @Test
+    fun salidaSuperiorAExistenciaRevierteTodoElMovimiento() = runBlocking {
+        val ahora = 1_800_000_000_000L
+        val producto = db.productoInventarioDao().insertar(
+            ProductoEntity(codigo = "P-002", nombre = "Producto limitado",
+                unidadMedida = "unidad", creadoEn = ahora)
+        )
+        val almacen = db.almacenInventarioDao().insertar(
+            AlmacenEntity(codigo = "A-03", nombre = "Almacén prueba", creadoEn = ahora)
+        )
+        val movimientos = db.movimientoInventarioDao()
+        movimientos.registrar(
+            NuevoMovimientoInventario(
+                tipo = "ENTRADA", fecha = 21000, almacenDestinoId = almacen,
+                lineas = listOf(NuevaLineaMovimiento(producto, 1_000, 100))
+            )
+        )
+
+        val fallo = runCatching {
+            movimientos.registrar(
+                NuevoMovimientoInventario(
+                    tipo = "SALIDA", fecha = 21001, almacenOrigenId = almacen,
+                    lineas = listOf(NuevaLineaMovimiento(producto, 1_001, 100))
+                )
+            )
+        }
+        assertEquals(true, fallo.isFailure)
+        assertEquals(1_000L, db.existenciaInventarioDao().obtener(producto, almacen)?.cantidadMilli)
+        db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM movimientos_inventario").use { cursor ->
+            assertNotNull(cursor)
+            cursor.moveToFirst()
+            assertEquals(1, cursor.getInt(0))
+        }
+    }
+}
