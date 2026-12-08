@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -165,6 +166,11 @@ private fun AjustesCategoriaScreen(
     }
     val abrirArchivo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
         uri -> if (uri != null) vm.pedirRestaurar(uri)
+    }
+    LaunchedEffect(abrirSelectorRestauracion) {
+        if (abrirSelectorRestauracion && categoria == RESPALDOS) {
+            abrirArchivo.launch(arrayOf("*/*"))
+        }
     }
     val desactualizado = ui.ultimoRespaldo == 0L || System.currentTimeMillis() - ui.ultimoRespaldo > SIETE_DIAS_MS
 
@@ -765,7 +771,8 @@ fun AjustesScreen(
                     onVerNormativa = { verNormativa = true },
                     onEditarPerfil = { editarPerfil = true },
                     onVerBienvenida = onVerBienvenida,
-                    modifier = Modifier.padding(padding))
+                    modifier = Modifier.padding(padding),
+                    abrirSelectorRestauracion = abrirRespaldosInicial && categoria == RESPALDOS)
             }
         }
     }
