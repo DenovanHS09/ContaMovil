@@ -44,12 +44,17 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.contamovil.core.database.dao.AlmacenInventarioDao
+import com.contamovil.core.database.dao.ClienteInventarioDao
 import com.contamovil.core.database.dao.ExistenciaInventarioDao
 import com.contamovil.core.database.dao.MovimientoInventarioDao
 import com.contamovil.core.database.dao.NuevaLineaMovimiento
 import com.contamovil.core.database.dao.NuevoMovimientoInventario
 import com.contamovil.core.database.dao.ProductoInventarioDao
+import com.contamovil.core.database.dao.PrecioInventarioDao
 import com.contamovil.core.database.entity.AlmacenEntity
+import com.contamovil.core.database.entity.ClienteInventarioEntity
+import com.contamovil.core.database.entity.ListaPrecioEntity
+import com.contamovil.core.database.entity.PrecioProductoEntity
 import com.contamovil.core.database.entity.ProductoEntity
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
@@ -68,6 +73,8 @@ class InventariosViewModel @Inject constructor(
     private val productosDao: ProductoInventarioDao,
     private val almacenesDao: AlmacenInventarioDao,
     private val existenciasDao: ExistenciaInventarioDao,
+    private val clientesDao: ClienteInventarioDao,
+    private val preciosDao: PrecioInventarioDao,
     movimientosDao: MovimientoInventarioDao
 ) : ViewModel() {
     val productos = productosDao.observarTodos()
@@ -77,6 +84,12 @@ class InventariosViewModel @Inject constructor(
     val existencias = existenciasDao.observarTodas()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val bajoMinimo = existenciasDao.observarBajoMinimo()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val clientes = clientesDao.observarTodos()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val listasPrecios = preciosDao.observarListas()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val precios = preciosDao.observarTodosLosPrecios()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val movimientos = movimientosDao.observarTodos()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -179,6 +192,75 @@ class InventariosViewModel @Inject constructor(
         }
     }
 
+    fun crearCliente(nombre: String, identificacion: String, telefono: String) {
+        viewModelScope.launch {
+            try {
+                require(nombre.isNotBlank()) { "El nombre del cliente es obligatorio." }
+                clientesDao.insertar(
+                    ClienteInventarioEntity(
+                        nombre = nombre.trim(),
+                        identificacion = identificacion.trim().ifBlank { null },
+                        telefono = telefono.trim().ifBlank { null },
+                        creadoEn = System.currentTimeMillis()
+                    )
+                )
+                _mensaje.value = "Cliente registrado."
+            } catch (e: Exception) {
+                _mensaje.value = e.message?.takeIf { it.isNotBlank() }
+                    ?: "No se pudo registrar el cliente. Comprueba la identificación."
+            }
+        }
+    }
+
+    fun crearListaPrecio(codigo: String, nombre: String) {
+        viewModelScope.launch {
+            try {
+                require(codigo.isNotBlank() && nombre.isNotBlank()) {
+                    "Completa el código y nombre de la lista."
+                }
+                preciosDao.insertarLista(
+                    ListaPrecioEntity(
+                        codigo = codigo.trim(),
+                        nombre = nombre.trim(),
+                        creadoEn = System.currentTimeMillis()
+                    )
+                )
+                _mensaje.value = "Lista de precios creada."
+            } catch (e: Exception) {
+                _mensaje.value = e.message?.takeIf { it.isNotBlank() }
+                    ?: "No se pudo crear la lista. Comprueba el código."
+            }
+        }
+    }
+
+    fun registrarPrecio(listaId: Long?, productoId: Long?, valor: String) {
+        viewModelScope.launch {
+            try {
+                val lista = requireNotNull(listaId) { "Selecciona una lista de precios." }
+                val producto = requireNotNull(productoId) { "Selecciona un producto." }
+                val centavos = BigDecimal(valor.replace(',', '.'))
+                    .multiply(BigDecimal(100))
+                    .setScale(0, RoundingMode.UNNECESSARY)
+                    .longValueExact()
+                require(centavos >= 0L) { "El precio no puede ser negativo." }
+                val hoy = LocalDate.now().toEpochDay()
+                preciosDao.registrarPrecioSinSolapamiento(
+                    PrecioProductoEntity(
+                        listaPrecioId = lista,
+                        productoId = producto,
+                        precioCentavos = centavos,
+                        vigenteDesde = hoy,
+                        creadoEn = System.currentTimeMillis()
+                    )
+                )
+                _mensaje.value = "Precio registrado y agregado al historial."
+            } catch (e: Exception) {
+                _mensaje.value = e.message?.takeIf { it.isNotBlank() }
+                    ?: "No se pudo registrar el precio."
+            }
+        }
+    }
+
     fun actualizarMinimo(productoId: Long, almacenId: Long, valor: String) {
         viewModelScope.launch {
             try {
@@ -212,11 +294,17 @@ fun InventariosScreen(
     val existencias by vm.existencias.collectAsState()
     val bajoMinimo by vm.bajoMinimo.collectAsState()
     val movimientos by vm.movimientos.collectAsState()
+    val clientes by vm.clientes.collectAsState()
+    val listasPrecios by vm.listasPrecios.collectAsState()
+    val precios by vm.precios.collectAsState()
     val mensaje by vm.mensaje.collectAsState()
     var pestana by rememberSaveable { mutableStateOf("Resumen") }
     var dialogoProducto by rememberSaveable { mutableStateOf(false) }
     var dialogoAlmacen by rememberSaveable { mutableStateOf(false) }
     var dialogoMovimiento by rememberSaveable { mutableStateOf(false) }
+    var dialogoCliente by rememberSaveable { mutableStateOf(false) }
+    var dialogoListaPrecio by rememberSaveable { mutableStateOf(false) }
+    var dialogoPrecio by rememberSaveable { mutableStateOf(false) }
     var editarMinimo by remember { mutableStateOf<com.contamovil.core.database.dao.ExistenciaResumen?>(null) }
 
     Scaffold(
@@ -239,7 +327,7 @@ fun InventariosScreen(
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            val pestanas = listOf("Resumen", "Productos", "Almacenes", "Existencias", "Movimientos")
+            val pestanas = listOf("Resumen", "Productos", "Almacenes", "Existencias", "Movimientos", "Clientes", "Precios")
             ScrollableTabRow(selectedTabIndex = pestanas.indexOf(pestana)) {
                 pestanas.forEach { item ->
                     Tab(
@@ -262,6 +350,12 @@ fun InventariosScreen(
                 )
                 "Existencias" -> ExistenciasScreen(
                     existencias, onEditarMinimo = { editarMinimo = it }
+                )
+                "Clientes" -> ClientesScreen(clientes, onAgregar = { dialogoCliente = true })
+                "Precios" -> PreciosScreen(
+                    listasPrecios, precios, productos,
+                    onNuevaLista = { dialogoListaPrecio = true },
+                    onNuevoPrecio = { dialogoPrecio = true }
                 )
                 else -> HistorialMovimientos(movimientos)
             }
@@ -306,6 +400,35 @@ fun InventariosScreen(
             onGuardar = { tipo, producto, cantidad, costo, origen, destino ->
                 vm.registrarMovimiento(tipo, producto, cantidad, costo, origen, destino)
                 dialogoMovimiento = false
+            }
+        )
+    }
+    if (dialogoCliente) {
+        ClienteDialog(
+            onCerrar = { dialogoCliente = false },
+            onGuardar = { nombre, identificacion, telefono ->
+                vm.crearCliente(nombre, identificacion, telefono)
+                dialogoCliente = false
+            }
+        )
+    }
+    if (dialogoListaPrecio) {
+        ListaPrecioDialog(
+            onCerrar = { dialogoListaPrecio = false },
+            onGuardar = { codigo, nombre ->
+                vm.crearListaPrecio(codigo, nombre)
+                dialogoListaPrecio = false
+            }
+        )
+    }
+    if (dialogoPrecio) {
+        PrecioDialog(
+            listas = listasPrecios.filter { it.activo },
+            productos = productos.filter { it.activo },
+            onCerrar = { dialogoPrecio = false },
+            onGuardar = { lista, producto, valor ->
+                vm.registrarPrecio(lista, producto, valor)
+                dialogoPrecio = false
             }
         )
     }
@@ -510,6 +633,160 @@ private fun MinimoDialog(
             }
         },
         confirmButton = { Button(onClick = { onGuardar(valor) }) { Text("Guardar") } },
+        dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } }
+    )
+}
+
+@Composable
+private fun ClientesScreen(
+    clientes: List<ClienteInventarioEntity>,
+    onAgregar: () -> Unit
+) {
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Button(onClick = onAgregar, modifier = Modifier.fillMaxWidth()) { Text("Nuevo cliente") }
+        Spacer(Modifier.height(10.dp))
+        if (clientes.isEmpty()) TextoVacio("Registra clientes para asociarlos a las operaciones comerciales.")
+        else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(clientes, key = { it.id }) { cliente ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(cliente.nombre, style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold)
+                        Text(cliente.identificacion ?: "Sin identificación",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (!cliente.telefono.isNullOrBlank()) Text(cliente.telefono.orEmpty())
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreciosScreen(
+    listas: List<ListaPrecioEntity>,
+    precios: List<PrecioProductoEntity>,
+    productos: List<ProductoEntity>,
+    onNuevaLista: () -> Unit,
+    onNuevoPrecio: () -> Unit
+) {
+    LazyColumn(
+        Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Button(onClick = onNuevaLista, modifier = Modifier.fillMaxWidth()) {
+                Text("Crear lista de precios")
+            }
+            Spacer(Modifier.height(6.dp))
+            OutlinedButton(
+                onClick = onNuevoPrecio,
+                enabled = listas.any { it.activo } && productos.any { it.activo },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Asignar precio a producto") }
+        }
+        item { Text("Listas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+        if (listas.isEmpty()) item { TextoVacio("Todavía no hay listas de precios.") }
+        else items(listas, key = { "lista-${it.id}" }) { lista ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                    Text(lista.nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text("${lista.codigo} · ${lista.moneda}",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        item { HorizontalDivider() }
+        item { Text("Historial de precios", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+        if (precios.isEmpty()) item { TextoVacio("Los precios registrados se conservarán con su fecha de vigencia.") }
+        else items(precios, key = { "precio-${it.id}" }) { precio ->
+            val producto = productos.firstOrNull { it.id == precio.productoId }?.nombre ?: "Producto"
+            val lista = listas.firstOrNull { it.id == precio.listaPrecioId }?.nombre ?: "Lista"
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(producto, fontWeight = FontWeight.SemiBold)
+                    Text(lista, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${dineroTexto(precio.precioCentavos)} CUP · desde ${LocalDate.ofEpochDay(precio.vigenteDesde)}")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClienteDialog(
+    onCerrar: () -> Unit,
+    onGuardar: (String, String, String) -> Unit
+) {
+    var nombre by rememberSaveable { mutableStateOf("") }
+    var identificacion by rememberSaveable { mutableStateOf("") }
+    var telefono by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onCerrar,
+        title = { Text("Nuevo cliente") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(nombre, { nombre = it }, label = { Text("Nombre") }, singleLine = true)
+                OutlinedTextField(identificacion, { identificacion = it }, label = { Text("Identificación (opcional)") }, singleLine = true)
+                OutlinedTextField(telefono, { telefono = it }, label = { Text("Teléfono (opcional)") }, singleLine = true)
+            }
+        },
+        confirmButton = { Button(onClick = { onGuardar(nombre, identificacion, telefono) }) { Text("Guardar") } },
+        dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } }
+    )
+}
+
+@Composable
+private fun ListaPrecioDialog(
+    onCerrar: () -> Unit,
+    onGuardar: (String, String) -> Unit
+) {
+    var codigo by rememberSaveable { mutableStateOf("") }
+    var nombre by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onCerrar,
+        title = { Text("Nueva lista de precios") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(codigo, { codigo = it }, label = { Text("Código") }, singleLine = true)
+                OutlinedTextField(nombre, { nombre = it }, label = { Text("Nombre") }, singleLine = true)
+            }
+        },
+        confirmButton = { Button(onClick = { onGuardar(codigo, nombre) }) { Text("Guardar") } },
+        dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } }
+    )
+}
+
+@Composable
+private fun PrecioDialog(
+    listas: List<ListaPrecioEntity>,
+    productos: List<ProductoEntity>,
+    onCerrar: () -> Unit,
+    onGuardar: (Long?, Long?, String) -> Unit
+) {
+    var listaId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var productoId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var valor by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onCerrar,
+        title = { Text("Asignar precio") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SelectorIdInventario(
+                    "Lista", listas.firstOrNull { it.id == listaId }?.nombre ?: "Seleccionar lista",
+                    listas.map { it.id to it.nombre }, { listaId = it }
+                )
+                SelectorIdInventario(
+                    "Producto", productos.firstOrNull { it.id == productoId }?.nombre ?: "Seleccionar producto",
+                    productos.map { it.id to it.nombre }, { productoId = it }
+                )
+                OutlinedTextField(valor, { valor = it }, label = { Text("Precio unitario (CUP)") }, singleLine = true)
+                Text("El precio comienza a regir desde hoy. No se permiten períodos solapados.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = { Button(onClick = { onGuardar(listaId, productoId, valor) }) { Text("Guardar precio") } },
         dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } }
     )
 }
