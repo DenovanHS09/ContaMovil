@@ -68,6 +68,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+data class LineaMovimientoFormulario(
+    val id: Int,
+    val productoId: Long? = null,
+    val cantidad: String = "1",
+    val costo: String = "0"
+)
+
 @HiltViewModel
 class InventariosViewModel @Inject constructor(
     private val productosDao: ProductoInventarioDao,
@@ -146,42 +153,50 @@ class InventariosViewModel @Inject constructor(
 
     fun registrarMovimiento(
         tipo: String,
-        productoId: Long?,
-        cantidad: String,
-        costo: String,
+        lineas: List<LineaMovimientoFormulario>,
         origenId: Long?,
         destinoId: Long?
     ) {
         viewModelScope.launch {
             try {
-                val producto = requireNotNull(productoId) { "Selecciona un producto." }
-                val cantidadMilli = BigDecimal(cantidad.replace(',', '.'))
-                    .multiply(BigDecimal(1_000))
-                    .setScale(0, RoundingMode.UNNECESSARY)
-                    .longValueExact()
-                require(cantidadMilli > 0L) { "La cantidad debe ser mayor que cero." }
-                val ficha = productos.value.firstOrNull { it.id == producto }
-                    ?: throw IllegalArgumentException("El producto seleccionado ya no está disponible.")
-                require(ficha.permiteFraccion || cantidadMilli % 1_000L == 0L) {
-                    "Este producto solo admite cantidades enteras."
-                }
-                val costoCentavos = if (tipo == "ENTRADA" || tipo == "AJUSTE_POSITIVO") {
-                    BigDecimal(costo.replace(',', '.'))
-                        .multiply(BigDecimal(100))
+                require(lineas.isNotEmpty()) { "Agrega al menos un producto al movimiento." }
+                val lineasNuevas = lineas.mapIndexed { index, linea ->
+                    val productoId = requireNotNull(linea.productoId) {
+                        "Línea ${index + 1}: selecciona un producto."
+                    }
+                    val ficha = productos.value.firstOrNull { it.id == productoId }
+                        ?: throw IllegalArgumentException("Línea ${index + 1}: el producto ya no está disponible.")
+                    val cantidadMilli = BigDecimal(linea.cantidad.replace(',', '.'))
+                        .multiply(BigDecimal(1_000))
                         .setScale(0, RoundingMode.UNNECESSARY)
                         .longValueExact()
-                } else 0L
-                require(costoCentavos >= 0L) { "El costo no puede ser negativo." }
-
+                    require(cantidadMilli > 0L) {
+                        "Línea ${index + 1}: la cantidad debe ser mayor que cero."
+                    }
+                    require(ficha.permiteFraccion || cantidadMilli % 1_000L == 0L) {
+                        "Línea ${index + 1}: este producto solo admite cantidades enteras."
+                    }
+                    val costoCentavos = if (tipo == "ENTRADA" || tipo == "AJUSTE_POSITIVO") {
+                        BigDecimal(linea.costo.replace(',', '.'))
+                            .multiply(BigDecimal(100))
+                            .setScale(0, RoundingMode.UNNECESSARY)
+                            .longValueExact()
+                    } else 0L
+                    require(costoCentavos >= 0L) {
+                        "Línea ${index + 1}: el costo no puede ser negativo."
+                    }
+                    NuevaLineaMovimiento(productoId, cantidadMilli, costoCentavos)
+                }
+                require(lineasNuevas.map { it.productoId }.distinct().size == lineasNuevas.size) {
+                    "No repitas un producto en el mismo movimiento; consolida sus cantidades."
+                }
                 movimientosDao.registrar(
                     NuevoMovimientoInventario(
                         tipo = tipo,
                         fecha = LocalDate.now().toEpochDay(),
                         almacenOrigenId = origenId,
                         almacenDestinoId = destinoId,
-                        lineas = listOf(
-                            NuevaLineaMovimiento(producto, cantidadMilli, costoCentavos)
-                        )
+                        lineas = lineasNuevas
                     )
                 )
                 _mensaje.value = "Movimiento registrado correctamente."
@@ -908,14 +923,15 @@ private fun MovimientoDialog(
     productos: List<ProductoEntity>,
     almacenes: List<AlmacenEntity>,
     onCerrar: () -> Unit,
-    onGuardar: (String, Long?, String, String, Long?, Long?) -> Unit
+    onGuardar: (String, List<LineaMovimientoFormulario>, Long?, Long?) -> Unit
 ) {
     var tipo by rememberSaveable { mutableStateOf("ENTRADA") }
-    var productoId by rememberSaveable { mutableStateOf<Long?>(null) }
     var origenId by rememberSaveable { mutableStateOf<Long?>(null) }
     var destinoId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var cantidad by rememberSaveable { mutableStateOf("1") }
-    var costo by rememberSaveable { mutableStateOf("0") }
+    val lineas = androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateListOf(LineaMovimientoFormulario(1))
+    }
+    var siguienteId by remember { mutableStateOf(2) }
     AlertDialog(
         onDismissRequest = onCerrar,
         title = { Text("Registrar movimiento") },
@@ -924,9 +940,6 @@ private fun MovimientoDialog(
                 SelectorInventario("Tipo", tipo, listOf(
                     "ENTRADA", "SALIDA", "AJUSTE_POSITIVO", "AJUSTE_NEGATIVO", "TRANSFERENCIA"
                 ), { tipo = it })
-                SelectorIdInventario("Producto", productos.firstOrNull { it.id == productoId }?.let { "${it.codigo} · ${it.nombre}" }
-                    ?: "Seleccionar producto",
-                    productos.map { it.id to "${it.codigo} · ${it.nombre}" }, { productoId = it })
                 if (tipo in setOf("SALIDA", "AJUSTE_NEGATIVO", "TRANSFERENCIA")) {
                     SelectorIdInventario("Almacén de origen", almacenes.firstOrNull { it.id == origenId }?.nombre
                         ?: "Seleccionar origen", almacenes.map { it.id to it.nombre }, { origenId = it })
@@ -935,19 +948,60 @@ private fun MovimientoDialog(
                     SelectorIdInventario("Almacén de destino", almacenes.firstOrNull { it.id == destinoId }?.nombre
                         ?: "Seleccionar destino", almacenes.map { it.id to it.nombre }, { destinoId = it })
                 }
-                OutlinedTextField(cantidad, { cantidad = it }, label = { Text("Cantidad") }, singleLine = true)
-                if (tipo in setOf("ENTRADA", "AJUSTE_POSITIVO")) {
-                    OutlinedTextField(costo, { costo = it }, label = { Text("Costo unitario (CUP)") }, singleLine = true)
+                lineas.forEachIndexed { index, linea ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Producto ${index + 1}", fontWeight = FontWeight.SemiBold)
+                                if (lineas.size > 1) {
+                                    TextButton(onClick = { lineas.removeAt(index) }) { Text("Quitar") }
+                                }
+                            }
+                            SelectorIdInventario(
+                                "Artículo",
+                                productos.firstOrNull { it.id == linea.productoId }?.let { "${it.codigo} · ${it.nombre}" }
+                                    ?: "Seleccionar producto",
+                                productos.map { it.id to "${it.codigo} · ${it.nombre}" },
+                                { id -> lineas[index] = linea.copy(productoId = id) }
+                            )
+                            OutlinedTextField(
+                                value = linea.cantidad,
+                                onValueChange = { lineas[index] = linea.copy(cantidad = it) },
+                                label = { Text("Cantidad") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            if (tipo in setOf("ENTRADA", "AJUSTE_POSITIVO")) {
+                                OutlinedTextField(
+                                    value = linea.costo,
+                                    onValueChange = { lineas[index] = linea.copy(costo = it) },
+                                    label = { Text("Costo unitario (CUP)") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    }
                 }
-                Text("Usa punto o coma decimal. Las salidas y transferencias toman el costo medio del almacén de origen.",
+                OutlinedButton(
+                    onClick = { lineas.add(LineaMovimientoFormulario(siguienteId++)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = productos.isNotEmpty()
+                ) { Text("Añadir otro producto") }
+                Text(
+                    "Usa punto o coma decimal. Las salidas y transferencias toman el costo medio del almacén de origen.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         },
         confirmButton = {
             Button(onClick = {
                 onGuardar(
-                    tipo, productoId, cantidad, costo,
+                    tipo, lineas.toList(),
                     if (tipo in setOf("SALIDA", "AJUSTE_NEGATIVO", "TRANSFERENCIA")) origenId else null,
                     if (tipo in setOf("ENTRADA", "AJUSTE_POSITIVO", "TRANSFERENCIA")) destinoId else null
                 )
