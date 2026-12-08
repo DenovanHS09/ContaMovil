@@ -1,5 +1,7 @@
 package com.contamovil.core.database.security
 
+import com.contamovil.core.database.AppDatabase
+
 import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase as FrameworkSQLiteDatabase
@@ -325,7 +327,7 @@ class DatabaseStartupInspector(
     )
 
     companion object {
-        private const val DATABASE_VERSION = 9
+        private const val DATABASE_VERSION = AppDatabase.VERSION
         private const val MINIMUM_SUPPORTED_DATABASE_VERSION = 1
         private const val KEY_SIZE_BYTES = 32
         private const val SQLCIPHER_LIBRARY = "sqlcipher"
