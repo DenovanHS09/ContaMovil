@@ -25,6 +25,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,7 +67,7 @@ import kotlinx.coroutines.launch
 class InventariosViewModel @Inject constructor(
     private val productosDao: ProductoInventarioDao,
     private val almacenesDao: AlmacenInventarioDao,
-    existenciasDao: ExistenciaInventarioDao,
+    private val existenciasDao: ExistenciaInventarioDao,
     movimientosDao: MovimientoInventarioDao
 ) : ViewModel() {
     val productos = productosDao.observarTodos()
@@ -146,6 +147,11 @@ class InventariosViewModel @Inject constructor(
                     .setScale(0, RoundingMode.UNNECESSARY)
                     .longValueExact()
                 require(cantidadMilli > 0L) { "La cantidad debe ser mayor que cero." }
+                val ficha = productos.value.firstOrNull { it.id == producto }
+                    ?: throw IllegalArgumentException("El producto seleccionado ya no está disponible.")
+                require(ficha.permiteFraccion || cantidadMilli % 1_000L == 0L) {
+                    "Este producto solo admite cantidades enteras."
+                }
                 val costoCentavos = if (tipo == "ENTRADA" || tipo == "AJUSTE_POSITIVO") {
                     BigDecimal(costo.replace(',', '.'))
                         .multiply(BigDecimal(100))
@@ -172,6 +178,27 @@ class InventariosViewModel @Inject constructor(
             }
         }
     }
+
+    fun actualizarMinimo(productoId: Long, almacenId: Long, valor: String) {
+        viewModelScope.launch {
+            try {
+                val minimo = BigDecimal(valor.replace(',', '.'))
+                    .multiply(BigDecimal(1_000))
+                    .setScale(0, RoundingMode.UNNECESSARY)
+                    .longValueExact()
+                require(minimo >= 0L) { "El mínimo no puede ser negativo." }
+                existenciasDao.actualizarMinimo(
+                    productoId, almacenId, minimo, System.currentTimeMillis()
+                ).also { filas ->
+                    check(filas == 1) { "No se encontró el saldo que deseas actualizar." }
+                }
+                _mensaje.value = "Mínimo de existencias actualizado."
+            } catch (e: Exception) {
+                _mensaje.value = e.message?.takeIf { it.isNotBlank() }
+                    ?: "No se pudo actualizar el mínimo."
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -190,6 +217,7 @@ fun InventariosScreen(
     var dialogoProducto by rememberSaveable { mutableStateOf(false) }
     var dialogoAlmacen by rememberSaveable { mutableStateOf(false) }
     var dialogoMovimiento by rememberSaveable { mutableStateOf(false) }
+    var editarMinimo by remember { mutableStateOf<com.contamovil.core.database.dao.ExistenciaResumen?>(null) }
 
     Scaffold(
         topBar = {
@@ -211,8 +239,9 @@ fun InventariosScreen(
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            TabRow(selectedTabIndex = listOf("Resumen", "Productos", "Almacenes", "Movimientos").indexOf(pestana)) {
-                listOf("Resumen", "Productos", "Almacenes", "Movimientos").forEach { item ->
+            val pestanas = listOf("Resumen", "Productos", "Almacenes", "Existencias", "Movimientos")
+            ScrollableTabRow(selectedTabIndex = pestanas.indexOf(pestana)) {
+                pestanas.forEach { item ->
                     Tab(
                         selected = pestana == item,
                         onClick = { pestana = item },
@@ -230,6 +259,9 @@ fun InventariosScreen(
                 )
                 "Almacenes" -> CatalogoAlmacenes(
                     almacenes, onAgregar = { dialogoAlmacen = true }
+                )
+                "Existencias" -> ExistenciasScreen(
+                    existencias, onEditarMinimo = { editarMinimo = it }
                 )
                 else -> HistorialMovimientos(movimientos)
             }
@@ -253,6 +285,18 @@ fun InventariosScreen(
                 dialogoAlmacen = false
             }
         )
+    }
+    if (editarMinimo != null) {
+        editarMinimo?.let { fila ->
+            MinimoDialog(
+                existencia = fila,
+                onCerrar = { editarMinimo = null },
+                onGuardar = { valor ->
+                    vm.actualizarMinimo(fila.productoId, fila.almacenId, valor)
+                    editarMinimo = null
+                }
+            )
+        }
     }
     if (dialogoMovimiento) {
         MovimientoDialog(
@@ -410,6 +454,64 @@ private fun CatalogoAlmacenes(
             }
         }
     }
+}
+
+@Composable
+private fun ExistenciasScreen(
+    existencias: List<com.contamovil.core.database.dao.ExistenciaResumen>,
+    onEditarMinimo: (com.contamovil.core.database.dao.ExistenciaResumen) -> Unit
+) {
+    if (existencias.isEmpty()) {
+        TextoVacio("Las existencias aparecerán cuando registres entradas de productos.")
+    } else {
+        LazyColumn(
+            Modifier.fillMaxSize().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(existencias, key = { "${it.productoId}-${it.almacenId}" }) { fila ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        ExistenciaCard(fila)
+                        OutlinedButton(
+                            onClick = { onEditarMinimo(fila) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Configurar mínimo") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MinimoDialog(
+    existencia: com.contamovil.core.database.dao.ExistenciaResumen,
+    onCerrar: () -> Unit,
+    onGuardar: (String) -> Unit
+) {
+    var valor by rememberSaveable(existencia.productoId, existencia.almacenId) {
+        mutableStateOf(cantidadTexto(existencia.minimoMilli))
+    }
+    AlertDialog(
+        onDismissRequest = onCerrar,
+        title = { Text("Existencia mínima") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${existencia.producto} · ${existencia.almacen}")
+                OutlinedTextField(
+                    value = valor,
+                    onValueChange = { valor = it },
+                    label = { Text("Cantidad mínima") },
+                    singleLine = true
+                )
+            }
+        },
+        confirmButton = { Button(onClick = { onGuardar(valor) }) { Text("Guardar") } },
+        dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } }
+    )
 }
 
 @Composable
