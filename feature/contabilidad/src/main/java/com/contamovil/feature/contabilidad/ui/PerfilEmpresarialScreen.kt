@@ -16,6 +16,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -85,8 +87,20 @@ fun PerfilEmpresarialScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Perfil empresarial", style = MaterialTheme.typography.headlineSmall)
-        Text("Identidad y datos generales de la entidad que aparecerán en las funciones de la aplicación.")
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Perfil empresarial", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text(
+                    "Configura la identidad de tu entidad. Estos datos podrán utilizarse en documentos, informes y funciones comerciales de ContaMovil.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+        }
+        Text("Identidad de la empresa", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(s.nombre, vm::nombre, label = { Text("Nombre o razón social *") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(s.direccion, vm::direccion, label = { Text("Dirección") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(s.actividad, vm::actividad, label = { Text("Actividad económica principal") }, modifier = Modifier.fillMaxWidth())
@@ -95,15 +109,43 @@ fun PerfilEmpresarialScreen(
             OutlinedTextField(s.organismo, vm::organismo, label = { Text("Ministerio u organismo") }, modifier = Modifier.fillMaxWidth())
         }
 
-        Text("Logotipo", style = MaterialTheme.typography.titleMedium)
-        s.logo?.let { bytes ->
-            val bitmap = remember(bytes) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }
-            if (bitmap != null) Image(bitmap.asImageBitmap(), contentDescription = "Logotipo del negocio", modifier = Modifier.size(104.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Identidad visual", style = MaterialTheme.typography.titleMedium)
+                Text("Logotipo de la empresa", style = MaterialTheme.typography.labelLarge)
+                val logoBitmap = s.logo?.let { bytes ->
+                    remember(bytes) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }
+                }
+                if (logoBitmap != null) {
+                    Image(
+                        logoBitmap.asImageBitmap(),
+                        contentDescription = "Logotipo del negocio",
+                        modifier = Modifier.size(112.dp)
+                    )
+                } else {
+                    androidx.compose.material3.Surface(
+                        modifier = Modifier.size(112.dp),
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+                            Text("Sin logotipo", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                OutlinedButton(onClick = { elegirLogo.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (s.logo == null) "Seleccionar logotipo" else "Cambiar logotipo")
+                }
+                Text(
+                    "El logotipo se almacena en la base de datos local y se incluye en los respaldos.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
-        OutlinedButton(onClick = { elegirLogo.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (s.logo == null) "Seleccionar logotipo" else "Cambiar logotipo")
-        }
-        Text("La imagen se guarda dentro de la base de datos y viaja con el respaldo.", style = MaterialTheme.typography.bodySmall)
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
