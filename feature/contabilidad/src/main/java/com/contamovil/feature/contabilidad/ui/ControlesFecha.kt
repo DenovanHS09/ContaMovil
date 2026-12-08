@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -60,8 +61,8 @@ fun CampoFechaCalendario(
         modifier = modifier,
         trailingIcon = {
             IconButton(enabled = enabled, onClick = { mostrarCalendario = true }) {
-                Text("▦", style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary)
+                ContaMovilIcon("calendar", Modifier.size(22.dp), MaterialTheme.colorScheme.primary,
+                    contentDescription = "Abrir calendario")
             }
         }
     )
@@ -161,7 +162,7 @@ fun BotonVolverCircular(onClick: () -> Unit, descripcion: String = "Volver") {
         modifier = Modifier.size(44.dp).clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .semantics { contentDescription = descripcion }) {
-        Text("←", style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ContaMovilIcon("back", Modifier.size(22.dp),
+            MaterialTheme.colorScheme.onSurfaceVariant, contentDescription = descripcion, strokeWidth = 2.2.dp)
     }
 }
