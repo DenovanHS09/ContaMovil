@@ -90,11 +90,11 @@ fun ContaMovilRoot() {
             mostrarBienvenida || mostrarEleccionInicio -> {
                 // No mostrar el asistente empresarial detrás de los diálogos iniciales.
             }
-            perfil == null -> PerfilInicialScreen(vm = perfilVm)
             ajustesAbiertos -> AjustesScreen(
                 onVerBienvenida = { mostrarBienvenida = true },
                 abrirRespaldosInicial = abrirRespaldos
             )
+            perfil == null -> PerfilInicialScreen(vm = perfilVm)
             moduloSeleccionado == "contabilidad" -> ContabilidadScreen(
                 onVolverPanel = { moduloSeleccionado = null }
             )
