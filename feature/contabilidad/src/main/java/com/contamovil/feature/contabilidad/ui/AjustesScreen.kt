@@ -435,7 +435,8 @@ private fun AjustesCategoriaScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text("▣", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            ContaMovilIcon("backup", Modifier.size(28.dp), MaterialTheme.colorScheme.onPrimaryContainer,
+                                contentDescription = "Protección de información")
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text("Protege tu información", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                                 Text(
@@ -878,7 +879,7 @@ fun AjustesScreen(
                                     Text(item.titulo, style = MaterialTheme.typography.titleMedium)
                                     Text(item.descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                ContaMovilIcon("chevron-right", Modifier.size(22.dp), MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
