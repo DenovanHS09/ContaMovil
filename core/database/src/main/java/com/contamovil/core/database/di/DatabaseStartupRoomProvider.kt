@@ -14,6 +14,7 @@ import com.contamovil.core.database.MIGRACION_7_8
 import com.contamovil.core.database.MIGRACION_8_9
 import com.contamovil.core.database.security.DatabaseEncryptionMigrationOrchestrator
 import com.contamovil.core.database.security.DatabaseKeyManager
+import com.contamovil.core.database.security.DatabaseMigrationTransaction
 import com.contamovil.core.database.security.DatabaseStartupAction
 import com.contamovil.core.database.security.DatabaseStartupFlow
 import com.contamovil.core.database.security.DatabaseStartupInspector
@@ -28,9 +29,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  * Room vuelva a abrirlas. La clave local se recupera desde Android Keystore y
  * nunca se sustituye si existe material previo que no pueda autenticarse.
  *
- * El flujo CMBK debe usar la misma clave local al exportar/importar; la
- * compatibilidad de ese flujo se integra en RespaldoManager por separado
- * dentro de esta misma unidad de trabajo.
+ * El flujo CMBK utiliza la misma clave local y se coordina desde RespaldoManager.
  */
 class DatabaseStartupRoomProvider(
     private val context: Context,
@@ -44,8 +43,17 @@ class DatabaseStartupRoomProvider(
         System.loadLibrary(SQLCIPHER_LIBRARY)
 
         val keyManager = DatabaseKeyManager(context)
-        // Resuelve una creación de clave interrumpida solo cuando el archivo
-        // activo está ausente o sigue siendo SQLite convencional.
+        // Primero restaura la base original si un swap quedó interrumpido.
+        // La recuperación de clave solo puede clasificar con seguridad la base
+        // activa después de retirar el staging incompleto y restaurar el rollback.
+        val databaseDirectory = databaseFile.canonicalFile.parentFile
+            ?: throw IOException("La base de datos no tiene un directorio válido.")
+        val migrationTransaction = DatabaseMigrationTransaction(databaseDirectory)
+        if (migrationTransaction.hasPendingRecoveryArtifacts()) {
+            migrationTransaction.recover()
+        }
+
+        // Resuelve una creación de clave interrumpida sobre el archivo ya recuperado.
         val recoveredKey = keyManager.recoverInterruptedCreation(databaseFile)
 
         try {
