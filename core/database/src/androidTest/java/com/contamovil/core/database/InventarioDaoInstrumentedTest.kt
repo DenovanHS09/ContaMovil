@@ -7,6 +7,8 @@ import com.contamovil.core.database.dao.NuevaLineaMovimiento
 import com.contamovil.core.database.dao.NuevoMovimientoInventario
 import com.contamovil.core.database.entity.AlmacenEntity
 import com.contamovil.core.database.entity.ProductoEntity
+import com.contamovil.core.database.entity.ListaPrecioEntity
+import com.contamovil.core.database.entity.PrecioProductoEntity
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -76,6 +78,46 @@ class InventarioDaoInstrumentedTest {
         assertEquals(2_000L, saldoDestino?.cantidadMilli)
         assertEquals(1_600L, saldoOrigen?.costoPromedioCentavos)
         assertEquals(1_600L, saldoDestino?.costoPromedioCentavos)
+    }
+
+    @Test
+    fun preciosHistoricosNoPermitenVigenciasSolapadas() = runBlocking {
+        val ahora = 1_800_000_000_000L
+        val producto = db.productoInventarioDao().insertar(
+            ProductoEntity(
+                codigo = "P-003", nombre = "Producto con precio",
+                unidadMedida = "unidad", creadoEn = ahora
+            )
+        )
+        val lista = db.precioInventarioDao().insertarLista(
+            ListaPrecioEntity(
+                codigo = "LP-01", nombre = "Lista general", creadoEn = ahora
+            )
+        )
+        val precios = db.precioInventarioDao()
+        precios.registrarPrecioSinSolapamiento(
+            PrecioProductoEntity(
+                listaPrecioId = lista, productoId = producto, precioCentavos = 1_000,
+                vigenteDesde = 21_000, vigenteHasta = 21_010, creadoEn = ahora
+            )
+        )
+
+        val solapado = runCatching {
+            precios.registrarPrecioSinSolapamiento(
+                PrecioProductoEntity(
+                    listaPrecioId = lista, productoId = producto, precioCentavos = 1_200,
+                    vigenteDesde = 21_005, vigenteHasta = 21_020, creadoEn = ahora
+                )
+            )
+        }
+        assertEquals(true, solapado.isFailure)
+
+        precios.registrarPrecioSinSolapamiento(
+            PrecioProductoEntity(
+                listaPrecioId = lista, productoId = producto, precioCentavos = 1_200,
+                vigenteDesde = 21_011, vigenteHasta = null, creadoEn = ahora
+            )
+        )
     }
 
     @Test
