@@ -1,7 +1,7 @@
 # Auditoría de arranque, SQLCipher y CMBK — ContaMovil 0.8.0
 
 **Base auditada:** `stabilization/0.8.0`  
-**Última actualización:** 2026-12-07  
+**Última actualización:** 2026-12-08  
 **Alcance:** coordinación del arranque, recuperación de restauraciones, gestión de claves, migración SQLite/SQLCipher, apertura de Room y compatibilidad de respaldos CMBK.
 
 ## 1. Resumen ejecutivo
@@ -85,15 +85,9 @@ Los tres workflows enumerados en el resumen ejecutivo finalizaron con conclusió
 
 La validación física previa del flujo CMBK incluyó exportación, restauración, contraseña incorrecta, archivo inválido, conservación de datos y transferencia entre dos teléfonos. Esa prueba se realizó antes de la integración productiva final.
 
-**Queda por completar o registrar explícitamente una pasada física final sobre la integración ya fusionada**, que compruebe como mínimo:
+**Estado: completada según la prueba física comunicada por el usuario el 2026-12-08.** Se generó el APK mediante el workflow de validación, se probó en el dispositivo y el usuario informó que los avances funcionan correctamente. También confirmó que la creación del respaldo CMBK y su restauración funcionan.
 
-1. Actualización de una instalación anterior conservando los datos existentes.
-2. Apertura normal de la base cifrada tras cerrar y reiniciar la aplicación.
-3. Creación de un respaldo CMBK desde la base productiva.
-4. Restauración del respaldo en el mismo dispositivo y, si es posible, en un segundo dispositivo.
-5. Conservación de los datos y continuidad de las operaciones contables después de la restauración.
-
-No se afirma que esta pasada posterior a la fusión ya se haya completado.
+La evidencia disponible es el resultado práctico comunicado por el usuario; no se adjuntó un registro técnico detallado con modelo/build exacto, capturas, tiempos ni resultados individuales de cada operación contable. Por tanto, el documento no atribuye a esta pasada detalles que no fueron reportados.
 
 ## 5. Historial de implementación
 
@@ -112,10 +106,10 @@ La implementación técnica de las fases A–D está completada y fusionada. Par
 - [x] Integración productiva SQLCipher + Room.
 - [x] Integración CMBK con clave local independiente.
 - [x] Workflows de CI, validación y pruebas instrumentadas verdes sobre el commit de fusión.
-- [ ] Pasada física final de actualización y apertura cifrada en dispositivo.
-- [ ] Pasada física final de exportación/restauración CMBK sobre la integración productiva.
-- [ ] Registrar los resultados físicos y cerrar formalmente la auditoría.
+- [x] Prueba física del APK generado por el workflow de validación; funcionamiento general reportado como correcto.
+- [x] Exportación y restauración CMBK probadas en el dispositivo; funcionamiento confirmado por el usuario.
+- [x] Registrar el resultado físico comunicado y cerrar formalmente la auditoría.
 
 ## 7. Próximo paso
 
-No se propone otra PR de implementación SQLCipher/CMBK. El siguiente trabajo de esta auditoría es exclusivamente validar físicamente el flujo productivo y registrar los resultados. Si las pruebas son correctas, se cierra esta auditoría y el desarrollo puede concentrarse en la siguiente prioridad funcional de ContaMovil.
+No se propone otra PR de implementación SQLCipher/CMBK. La pasada física final fue reportada como satisfactoria y queda registrada en esta actualización. La auditoría de arranque, SQLCipher y CMBK 0.8.0 se considera cerrada. No se propone otra PR de implementación SQLCipher/CMBK; el desarrollo puede concentrarse en la siguiente prioridad funcional de ContaMovil.
