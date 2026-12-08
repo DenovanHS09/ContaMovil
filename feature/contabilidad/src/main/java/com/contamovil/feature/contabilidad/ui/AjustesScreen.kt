@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -772,7 +773,7 @@ private fun AjustesCategoriaScreen(
 @Composable
 private fun LicenciasCodigoAbiertoScreen(onVolver: () -> Unit) {
     val context = LocalContext.current
-    var licenciaAbierta by rememberSaveable { mutableStateOf("MIT") }
+    var licenciaSeleccionadaId by rememberSaveable { mutableStateOf<String?>(null) }
     data class LicenciaUi(val id: String, val nombre: String, val componentes: String, val archivo: String)
     val licencias = listOf(
         LicenciaUi("MIT", "MIT License", "ContaMovil", "licenses/MIT-LICENSE.txt"),
@@ -794,32 +795,35 @@ private fun LicenciasCodigoAbiertoScreen(onVolver: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         licencias.forEach { licencia ->
-            val expandida = licenciaAbierta == licencia.id
             Card(
-                modifier = Modifier.fillMaxWidth().animateContentSize()
-                    .clickable { licenciaAbierta = if (expandida) "" else licencia.id },
+                modifier = Modifier.fillMaxWidth().clickable {
+                    licenciaSeleccionadaId = licencia.id
+                },
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
-                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(licencia.nombre, style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.primary)
-                            Text(licencia.componentes, style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Text(if (expandida) "−" else "+", style = MaterialTheme.typography.titleLarge)
+                Row(
+                    Modifier.fillMaxWidth().padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            licencia.nombre,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            licencia.componentes,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                    if (expandida) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        val texto = remember(licencia.archivo) {
-                            runCatching {
-                                context.assets.open(licencia.archivo).bufferedReader(Charsets.UTF_8).use { it.readText() }
-                            }.getOrElse { "No se pudo cargar el texto legal incluido: ${it.message ?: "error de lectura"}" }
-                        }
-                        Text(texto, style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface)
-                    }
+                    ContaMovilIcon(
+                        "chevron-right",
+                        Modifier.size(22.dp),
+                        MaterialTheme.colorScheme.onSurfaceVariant,
+                        contentDescription = "Leer licencia"
+                    )
                 }
             }
         }
@@ -827,6 +831,39 @@ private fun LicenciasCodigoAbiertoScreen(onVolver: () -> Unit) {
             "Cada tarjeta abre el aviso y el texto íntegro distribuido por el titular correspondiente. SQLCipher for Android conserva el aviso BSD de Zetetic; las tipografías incluyen sus avisos individuales y la licencia OFL 1.1.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+
+    val licenciaSeleccionada = licencias.firstOrNull { it.id == licenciaSeleccionadaId }
+    licenciaSeleccionada?.let { licencia ->
+        val texto = remember(licencia.archivo) {
+            runCatching {
+                context.assets.open(licencia.archivo).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            }.getOrElse {
+                "No se pudo cargar el texto legal incluido: ${it.message ?: "error de lectura"}"
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { licenciaSeleccionadaId = null },
+            title = { Text(licencia.nombre) },
+            text = {
+                Column(
+                    Modifier.fillMaxWidth()
+                        .heightIn(max = 360.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Text(
+                        texto,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { licenciaSeleccionadaId = null }) {
+                    Text("Cerrar")
+                }
+            }
         )
     }
 }
