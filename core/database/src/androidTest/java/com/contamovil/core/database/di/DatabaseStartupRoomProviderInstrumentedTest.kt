@@ -29,6 +29,7 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.io.IOException
 import java.security.KeyStore
+import java.security.SecureRandom
 
 @RunWith(AndroidJUnit4::class)
 class DatabaseStartupRoomProviderInstrumentedTest {
@@ -173,6 +174,38 @@ class DatabaseStartupRoomProviderInstrumentedTest {
         }
 
         assertTrue(File(securityDirectory, "database-key-v1.bin").isFile)
+    }
+
+    @Test
+    fun claveLocalNoCoincidenteDetieneArranqueYConservaLaBaseCifrada() {
+        createRoomDatabase().close()
+        val keyManager = DatabaseKeyManager(context)
+        val localKey = keyManager.createDatabaseKey()
+        val unrelatedKey = ByteArray(32).also(SecureRandom()::nextBytes)
+        val encrypted = File(databaseFile.parentFile, databaseFile.name + ".wrong-key-test")
+        try {
+            DatabaseEncryptionMigrator().convert(
+                source = databaseFile,
+                destination = encrypted,
+                databaseKey = unrelatedKey,
+                expectedVersion = AppDatabase.VERSION
+            )
+        } finally {
+            localKey.fill(0)
+            unrelatedKey.fill(0)
+        }
+
+        assertTrue(databaseFile.delete())
+        assertTrue(encrypted.renameTo(databaseFile))
+        val original = databaseFile.readBytes()
+
+        val failure = runCatching {
+            DatabaseStartupRoomProvider(context, databaseName).open()
+        }.exceptionOrNull()
+
+        assertTrue("Una clave local que no abre la base debe detener el arranque.", failure is IOException)
+        assertTrue("La base cifrada debe conservar todos sus bytes.", original.contentEquals(databaseFile.readBytes()))
+        assertTrue("El archivo de clave no debe eliminarse ante una discrepancia.", File(securityDirectory, "database-key-v1.bin").isFile)
     }
 
     private fun createRoomDatabase(): AppDatabase =
