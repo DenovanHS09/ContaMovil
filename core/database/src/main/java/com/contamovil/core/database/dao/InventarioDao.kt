@@ -167,12 +167,8 @@ abstract class MovimientoInventarioDao {
     @Query("SELECT COALESCE(MAX(numero), 0) + 1 FROM movimientos_inventario")
     protected abstract suspend fun siguienteNumero(): Long
 
-    @Query("""
-        INSERT OR IGNORE INTO existencias
-            (productoId, almacenId, cantidadMilli, minimoMilli, costoPromedioCentavos, actualizadoEn)
-        VALUES (:productoId, :almacenId, 0, 0, 0, :ahora)
-    """)
-    protected abstract suspend fun asegurarExistencia(productoId: Long, almacenId: Long, ahora: Long)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    protected abstract suspend fun asegurarExistencia(existencia: ExistenciaEntity): Long
 
     @Query("""
         UPDATE existencias
@@ -252,14 +248,14 @@ abstract class MovimientoInventarioDao {
         for (linea in nuevo.lineas) {
             if (necesitaOrigen) {
                 val origen = requireNotNull(nuevo.almacenOrigenId)
-                asegurarExistencia(linea.productoId, origen, ahora)
+                asegurarExistencia(ExistenciaEntity(productoId = linea.productoId, almacenId = origen, actualizadoEn = ahora))
                 check(aplicarVariacion(linea.productoId, origen, -linea.cantidadMilli, ahora) == 1) {
                     "Existencia insuficiente para el producto ${linea.productoId} en el almacén de origen."
                 }
             }
             if (necesitaDestino) {
                 val destino = requireNotNull(nuevo.almacenDestinoId)
-                asegurarExistencia(linea.productoId, destino, ahora)
+                asegurarExistencia(ExistenciaEntity(productoId = linea.productoId, almacenId = destino, actualizadoEn = ahora))
                 check(aplicarVariacion(linea.productoId, destino, linea.cantidadMilli, ahora) == 1) {
                     "No se pudo actualizar la existencia en el almacén de destino."
                 }
