@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -159,10 +158,10 @@ fun CalendarioMensualDialog(
 @Composable
 fun BotonVolverCircular(onClick: () -> Unit, descripcion: String = "Volver") {
     TextButton(onClick = onClick, shape = CircleShape,
-        modifier = Modifier.size(44.dp).clip(CircleShape)
+        modifier = Modifier.size(48.dp).clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .semantics { contentDescription = descripcion }) {
-        ContaMovilIcon("back", Modifier.size(22.dp),
+        ContaMovilIcon("back", Modifier.size(24.dp),
             MaterialTheme.colorScheme.onSurfaceVariant, contentDescription = descripcion, strokeWidth = 2.2.dp)
     }
 }
