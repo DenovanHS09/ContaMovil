@@ -81,6 +81,34 @@ class InventarioDaoInstrumentedTest {
     }
 
     @Test
+    fun productoSinFraccionRechazaCantidadDecimalEnPersistencia() = runBlocking {
+        val ahora = 1_800_000_000_000L
+        val producto = db.productoInventarioDao().insertar(
+            ProductoEntity(
+                codigo = "P-005", nombre = "Producto entero",
+                unidadMedida = "unidad", permiteFraccion = false, creadoEn = ahora
+            )
+        )
+        val almacen = db.almacenInventarioDao().insertar(
+            AlmacenEntity(codigo = "A-05", nombre = "Almacén entero", creadoEn = ahora)
+        )
+        val fallo = runCatching {
+            db.movimientoInventarioDao().registrar(
+                NuevoMovimientoInventario(
+                    tipo = "ENTRADA", fecha = 21_000, almacenDestinoId = almacen,
+                    lineas = listOf(NuevaLineaMovimiento(producto, 1_500, 100))
+                )
+            )
+        }
+        assertEquals(true, fallo.isFailure)
+        assertEquals(null, db.existenciaInventarioDao().obtener(producto, almacen))
+        db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM movimientos_inventario").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(0, cursor.getInt(0))
+        }
+    }
+
+    @Test
     fun costoPromedioPonderadoSeRedondeaAlCentavo() = runBlocking {
         val ahora = 1_800_000_000_000L
         val producto = db.productoInventarioDao().insertar(
