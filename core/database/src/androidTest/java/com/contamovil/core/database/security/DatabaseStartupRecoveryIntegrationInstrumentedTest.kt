@@ -122,11 +122,20 @@ class DatabaseStartupRecoveryIntegrationInstrumentedTest {
     private fun createSQLiteDatabase(file: File) {
         val database = FrameworkSQLiteDatabase.openOrCreateDatabase(file.absolutePath, null)
         database.use {
-            it.execSQL("PRAGMA journal_mode=DELETE")
+            // Estas PRAGMA devuelven filas; Android requiere rawQuery en lugar de execSQL.
+            it.rawQuery("PRAGMA journal_mode=DELETE", null).use { cursor ->
+                while (cursor.moveToNext()) {
+                    // Consumir el resultado para completar el cambio de journal mode.
+                }
+            }
             it.execSQL("CREATE TABLE prueba (id INTEGER PRIMARY KEY, valor TEXT NOT NULL)")
             it.execSQL("INSERT INTO prueba (id, valor) VALUES (1, 'dato-original')")
             it.version = 9
-            it.execSQL("PRAGMA wal_checkpoint(TRUNCATE)")
+            it.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { cursor ->
+                while (cursor.moveToNext()) {
+                    // Consumir el resultado del checkpoint antes de cerrar la base.
+                }
+            }
         }
 
         // La fixture ya está cerrada: retirar únicamente sidecars de esta DB temporal
