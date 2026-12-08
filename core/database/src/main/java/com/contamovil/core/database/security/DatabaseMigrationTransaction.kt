@@ -34,7 +34,9 @@ class DatabaseMigrationTransaction(
      * si el estado no permite una recuperación segura.
      */
     fun hasPendingRecoveryArtifacts(): Boolean =
-        marker.exists() || markerTemporary.exists()
+        marker.exists() ||
+            markerTemporary.exists() ||
+            directory.listFiles()?.any { it.isFile && it.name.endsWith(BACKUP_SUFFIX) } == true
 
     /** Mueve el original a rollback e instala el staging, sin retirar rollback. */
     @Throws(IOException::class)

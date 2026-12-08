@@ -16,8 +16,34 @@ import java.io.IOException
 class DatabaseStartupFlow(
     private val inspector: DatabaseStartupInspector,
     private val coordinator: DatabaseStartupCoordinator = DatabaseStartupCoordinator(),
-    private val rollbackPendingProvider: () -> Boolean
+    private val rollbackPendingProvider: (File) -> Boolean = { databaseFile ->
+        val directory = databaseFile.canonicalFile.parentFile
+            ?: throw IOException("La base de datos no tiene un directorio válido.")
+        DatabaseMigrationTransaction(directory).hasPendingRecoveryArtifacts()
+    }
 ) {
+
+    /**
+     * Recupera una transacción interrumpida y después evalúa el estado resultante.
+     *
+     * Es una operación explícita y experimental: no se invoca desde DatabaseModule.
+     * Si quedan artefactos huérfanos o la recuperación no es segura, falla cerrado.
+     */
+    @Throws(IOException::class)
+    fun recoverAndAssess(databaseFile: File): DatabaseStartupAssessment {
+        val directory = databaseFile.canonicalFile.parentFile
+            ?: throw IOException("La base de datos no tiene un directorio válido.")
+        val transaction = DatabaseMigrationTransaction(directory)
+        if (transaction.hasPendingRecoveryArtifacts()) {
+            transaction.recover()
+            if (transaction.hasPendingRecoveryArtifacts()) {
+                throw IOException(
+                    "Persisten artefactos de recuperación después del intento; se conserva el estado."
+                )
+            }
+        }
+        return assess(databaseFile)
+    }
 
     /**
      * Evalúa el estado seguro de arranque sin modificar la base ni sus artefactos.
@@ -28,7 +54,7 @@ class DatabaseStartupFlow(
     @Throws(IOException::class)
     fun assess(databaseFile: File): DatabaseStartupAssessment {
         val rollbackPending = try {
-            rollbackPendingProvider()
+            rollbackPendingProvider(databaseFile)
         } catch (exception: Exception) {
             throw IOException(
                 "No se pudo determinar si existe una recuperación pendiente; se detiene el arranque.",
