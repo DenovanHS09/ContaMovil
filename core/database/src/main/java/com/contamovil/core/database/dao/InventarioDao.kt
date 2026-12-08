@@ -117,6 +117,9 @@ interface PrecioInventarioDao {
     @Query("SELECT * FROM listas_precios ORDER BY nombre COLLATE NOCASE")
     fun observarListas(): Flow<List<ListaPrecioEntity>>
 
+    @Query("SELECT * FROM precios_productos ORDER BY vigenteDesde DESC, id DESC")
+    fun observarTodosLosPrecios(): Flow<List<PrecioProductoEntity>>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertarLista(lista: ListaPrecioEntity): Long
 
@@ -145,7 +148,7 @@ interface PrecioInventarioDao {
     suspend fun contarSolapamientos(listaId: Long, productoId: Long, desde: Long, hasta: Long?): Int
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun registrarPrecio(precio: PrecioProductoEntity): Long
+    protected abstract suspend fun insertarPrecio(precio: PrecioProductoEntity): Long
 
     @Transaction
     suspend fun registrarPrecioSinSolapamiento(precio: PrecioProductoEntity): Long {
@@ -156,7 +159,7 @@ interface PrecioInventarioDao {
         require(contarSolapamientos(
             precio.listaPrecioId, precio.productoId, precio.vigenteDesde, precio.vigenteHasta
         ) == 0) { "El período se solapa con otro precio de la misma lista y producto." }
-        return registrarPrecio(precio)
+        return insertarPrecio(precio)
     }
 }
 
