@@ -135,3 +135,12 @@ jobs:
             **/build/reports/androidTests/**
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Publicar esquema Room generado
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ContaMovil-Room-schema-v10
+          path: core/database/schemas/com.contamovil.core.database.AppDatabase/10.json
+          if-no-files-found: warn
+          retention-days: 14
