@@ -63,8 +63,24 @@ La navegación principal conserva cinco destinos: Inicio, Cuentas, Comprobantes,
 ## Reglas para futuras novedades
 
 1. No añadir paletas locales por pantalla.
-2. No alterar cálculos, reglas contables, ViewModels, repositorios ni persistencia al realizar cambios puramente visuales.
-3. Mantener contraste suficiente en ambos temas.
-4. Mantener densidad equilibrada y cifras fáciles de leer.
+2. No alterar cálculos ni reglas contables al realizar cambios puramente visuales.
+3. Mantener contraste suficiente en ambos temas, incluidos menús, diálogos, tarjetas, estados deshabilitados, campos y barras del sistema.
+4. Mantener densidad equilibrada y cifras fáciles de leer en teléfonos pequeños.
 5. Reutilizar componentes comunes para tarjetas, encabezados, estados, formularios y acciones.
 6. Comprobar la interfaz en tema claro y oscuro antes de integrar una novedad.
+7. Los menús deben derivar fondos y textos de `MaterialTheme.colorScheme`; no usar negro o blanco fijo como color de interfaz.
+8. La bienvenida inicial debe mostrarse una sola vez y permitir volver a consultarse desde Acerca de.
+9. La identidad del perfil empresarial se reutiliza en documentos; no duplicar campos de nombre o logotipo.
+
+## Presentación de informes PDF
+
+Las preferencias se almacenan separadas de la base de datos contable y permiten elegir las plantillas Clásica, Institucional y Compacta. La visibilidad del logotipo y la dirección se configura en Ajustes → Informes y documentos. El nombre y el logotipo se obtienen del perfil empresarial; el encabezado se repite en informes multipágina. La exportación Excel conserva su modelo neutral de datos.
+
+## Comprobación visual requerida
+
+- Tema claro y oscuro.
+- Panel de módulos y categorías de Ajustes.
+- Acerca de y Licencias de Código Abierto.
+- Perfil empresarial con y sin logotipo.
+- Diálogos de confirmación y formularios.
+- PDF con las tres plantillas, con y sin dirección/logotipo y con varias páginas.
