@@ -56,6 +56,7 @@ class RespaldoManager @Inject constructor(
                             "contamovil-respaldo-portatil-", ".cmbk", context.cacheDir
                         )
                         try {
+                            check(portableFile.delete()) { "No se pudo preparar el archivo temporal CMBK." }
                             PortableBackupExporter(context).exportBackup(
                                 source = active,
                                 destination = portableFile,
