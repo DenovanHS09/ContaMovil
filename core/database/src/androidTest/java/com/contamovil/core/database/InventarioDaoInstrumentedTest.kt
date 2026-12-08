@@ -57,13 +57,25 @@ class InventarioDaoInstrumentedTest {
 
         movimientos.registrar(
             NuevoMovimientoInventario(
-                tipo = "TRANSFERENCIA", fecha = 21001,
+                tipo = "ENTRADA", fecha = 21001, almacenDestinoId = almacenA,
+                lineas = listOf(NuevaLineaMovimiento(producto, 5_000, 2_000))
+            )
+        )
+        assertEquals(1_600L, db.existenciaInventarioDao().obtener(producto, almacenA)?.costoPromedioCentavos)
+
+        movimientos.registrar(
+            NuevoMovimientoInventario(
+                tipo = "TRANSFERENCIA", fecha = 21002,
                 almacenOrigenId = almacenA, almacenDestinoId = almacenB,
                 lineas = listOf(NuevaLineaMovimiento(producto, 2_000, 1200))
             )
         )
-        assertEquals(3_000L, db.existenciaInventarioDao().obtener(producto, almacenA)?.cantidadMilli)
-        assertEquals(2_000L, db.existenciaInventarioDao().obtener(producto, almacenB)?.cantidadMilli)
+        val saldoOrigen = db.existenciaInventarioDao().obtener(producto, almacenA)
+        val saldoDestino = db.existenciaInventarioDao().obtener(producto, almacenB)
+        assertEquals(8_000L, saldoOrigen?.cantidadMilli)
+        assertEquals(2_000L, saldoDestino?.cantidadMilli)
+        assertEquals(1_600L, saldoOrigen?.costoPromedioCentavos)
+        assertEquals(1_600L, saldoDestino?.costoPromedioCentavos)
     }
 
     @Test
