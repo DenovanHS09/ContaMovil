@@ -7,7 +7,7 @@ Establecer un punto de entrada modular para ContaMovil. La aplicación abre en e
 ## Módulos visibles
 
 - **Contabilidad:** disponible. Reutiliza las pantallas y los ViewModels contables existentes.
-- **Inventarios:** planificado; se muestra deshabilitado y no simula funciones que todavía no existen.
+- **Inventarios:** en desarrollo. La fundación de datos del esquema 10 está en preparación; la interfaz y operaciones se habilitarán tras su validación.
 - **Nóminas:** planificado; se muestra deshabilitado.
 - **Cobros y pagos:** planificado; se muestra deshabilitado.
 
