@@ -34,8 +34,13 @@ import java.util.Locale
 
 private val FORMATO_CALENDARIO = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale("es"))
 
+internal fun celdasMes(mes: YearMonth): List<LocalDate?> {
+    val desplazamiento = mes.atDay(1).dayOfWeek.value - 1
+    return List(desplazamiento) { null } + (1..mes.lengthOfMonth()).map { mes.atDay(it) }
+}
+
 @Composable
-internal fun celdasMes(mes: YearMonth): List<LocalDate?> {\n    val desplazamiento = mes.atDay(1).dayOfWeek.value - 1\n    return List(desplazamiento) { null } + (1..mes.lengthOfMonth()).map { mes.atDay(it) }\n}\n\n@Composable\nfun CampoFechaCalendario(
+fun CampoFechaCalendario(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
