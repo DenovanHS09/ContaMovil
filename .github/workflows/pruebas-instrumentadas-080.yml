@@ -86,6 +86,16 @@ jobs:
             echo 'ANDROID_I_WANT_MY_TCG=yes' >> "$GITHUB_ENV"
           fi
 
+      # Inicializar ADB explícitamente antes de que el action cree y arranque el AVD.
+      - name: Preparar y comprobar el servidor ADB
+        shell: bash
+        run: |
+          set -euo pipefail
+          adb version
+          adb start-server
+          adb devices -l
+          adb get-state || true
+
       - name: Ejecutar pruebas instrumentadas F-07/F-14
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -110,7 +120,48 @@ jobs:
             -metrics-collection
             -camera-back none
             -camera-front none
-          script: ./gradlew --no-daemon :core:database:connectedDebugAndroidTest
+          script: |
+            set -euo pipefail
+
+            echo 'Comprobando que ADB reconoce el emulador como dispositivo online...'
+            adb start-server
+            device_ready=false
+            for attempt in $(seq 1 120); do
+              state="$(adb get-state 2>/dev/null || true)"
+              if [ "$state" = "device" ]; then
+                device_ready=true
+                break
+              fi
+              echo "ADB todavía no está listo (intento $attempt/120; estado: ${state:-sin respuesta})."
+              sleep 5
+            done
+
+            if [ "$device_ready" != true ]; then
+              echo 'ERROR: el emulador no llegó al estado device.'
+              adb devices -l || true
+              exit 1
+            fi
+
+            echo 'Esperando a que Android complete el arranque...'
+            boot_completed=false
+            for attempt in $(seq 1 120); do
+              boot_state="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r' || true)"
+              if [ "$boot_state" = "1" ]; then
+                boot_completed=true
+                break
+              fi
+              echo "Android todavía está arrancando (intento $attempt/120)."
+              sleep 5
+            done
+
+            if [ "$boot_completed" != true ]; then
+              echo 'ERROR: Android no completó el arranque dentro del tiempo permitido.'
+              adb devices -l || true
+              exit 1
+            fi
+
+            adb devices -l
+            ./gradlew --no-daemon :core:database:connectedDebugAndroidTest
 
       - name: Publicar resultados de pruebas
         if: always()
