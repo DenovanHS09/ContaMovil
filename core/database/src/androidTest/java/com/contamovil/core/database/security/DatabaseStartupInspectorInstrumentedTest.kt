@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase as FrameworkSQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.contamovil.core.database.AppDatabase
 import java.io.File
 import java.security.KeyStore
 import java.security.SecureRandom
