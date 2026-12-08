@@ -607,7 +607,7 @@ private fun AjustesCategoriaScreen(
                                         )
                                     }
                                     ContaMovilIcon("chevron-right", Modifier.size(22.dp), MaterialTheme.colorScheme.onSurfaceVariant,
-                                    contentDescription = "Abrir ${item.titulo}")
+                                    contentDescription = "Abrir licencias")
                                 }
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                                 Text(
