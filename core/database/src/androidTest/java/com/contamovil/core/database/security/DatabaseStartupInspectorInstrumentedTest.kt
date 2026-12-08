@@ -139,7 +139,7 @@ class DatabaseStartupInspectorInstrumentedTest {
         crearBaseSQLite(databaseFile)
         val key = keyManager.createDatabaseKey()
         try {
-            migrator.convert(databaseFile, encryptedFile, key, 9)
+            migrator.convert(databaseFile, encryptedFile, key, AppDatabase.VERSION)
             val original = encryptedFile.readBytes()
             val result = inspector.inspect(encryptedFile)
             assertEquals(DatabaseFileState.SQLCIPHER, result.snapshot.database)
@@ -154,7 +154,7 @@ class DatabaseStartupInspectorInstrumentedTest {
     fun baseCifradaConClaveLocalIncorrectaPermaneceDesconocida() {
         crearBaseSQLite(databaseFile)
         keyManager.createDatabaseKey()
-        migrator.convert(databaseFile, encryptedFile, generarClave(), 9)
+        migrator.convert(databaseFile, encryptedFile, generarClave(), AppDatabase.VERSION)
         val original = encryptedFile.readBytes()
         val result = inspector.inspect(encryptedFile)
         assertEquals(DatabaseFileState.UNKNOWN, result.snapshot.database)
@@ -165,7 +165,7 @@ class DatabaseStartupInspectorInstrumentedTest {
     @Test
     fun baseCifradaSinClaveNoSeAdivinaPorSuCabecera() {
         crearBaseSQLite(databaseFile)
-        migrator.convert(databaseFile, encryptedFile, generarClave(), 9)
+        migrator.convert(databaseFile, encryptedFile, generarClave(), AppDatabase.VERSION)
         val result = inspector.inspect(encryptedFile)
         assertEquals(DatabaseFileState.UNKNOWN, result.snapshot.database)
         assertEquals(DatabaseKeyState.ABSENT, result.snapshot.key)
