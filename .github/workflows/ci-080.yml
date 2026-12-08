@@ -53,12 +53,15 @@ jobs:
       - name: Verificar versión de Gradle Wrapper
         run: ./gradlew --no-daemon --version
 
+      # Room KSP exporta el esquema de la base de datos a una ruta compartida.
+      # Limitar workers evita que las variantes Debug y Release escriban/lean
+      # simultáneamente el mismo JSON de esquema durante `test`.
       - name: Ejecutar pruebas unitarias
-        run: ./gradlew --no-daemon test
+        run: ./gradlew --no-daemon --max-workers=1 test
 
       - name: Compilar APK Debug aislado
         run: |
-          ./gradlew --no-daemon assembleDebug \
+          ./gradlew --no-daemon --max-workers=1 assembleDebug \
             -PappVersionName="0.8.0" \
             -PappVersionCode="8000"
 
