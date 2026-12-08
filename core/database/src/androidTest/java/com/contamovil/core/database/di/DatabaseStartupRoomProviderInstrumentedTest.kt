@@ -98,9 +98,9 @@ class DatabaseStartupRoomProviderInstrumentedTest {
         } finally {
             database.close()
         }
-        val header = ByteArray("SQLite format 3\\u0000".length)
+        val header = ByteArray("SQLite format 3\u0000".length)
         databaseFile.inputStream().use { assertEquals(header.size, it.read(header)) }
-        assertFalse(header.contentEquals("SQLite format 3\\u0000".toByteArray(Charsets.US_ASCII)))
+        assertFalse(header.contentEquals("SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)))
     }
 
     @Test
