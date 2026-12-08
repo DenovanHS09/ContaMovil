@@ -181,75 +181,110 @@ private fun AjustesCategoriaScreen(
         when (categoria) {
             APARIENCIA -> {
                 Text(
-                    "Adapta ContaMovil a tus preferencias. El tema elegido se aplica a todos los módulos y pantallas.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    "Personaliza el aspecto de la aplicación. Los cambios se guardan automáticamente y se aplican a todos los módulos.",
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Apariencia", style = MaterialTheme.typography.titleLarge)
-                        listOf(
-                            TEMA_SISTEMA to ("Sistema" to "Sigue automáticamente el tema de Android"),
-                            TEMA_CLARO to ("Claro" to "Mantiene una apariencia luminosa"),
-                            TEMA_OSCURO to ("Oscuro" to "Reduce la luminosidad de la interfaz")
-                        ).forEach { (valor, detalle) ->
-                            Card(
-                                modifier = Modifier.fillMaxWidth().clickable { AparienciaPreferencias.guardarTema(context, valor) },
-                                colors = CardDefaults.cardColors(
-                                    containerColor = if (apariencia.tema == valor) MaterialTheme.colorScheme.secondaryContainer
-                                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f)
-                                )
-                            ) {
-                                Row(
-                                    Modifier.fillMaxWidth().padding(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Text(detalle.first, style = MaterialTheme.typography.titleMedium,
-                                            color = if (apariencia.tema == valor) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface)
-                                        Text(detalle.second, style = MaterialTheme.typography.bodySmall,
-                                            color = if (apariencia.tema == valor) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
-                                    RadioButton(
-                                        selected = apariencia.tema == valor,
-                                        onClick = { AparienciaPreferencias.guardarTema(context, valor) }
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Tema", style = MaterialTheme.typography.titleMedium)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(
+                                TEMA_SISTEMA to "Sistema",
+                                TEMA_CLARO to "Claro",
+                                TEMA_OSCURO to "Oscuro"
+                            ).forEach { (valor, etiqueta) ->
+                                Card(
+                                    modifier = Modifier.weight(1f).clickable { AparienciaPreferencias.guardarTema(context, valor) },
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = if (apariencia.tema == valor) MaterialTheme.colorScheme.secondaryContainer
+                                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
                                     )
+                                ) {
+                                    Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            repeat(3) { indice ->
+                                                Surface(
+                                                    modifier = Modifier.weight(1f).height(18.dp),
+                                                    color = when (valor) {
+                                                        TEMA_OSCURO -> listOf(
+                                                            androidx.compose.ui.graphics.Color(0xFF172229),
+                                                            androidx.compose.ui.graphics.Color(0xFF80D5CE),
+                                                            androidx.compose.ui.graphics.Color(0xFF34434B)
+                                                        )[indice]
+                                                        TEMA_CLARO -> listOf(
+                                                            androidx.compose.ui.graphics.Color(0xFFF4F7F8),
+                                                            androidx.compose.ui.graphics.Color(0xFF087F7B),
+                                                            androidx.compose.ui.graphics.Color(0xFFD7E7F8)
+                                                        )[indice]
+                                                        else -> listOf(
+                                                            MaterialTheme.colorScheme.surface,
+                                                            MaterialTheme.colorScheme.primary,
+                                                            MaterialTheme.colorScheme.surfaceVariant
+                                                        )[indice]
+                                                    },
+                                                    shape = MaterialTheme.shapes.small
+                                                ) {}
+                                            }
+                                        }
+                                        Text(etiqueta, style = MaterialTheme.typography.labelLarge)
+                                        RadioButton(selected = apariencia.tema == valor,
+                                            onClick = { AparienciaPreferencias.guardarTema(context, valor) })
+                                    }
                                 }
                             }
                         }
                     }
                 }
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Legibilidad", style = MaterialTheme.typography.titleLarge)
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Tamaño del texto", style = MaterialTheme.typography.titleMedium)
                         listOf(
-                            TEXTO_SISTEMA to "Seguir Android", "muy_pequeno" to "Muy pequeño",
+                            TEXTO_SISTEMA to "Sistema", "muy_pequeno" to "Muy pequeño",
                             "pequeno" to "Pequeño", "normal" to "Normal",
                             "grande" to "Grande", "muy_grande" to "Muy grande"
-                        ).forEach { (valor, etiqueta) ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(selected = apariencia.escalaTexto == valor, onClick = { AparienciaPreferencias.guardarTexto(context, valor) })
-                                Text(etiqueta, color = MaterialTheme.colorScheme.onSurface)
+                        ).chunked(2).forEach { fila ->
+                            Row(Modifier.fillMaxWidth()) {
+                                fila.forEach { (valor, etiqueta) ->
+                                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                                        RadioButton(selected = apariencia.escalaTexto == valor,
+                                            onClick = { AparienciaPreferencias.guardarTexto(context, valor) })
+                                        Text(etiqueta, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                                if (fila.size == 1) Spacer(Modifier.weight(1f))
                             }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Text("Familia tipográfica", style = MaterialTheme.typography.titleMedium)
+                        Text("Tipografía", style = MaterialTheme.typography.titleMedium)
+                        Text("Vista previa: Aa Bb Cc · 0123456789",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary)
                         listOf(
-                            FUENTE_ROBOTO to "Roboto", FUENTE_GOOGLE_SANS_FLEX to "Google Sans Flex",
-                            FUENTE_INTER to "Inter", FUENTE_SOURCE_SANS_PRO to "Source Sans Pro",
-                            FUENTE_SERIF to "Serif", FUENTE_MONO to "Monoespaciada"
-                        ).forEach { (valor, etiqueta) ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(selected = apariencia.familiaFuente == valor, onClick = { AparienciaPreferencias.guardarFuente(context, valor) })
-                                Text(etiqueta, color = MaterialTheme.colorScheme.onSurface)
+                            FUENTE_ROBOTO to "Roboto",
+                            FUENTE_GOOGLE_SANS_FLEX to "Google Sans Flex",
+                            FUENTE_INTER to "Inter",
+                            FUENTE_SOURCE_SANS_PRO to "Source Sans Pro",
+                            FUENTE_SERIF to "Serif",
+                            FUENTE_MONO to "Monoespaciada"
+                        ).chunked(2).forEach { fila ->
+                            Row(Modifier.fillMaxWidth()) {
+                                fila.forEach { (valor, etiqueta) ->
+                                    Row(Modifier.weight(1f).clickable {
+                                        AparienciaPreferencias.guardarFuente(context, valor)
+                                    }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        RadioButton(selected = apariencia.familiaFuente == valor,
+                                            onClick = { AparienciaPreferencias.guardarFuente(context, valor) })
+                                        Text(etiqueta, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                                if (fila.size == 1) Spacer(Modifier.weight(1f))
                             }
                         }
-                        Text(
-                            "Google Sans Flex, Inter y Source Sans Pro se incluyen localmente para funcionar sin conexión.",
+                        Text("La muestra superior refleja la tipografía seleccionada en toda la aplicación.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -751,7 +786,7 @@ fun AjustesScreen(
         verNormativa -> NormativaScreen(onVolver = { verNormativa = false })
         else -> Scaffold(topBar = {
             TopAppBar(title = { Text(categoria ?: "Configuración") }, navigationIcon = {
-                if (categoria != null) TextButton(onClick = { categoria = null }) { Text("Volver") }
+                if (categoria != null) BotonVolverCircular(onClick = { categoria = null })
             })
         }) { padding ->
             if (categoria == null) {
@@ -795,7 +830,7 @@ fun AjustesContabilidadScreen() {
         TopAppBar(
             title = { Text(categoria ?: "Ajustes de Contabilidad") },
             navigationIcon = {
-                if (categoria != null) TextButton(onClick = { categoria = null }) { Text("Volver") }
+                if (categoria != null) BotonVolverCircular(onClick = { categoria = null })
             }
         )
     }) { padding ->
