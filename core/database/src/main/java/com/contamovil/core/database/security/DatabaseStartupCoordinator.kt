@@ -51,9 +51,9 @@ data class DatabaseStartupDecision(
 /**
  * Evalúa el estado observado y devuelve el único siguiente paso permitido.
  *
- * Esta clase deliberadamente no ejecuta el paso. La integración con Room,
- * DatabaseKeyManager y el migrador se realizará en una fase posterior,
- * después de probar la coordinación transaccional y CMBK.
+ * Esta clase no ejecuta la acción. Una base SQLite válida con una clave local
+ * autenticada puede reanudar la migración interrumpida usando esa misma clave;
+ * nunca se descarta ni se sustituye material de clave en este caso.
  */
 class DatabaseStartupCoordinator {
 
@@ -78,13 +78,17 @@ class DatabaseStartupCoordinator {
             }
 
             DatabaseFileState.SQLITE_PLAINTEXT -> when (snapshot.key) {
-                DatabaseKeyState.ABSENT -> DatabaseStartupDecision(
+                DatabaseKeyState.ABSENT,
+                DatabaseKeyState.AVAILABLE -> DatabaseStartupDecision(
                     DatabaseStartupAction.OPEN_PLAINTEXT_AND_PREPARE_ENCRYPTION,
-                    "La base se identificó como SQLite convencional y no hay material de clave previo."
+                    if (snapshot.key == DatabaseKeyState.AVAILABLE) {
+                        "La base SQLite es válida y la clave local está autenticada; puede reanudarse la migración con la misma clave."
+                    } else {
+                        "La base se identificó como SQLite convencional y no hay material de clave previo."
+                    }
                 )
-                DatabaseKeyState.AVAILABLE,
                 DatabaseKeyState.UNAVAILABLE -> stop(
-                    "La base es SQLite convencional, pero existen artefactos de clave; no se debe asumir que son descartables."
+                    "La base es SQLite convencional, pero el material de clave es inconsistente; se conserva todo para diagnóstico."
                 )
             }
 

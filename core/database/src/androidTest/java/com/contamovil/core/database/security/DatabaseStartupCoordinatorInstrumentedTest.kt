@@ -48,26 +48,29 @@ class DatabaseStartupCoordinatorInstrumentedTest {
 
     @Test
     fun sqlitePlanoSinClavePuedePrepararseParaMigracion() {
-        val decision = decide(
+        assertAction(
+            DatabaseStartupAction.OPEN_PLAINTEXT_AND_PREPARE_ENCRYPTION,
             DatabaseFileState.SQLITE_PLAINTEXT,
             DatabaseKeyState.ABSENT
-        )
-
-        assertEquals(
-            DatabaseStartupAction.OPEN_PLAINTEXT_AND_PREPARE_ENCRYPTION,
-            decision.action
         )
     }
 
     @Test
-    fun sqlitePlanoConArtefactosDeClaveNoSeModifica() {
-        for (key in listOf(DatabaseKeyState.AVAILABLE, DatabaseKeyState.UNAVAILABLE)) {
-            assertAction(
-                DatabaseStartupAction.STOP_AND_PRESERVE_STATE,
-                DatabaseFileState.SQLITE_PLAINTEXT,
-                key
-            )
-        }
+    fun sqlitePlanoConClaveAutenticadaPuedeReanudarLaMismaMigracion() {
+        assertAction(
+            DatabaseStartupAction.OPEN_PLAINTEXT_AND_PREPARE_ENCRYPTION,
+            DatabaseFileState.SQLITE_PLAINTEXT,
+            DatabaseKeyState.AVAILABLE
+        )
+    }
+
+    @Test
+    fun sqlitePlanoConClaveNoDisponibleSeConserva() {
+        assertAction(
+            DatabaseStartupAction.STOP_AND_PRESERVE_STATE,
+            DatabaseFileState.SQLITE_PLAINTEXT,
+            DatabaseKeyState.UNAVAILABLE
+        )
     }
 
     @Test
