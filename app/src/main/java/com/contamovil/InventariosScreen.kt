@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -412,8 +414,8 @@ fun InventariosScreen(
             productos = productos.filter { it.activo },
             almacenes = almacenes.filter { it.activo },
             onCerrar = { dialogoMovimiento = false },
-            onGuardar = { tipo, producto, cantidad, costo, origen, destino ->
-                vm.registrarMovimiento(tipo, producto, cantidad, costo, origen, destino)
+            onGuardar = { tipo, lineas, origen, destino ->
+                vm.registrarMovimiento(tipo, lineas, origen, destino)
                 dialogoMovimiento = false
             }
         )
@@ -936,7 +938,10 @@ private fun MovimientoDialog(
         onDismissRequest = onCerrar,
         title = { Text("Registrar movimiento") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 SelectorInventario("Tipo", tipo, listOf(
                     "ENTRADA", "SALIDA", "AJUSTE_POSITIVO", "AJUSTE_NEGATIVO", "TRANSFERENCIA"
                 ), { tipo = it })
