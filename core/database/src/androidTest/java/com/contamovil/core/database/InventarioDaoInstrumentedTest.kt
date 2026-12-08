@@ -81,6 +81,37 @@ class InventarioDaoInstrumentedTest {
     }
 
     @Test
+    fun costoPromedioPonderadoSeRedondeaAlCentavo() = runBlocking {
+        val ahora = 1_800_000_000_000L
+        val producto = db.productoInventarioDao().insertar(
+            ProductoEntity(
+                codigo = "P-004", nombre = "Producto redondeo",
+                unidadMedida = "unidad", creadoEn = ahora
+            )
+        )
+        val almacen = db.almacenInventarioDao().insertar(
+            AlmacenEntity(codigo = "A-04", nombre = "Almacén redondeo", creadoEn = ahora)
+        )
+        val movimientos = db.movimientoInventarioDao()
+        movimientos.registrar(
+            NuevoMovimientoInventario(
+                tipo = "ENTRADA", fecha = 21_000, almacenDestinoId = almacen,
+                lineas = listOf(NuevaLineaMovimiento(producto, 1_000, 100))
+            )
+        )
+        movimientos.registrar(
+            NuevoMovimientoInventario(
+                tipo = "ENTRADA", fecha = 21_001, almacenDestinoId = almacen,
+                lineas = listOf(NuevaLineaMovimiento(producto, 2_000, 101))
+            )
+        )
+        assertEquals(
+            101L,
+            db.existenciaInventarioDao().obtener(producto, almacen)?.costoPromedioCentavos
+        )
+    }
+
+    @Test
     fun preciosHistoricosNoPermitenVigenciasSolapadas() = runBlocking {
         val ahora = 1_800_000_000_000L
         val producto = db.productoInventarioDao().insertar(
