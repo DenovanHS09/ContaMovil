@@ -8,6 +8,12 @@ import com.contamovil.core.database.dao.CuentaDao
 import com.contamovil.core.database.dao.InformeDao
 import com.contamovil.core.database.dao.NormativaDao
 import com.contamovil.core.database.dao.PerfilDao
+import com.contamovil.core.database.dao.ProductoInventarioDao
+import com.contamovil.core.database.dao.AlmacenInventarioDao
+import com.contamovil.core.database.dao.ExistenciaInventarioDao
+import com.contamovil.core.database.dao.ClienteInventarioDao
+import com.contamovil.core.database.dao.PrecioInventarioDao
+import com.contamovil.core.database.dao.MovimientoInventarioDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -44,4 +50,11 @@ object DatabaseModule {
 
     @Provides
     fun providePerfilDao(db: AppDatabase): PerfilDao = db.perfilDao()
+
+    @Provides fun provideProductoInventarioDao(db: AppDatabase): ProductoInventarioDao = db.productoInventarioDao()
+    @Provides fun provideAlmacenInventarioDao(db: AppDatabase): AlmacenInventarioDao = db.almacenInventarioDao()
+    @Provides fun provideExistenciaInventarioDao(db: AppDatabase): ExistenciaInventarioDao = db.existenciaInventarioDao()
+    @Provides fun provideClienteInventarioDao(db: AppDatabase): ClienteInventarioDao = db.clienteInventarioDao()
+    @Provides fun providePrecioInventarioDao(db: AppDatabase): PrecioInventarioDao = db.precioInventarioDao()
+    @Provides fun provideMovimientoInventarioDao(db: AppDatabase): MovimientoInventarioDao = db.movimientoInventarioDao()
 }
