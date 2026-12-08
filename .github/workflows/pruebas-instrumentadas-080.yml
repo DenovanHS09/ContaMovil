@@ -125,6 +125,15 @@ jobs:
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" &&
             adb devices -l &&
             ./gradlew --no-daemon :core:database:connectedDebugAndroidTest
+      - name: Verificar exportación del esquema Room v10
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          schema="core/database/schemas/com.contamovil.core.database.AppDatabase/10.json"
+          test -s "$schema"
+          grep -q '"version"[[:space:]]*:[[:space:]]*10' "$schema"
+
       - name: Publicar resultados de pruebas
         if: always()
         uses: actions/upload-artifact@v7
