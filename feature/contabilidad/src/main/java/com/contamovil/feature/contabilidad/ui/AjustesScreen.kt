@@ -551,7 +551,7 @@ private fun LicenciasCodigoAbiertoScreen(onVolver: () -> Unit) {
             }
         }
         Text(
-            "Los textos legales completos y los avisos de atribución se conservan en el repositorio de ContaMovil, dentro de LICENSE y docs/licencias. Las licencias de los componentes de terceros prevalecen sobre este resumen.",
+            "El texto completo de la licencia del proyecto se encuentra en LICENSE y los avisos de tipografías en docs/licencias. Para las bibliotecas de terceros deben consultarse y respetarse los avisos originales de cada proyecto. Este resumen no sustituye sus textos legales.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
