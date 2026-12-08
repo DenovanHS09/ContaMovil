@@ -4,6 +4,7 @@ package com.contamovil.core.database.security
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase as FrameworkSQLiteDatabase
 import android.database.sqlite.SQLiteException
+import com.contamovil.core.database.AppDatabase
 import java.io.File
 import java.io.IOException
 import net.zetetic.database.sqlcipher.SQLiteDatabase as SQLCipherDatabase
@@ -21,7 +22,7 @@ import net.zetetic.database.sqlcipher.SQLiteDatabase as SQLCipherDatabase
 class DatabaseEncryptionMigrator {
 
     companion object {
-        private const val DATABASE_VERSION = 9
+        private val DATABASE_VERSION = AppDatabase.VERSION
         private const val SQLITE_HEADER = "SQLite format 3\u0000"
         private const val ENCRYPTED_DATABASE_ALIAS = "encrypted"
         private const val KEY_SIZE_BYTES = 32
