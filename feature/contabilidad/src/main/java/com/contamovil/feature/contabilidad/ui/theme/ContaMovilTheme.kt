@@ -167,7 +167,25 @@ fun ContaMovilTheme(content: @Composable () -> Unit) {
         TEMA_OSCURO -> true
         else -> isSystemInDarkTheme()
     }
-    val acento = when (config.paleta) {\n        PALETA_AZUL -> Triple(Color(0xFF2864B4), Color(0xFFBFD7FF), Color(0xFF102E57))\n        PALETA_VIOLETA -> Triple(Color(0xFF7250A8), Color(0xFFE5D5FF), Color(0xFF32165C))\n        PALETA_VERDE -> Triple(Color(0xFF477A39), Color(0xFFD2EAC7), Color(0xFF173B12))\n        else -> Triple(Color(0xFF087F7B), Color(0xFFC6F1ED), Color(0xFF00201E))\n    }\n    val paletaClara = ContaMovilLightColors.copy(primary = acento.first, primaryContainer = acento.second, onPrimaryContainer = acento.third, surfaceTint = acento.first)\n    val paletaOscura = ContaMovilDarkColors.copy(primary = when (config.paleta) {\n        PALETA_AZUL -> Color(0xFF9FC5FF)\n        PALETA_VIOLETA -> Color(0xFFD0B7FF)\n        PALETA_VERDE -> Color(0xFFB0D99F)\n        else -> Color(0xFF80D5CE)\n    }, surfaceTint = when (config.paleta) {\n        PALETA_AZUL -> Color(0xFF9FC5FF)\n        PALETA_VIOLETA -> Color(0xFFD0B7FF)\n        PALETA_VERDE -> Color(0xFFB0D99F)\n        else -> Color(0xFF80D5CE)\n    })\n    val fuente = when (config.familiaFuente) {
+    val acento = when (config.paleta) {
+        PALETA_AZUL -> Triple(Color(0xFF2864B4), Color(0xFFBFD7FF), Color(0xFF102E57))
+        PALETA_VIOLETA -> Triple(Color(0xFF7250A8), Color(0xFFE5D5FF), Color(0xFF32165C))
+        PALETA_VERDE -> Triple(Color(0xFF477A39), Color(0xFFD2EAC7), Color(0xFF173B12))
+        else -> Triple(Color(0xFF087F7B), Color(0xFFC6F1ED), Color(0xFF00201E))
+    }
+    val paletaClara = ContaMovilLightColors.copy(primary = acento.first, primaryContainer = acento.second, onPrimaryContainer = acento.third, surfaceTint = acento.first)
+    val paletaOscura = ContaMovilDarkColors.copy(primary = when (config.paleta) {
+        PALETA_AZUL -> Color(0xFF9FC5FF)
+        PALETA_VIOLETA -> Color(0xFFD0B7FF)
+        PALETA_VERDE -> Color(0xFFB0D99F)
+        else -> Color(0xFF80D5CE)
+    }, surfaceTint = when (config.paleta) {
+        PALETA_AZUL -> Color(0xFF9FC5FF)
+        PALETA_VIOLETA -> Color(0xFFD0B7FF)
+        PALETA_VERDE -> Color(0xFFB0D99F)
+        else -> Color(0xFF80D5CE)
+    })
+    val fuente = when (config.familiaFuente) {
         FUENTE_GOOGLE_SANS_FLEX -> GoogleSansFlex
         FUENTE_INTER -> Inter
         FUENTE_SOURCE_SANS_PRO -> SourceSansPro
