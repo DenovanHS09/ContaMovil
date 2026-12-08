@@ -95,7 +95,7 @@ object PdfWriter {
 
         val altoTituloPrimera = altoMarca + 14f + 6f +
             (reporte.lineasInfo.size + 1) * 12f + 6f
-        val altoTituloResto = 12f + 4f
+        val altoTituloResto = altoMarca + 7f
         val limite = ALTO - MARGEN - ALTO_PIE
 
         val paginas = ArrayList<MutableList<Medida>>()
@@ -150,7 +150,23 @@ object PdfWriter {
                     yy += 6f
                 } else {
                     yy += 9f
-                    canvas.drawText("${empresa} · ${reporte.titulo} (continuación)", MARGEN, yy, pequeno)
+                    canvas.drawText(empresa, MARGEN, yy + 2f, marca)
+                    if (reporte.direccionEmpresa?.isNotBlank() == true) {
+                        canvas.drawText(recortar(reporte.direccionEmpresa, subtitulo, util - if (logo != null) 52f else 0f), MARGEN, yy + 14f, subtitulo)
+                    }
+                    if (logo != null && !logo.isRecycled) {
+                        val lado = if (compacta) 28f else 36f
+                        val destino = RectF(
+                            ANCHO - MARGEN - lado,
+                            yy - 9f,
+                            ANCHO - MARGEN,
+                            yy - 9f + lado
+                        )
+                        canvas.drawBitmap(logo, null, destino, Paint(Paint.ANTI_ALIAS_FLAG))
+                    }
+                    if (institucional) {
+                        canvas.drawLine(MARGEN, yy + altoMarca - 6f, ANCHO - MARGEN, yy + altoMarca - 6f, trazo)
+                    }
                     yy += altoTituloResto - 9f
                 }
 
