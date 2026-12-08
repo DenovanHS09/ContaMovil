@@ -545,15 +545,15 @@ private fun MovimientoDialog(
                 SelectorInventario("Tipo", tipo, listOf(
                     "ENTRADA", "SALIDA", "AJUSTE_POSITIVO", "AJUSTE_NEGATIVO", "TRANSFERENCIA"
                 ), { tipo = it })
-                SelectorInventario("Producto", productos.firstOrNull { it.id == productoId }?.let { "${it.codigo} · ${it.nombre}" }
+                SelectorIdInventario("Producto", productos.firstOrNull { it.id == productoId }?.let { "${it.codigo} · ${it.nombre}" }
                     ?: "Seleccionar producto",
                     productos.map { it.id to "${it.codigo} · ${it.nombre}" }, { productoId = it })
                 if (tipo in setOf("SALIDA", "AJUSTE_NEGATIVO", "TRANSFERENCIA")) {
-                    SelectorInventario("Almacén de origen", almacenes.firstOrNull { it.id == origenId }?.nombre
+                    SelectorIdInventario("Almacén de origen", almacenes.firstOrNull { it.id == origenId }?.nombre
                         ?: "Seleccionar origen", almacenes.map { it.id to it.nombre }, { origenId = it })
                 }
                 if (tipo in setOf("ENTRADA", "AJUSTE_POSITIVO", "TRANSFERENCIA")) {
-                    SelectorInventario("Almacén de destino", almacenes.firstOrNull { it.id == destinoId }?.nombre
+                    SelectorIdInventario("Almacén de destino", almacenes.firstOrNull { it.id == destinoId }?.nombre
                         ?: "Seleccionar destino", almacenes.map { it.id to it.nombre }, { destinoId = it })
                 }
                 OutlinedTextField(cantidad, { cantidad = it }, label = { Text("Cantidad") }, singleLine = true)
@@ -603,7 +603,7 @@ private fun SelectorInventario(
 }
 
 @Composable
-private fun SelectorInventario(
+private fun SelectorIdInventario(
     etiqueta: String,
     valor: String,
     opciones: List<Pair<Long, String>>,
