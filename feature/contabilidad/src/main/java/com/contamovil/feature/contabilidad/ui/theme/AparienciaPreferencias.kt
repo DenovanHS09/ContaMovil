@@ -9,7 +9,8 @@ import androidx.compose.runtime.setValue
 data class AparienciaConfig(
     val tema: String = TEMA_SISTEMA,
     val escalaTexto: String = TEXTO_SISTEMA,
-    val familiaFuente: String = FUENTE_ROBOTO
+    val familiaFuente: String = FUENTE_ROBOTO,
+    val paleta: String = PALETA_TURQUESA
 )
 
 const val TEMA_SISTEMA = "sistema"
@@ -22,12 +23,17 @@ const val FUENTE_INTER = "inter"
 const val FUENTE_SOURCE_SANS_PRO = "source_sans_pro"
 const val FUENTE_SERIF = "serif"
 const val FUENTE_MONO = "mono"
+const val PALETA_TURQUESA = "turquesa"
+const val PALETA_AZUL = "azul"
+const val PALETA_VIOLETA = "violeta"
+const val PALETA_VERDE = "verde"
 
 object AparienciaPreferencias {
     private const val PREFS = "contamovil_apariencia"
     private const val KEY_TEMA = "tema"
     private const val KEY_TEXTO = "escala_texto"
     private const val KEY_FUENTE = "familia_fuente"
+    private const val KEY_PALETA = "paleta"
 
     var config by mutableStateOf(AparienciaConfig())
         private set
@@ -37,13 +43,15 @@ object AparienciaPreferencias {
         config = AparienciaConfig(
             tema = p.getString(KEY_TEMA, TEMA_SISTEMA) ?: TEMA_SISTEMA,
             escalaTexto = p.getString(KEY_TEXTO, TEXTO_SISTEMA) ?: TEXTO_SISTEMA,
-            familiaFuente = p.getString(KEY_FUENTE, FUENTE_ROBOTO) ?: FUENTE_ROBOTO
+            familiaFuente = p.getString(KEY_FUENTE, FUENTE_ROBOTO) ?: FUENTE_ROBOTO,
+            paleta = p.getString(KEY_PALETA, PALETA_TURQUESA) ?: PALETA_TURQUESA
         )
     }
 
     fun guardarTema(context: Context, valor: String) = actualizar(context, config.copy(tema = valor), KEY_TEMA, valor)
     fun guardarTexto(context: Context, valor: String) = actualizar(context, config.copy(escalaTexto = valor), KEY_TEXTO, valor)
     fun guardarFuente(context: Context, valor: String) = actualizar(context, config.copy(familiaFuente = valor), KEY_FUENTE, valor)
+    fun guardarPaleta(context: Context, valor: String) = actualizar(context, config.copy(paleta = valor), KEY_PALETA, valor)
 
     private fun actualizar(context: Context, nuevo: AparienciaConfig, clave: String, valor: String) {
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
