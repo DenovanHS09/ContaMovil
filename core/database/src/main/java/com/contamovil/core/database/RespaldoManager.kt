@@ -23,9 +23,9 @@ import kotlin.system.exitProcess
 /**
  * Respaldo y restauración de la base de datos completa.
  *
- * Las copias se generan con VACUUM INTO: SQLite produce una instantánea coherente
- * aunque existan escrituras concurrentes. No se vuelve al método inseguro de copiar
- * directamente el archivo principal después de un checkpoint del WAL.
+ * Los respaldos portátiles se generan desde SQLCipher mediante sqlcipher_export
+ * y se cifran en formato CMBK v2. La restauración importa a un staging SQLCipher,
+ * conserva un rollback cifrado y solo sustituye la base tras cerrar Room.
  */
 @Singleton
 class RespaldoManager @Inject constructor(
