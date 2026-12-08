@@ -11,9 +11,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -34,87 +36,116 @@ fun PerfilInicialScreen(vm: PerfilInicialViewModel = hiltViewModel()) {
         TitularidadEntidad.ORGANIZACIONES -> listOf("ENTIDAD_ORGANIZACION" to "Entidad de organización política, de masas o social")
         else -> listOf("TCP" to "Trabajador por cuenta propia")
     }
+    val titulares = listOf(
+        TitularidadEntidad.ESTATAL to "Estatal",
+        TitularidadEntidad.PRIVADA to "Privada",
+        TitularidadEntidad.MIXTA to "Mixta",
+        TitularidadEntidad.ORGANIZACIONES to "Organizaciones políticas, de masas y sociales",
+        TitularidadEntidad.PERSONA_NATURAL to "Persona natural"
+    )
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text("Configuremos tu negocio", style = MaterialTheme.typography.headlineMedium)
-        Text(
-            "Estos datos identifican la entidad y permiten preparar la configuración contable. " +
-                "Las asignaciones normativas que aún requieren comprobación quedarán pendientes.",
-            style = MaterialTheme.typography.bodyMedium
-        )
-        OutlinedTextField(
-            value = s.nombre, onValueChange = vm::nombre,
-            label = { Text("Nombre o razón social *") }, modifier = Modifier.fillMaxWidth(),
-            singleLine = true
-        )
-        OutlinedTextField(
-            value = s.direccion, onValueChange = vm::direccion,
-            label = { Text("Dirección del negocio") }, modifier = Modifier.fillMaxWidth()
-        )
-        Text("Titularidad", style = MaterialTheme.typography.titleMedium)
-        val titulares = listOf(
-            TitularidadEntidad.ESTATAL to "Estatal",
-            TitularidadEntidad.PRIVADA to "Privada",
-            TitularidadEntidad.MIXTA to "Mixta",
-            TitularidadEntidad.ORGANIZACIONES to "Organizaciones políticas, de masas y sociales",
-            TitularidadEntidad.PERSONA_NATURAL to "Persona natural"
-        )
-        titulares.forEach { (valor, etiqueta) ->
-            Row(
-                Modifier.fillMaxWidth().clickable { vm.titularidad(valor) },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                RadioButton(selected = s.titularidad == valor, onClick = { vm.titularidad(valor) })
-                Text(etiqueta)
-            }
-        }
-        Text("Forma jurídica o categoría", style = MaterialTheme.typography.titleMedium)
-        opciones.forEach { (valor, etiqueta) ->
-            Row(
-                Modifier.fillMaxWidth().clickable { vm.forma(valor) },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                RadioButton(selected = s.forma == valor, onClick = { vm.forma(valor) })
-                Text(etiqueta)
-            }
-        }
-        if (s.titularidad == TitularidadEntidad.ESTATAL) {
-            OutlinedTextField(
-                value = s.organismo, onValueChange = vm::organismo,
-                label = { Text("Ministerio u organismo") }, modifier = Modifier.fillMaxWidth()
-            )
-        }
-        OutlinedTextField(
-            value = s.actividad, onValueChange = vm::actividad,
-            label = { Text("Actividad económica principal") }, modifier = Modifier.fillMaxWidth()
-        )
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Asignación contable inicial", style = MaterialTheme.typography.titleSmall)
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("Configuremos tu negocio", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
                 Text(
-                    when (s.forma) {
-                        "EMPRESA_ESTATAL" -> "Se identifica el nomenclador empresarial (Res. 494/2016 y 407/2019). La asignación queda provisional hasta validar las adecuaciones de la entidad."
-                        "MIPYME_PRIVADA" -> "Se identifica como referencia el nomenclador empresarial. La variante patrimonial queda pendiente de validación."
-                        "TCP" -> "No se asigna automáticamente un nomenclador empresarial. El régimen específico debe determinarse según la normativa aplicable."
-                        else -> "La asignación del nomenclador queda pendiente de documentación normativa específica."
-                    },
-                    style = MaterialTheme.typography.bodySmall
+                    "Estos datos identifican la entidad y permiten preparar la configuración contable. Las asignaciones normativas que aún requieren comprobación quedarán pendientes.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Identidad", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                    OutlinedTextField(
+                        value = s.nombre, onValueChange = vm::nombre,
+                        label = { Text("Nombre o razón social *") }, modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = s.direccion, onValueChange = vm::direccion,
+                        label = { Text("Dirección del negocio") }, modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text("Titularidad", style = MaterialTheme.typography.titleMedium)
+                    titulares.forEach { (valor, etiqueta) ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { vm.titularidad(valor) }.padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = s.titularidad == valor, onClick = { vm.titularidad(valor) })
+                            Text(etiqueta, color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                }
+            }
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text("Forma jurídica o categoría", style = MaterialTheme.typography.titleMedium)
+                    opciones.forEach { (valor, etiqueta) ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { vm.forma(valor) }.padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = s.forma == valor, onClick = { vm.forma(valor) })
+                            Text(etiqueta, color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                    if (s.titularidad == TitularidadEntidad.ESTATAL) {
+                        OutlinedTextField(
+                            value = s.organismo, onValueChange = vm::organismo,
+                            label = { Text("Ministerio u organismo") }, modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    OutlinedTextField(
+                        value = s.actividad, onValueChange = vm::actividad,
+                        label = { Text("Actividad económica principal") }, modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Asignación contable inicial", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Text(
+                        when (s.forma) {
+                            "EMPRESA_ESTATAL" -> "Se identifica el nomenclador empresarial (Res. 494/2016 y 407/2019). La asignación queda provisional hasta validar las adecuaciones de la entidad."
+                            "MIPYME_PRIVADA" -> "Se identifica como referencia el nomenclador empresarial. La variante patrimonial queda pendiente de validación."
+                            "TCP" -> "No se asigna automáticamente un nomenclador empresarial. El régimen específico debe determinarse según la normativa aplicable."
+                            else -> "La asignación del nomenclador queda pendiente de documentación normativa específica."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+            }
+            s.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            Button(
+                onClick = { vm.guardar { } },
+                enabled = !s.guardando && s.nombre.isNotBlank(),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (s.guardando) "Guardando…" else "Guardar perfil y continuar") }
+            Text(
+                "El logotipo, los datos adicionales y la configuración detallada podrán completarse posteriormente desde Ajustes.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
-        s.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Button(
-            onClick = { vm.guardar { } },
-            enabled = !s.guardando && s.nombre.isNotBlank(),
-            modifier = Modifier.fillMaxWidth()
-        ) { Text(if (s.guardando) "Guardando…" else "Guardar perfil y continuar") }
-        Text(
-            "El logotipo, los datos adicionales y la configuración detallada podrán completarse posteriormente desde Ajustes.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }
