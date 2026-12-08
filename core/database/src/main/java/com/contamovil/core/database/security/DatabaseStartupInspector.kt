@@ -3,7 +3,6 @@ package com.contamovil.core.database.security
 import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase as FrameworkSQLiteDatabase
-import android.database.sqlite.SQLiteException
 import java.io.File
 import java.io.IOException
 import net.zetetic.database.sqlcipher.SQLiteDatabase as SQLCipherDatabase
@@ -15,13 +14,17 @@ import net.zetetic.database.sqlcipher.SQLiteDatabase as SQLCipherDatabase
  * proceso mantenga abierta la base. SQLCIPHER solo se declara cuando la clave
  * local abre la base y supera integridad, claves foráneas y versión.
  *
+ * Acepta las versiones de esquema que la aplicación todavía puede migrar
+ * mediante Room, no únicamente la versión más reciente.
+ *
  * No detecta ni recupera marcadores de rollback: el llamador debe suministrar
  * ese estado a [inspect] después de consultar el mecanismo de restauración.
  */
 class DatabaseStartupInspector(
     context: Context,
     private val keyManager: DatabaseKeyManager = DatabaseKeyManager(context),
-    private val expectedVersion: Int = DATABASE_VERSION
+    private val expectedVersion: Int = DATABASE_VERSION,
+    private val minimumSupportedVersion: Int = MINIMUM_SUPPORTED_DATABASE_VERSION
 ) {
     private val pendingKeyFile = File(
         context.noBackupFilesDir,
@@ -31,6 +34,9 @@ class DatabaseStartupInspector(
     init {
         require(expectedVersion > 0) {
             "La versión esperada de la base de datos debe ser positiva."
+        }
+        require(minimumSupportedVersion in 1..expectedVersion) {
+            "El intervalo de versiones compatibles de la base de datos no es válido."
         }
     }
 
@@ -140,7 +146,7 @@ class DatabaseStartupInspector(
             return if (validatePlaintextDatabase(databaseFile)) {
                 DatabaseInspection(
                     DatabaseFileState.SQLITE_PLAINTEXT,
-                    "La cabecera y las comprobaciones SQLite son válidas."
+                    "La cabecera, integridad, claves foráneas y versión Room son válidas."
                 )
             } else {
                 DatabaseInspection(
@@ -202,9 +208,9 @@ class DatabaseStartupInspector(
                 assertNoForeignKeyErrors(
                     it.rawQuery("PRAGMA foreign_key_check", null)
                 )
-                readUserVersion(
-                    it.rawQuery("PRAGMA user_version", null)
-                ) == expectedVersion
+                isSupportedRoomVersion(
+                    readUserVersion(it.rawQuery("PRAGMA user_version", null))
+                )
             }
         } catch (exception: Exception) {
             false
@@ -245,17 +251,22 @@ class DatabaseStartupInspector(
                         emptyArray<String>()
                     )
                 )
-                readUserVersion(
-                    it.rawQuery(
-                        "PRAGMA user_version",
-                        emptyArray<String>()
+                isSupportedRoomVersion(
+                    readUserVersion(
+                        it.rawQuery(
+                            "PRAGMA user_version",
+                            emptyArray<String>()
+                        )
                     )
-                ) == expectedVersion
+                )
             }
         } catch (exception: Exception) {
             false
         }
     }
+
+    private fun isSupportedRoomVersion(version: Int): Boolean =
+        version in minimumSupportedVersion..expectedVersion
 
     private fun assertIntegrity(
         cursor: Cursor,
@@ -315,6 +326,7 @@ class DatabaseStartupInspector(
 
     companion object {
         private const val DATABASE_VERSION = 9
+        private const val MINIMUM_SUPPORTED_DATABASE_VERSION = 1
         private const val KEY_SIZE_BYTES = 32
         private const val SQLCIPHER_LIBRARY = "sqlcipher"
         private val SQLITE_HEADER_BYTES =
