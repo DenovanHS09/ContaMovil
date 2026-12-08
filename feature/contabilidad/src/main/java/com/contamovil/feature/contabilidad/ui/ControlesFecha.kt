@@ -35,7 +35,7 @@ import java.util.Locale
 private val FORMATO_CALENDARIO = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale("es"))
 
 @Composable
-fun CampoFechaCalendario(
+internal fun celdasMes(mes: YearMonth): List<LocalDate?> {\n    val desplazamiento = mes.atDay(1).dayOfWeek.value - 1\n    return List(desplazamiento) { null } + (1..mes.lengthOfMonth()).map { mes.atDay(it) }\n}\n\n@Composable\nfun CampoFechaCalendario(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
@@ -81,10 +81,7 @@ fun CalendarioMensualDialog(
 ) {
     var mes by remember(fechaInicial) { mutableStateOf(YearMonth.from(fechaInicial)) }
     val hoy = LocalDate.now()
-    val primerDia = mes.atDay(1)
-    val desplazamiento = primerDia.dayOfWeek.value - 1
-    val total = mes.lengthOfMonth()
-    val celdas = List(desplazamiento) { null } + (1..total).map { mes.atDay(it) }
+    val celdas = celdasMes(mes)
 
     AlertDialog(
         onDismissRequest = onCerrar,
@@ -155,7 +152,7 @@ fun BotonVolverCircular(onClick: () -> Unit, descripcion: String = "Volver") {
     TextButton(onClick = onClick, shape = CircleShape,
         modifier = Modifier.size(44.dp).clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceVariant)) {
-        Text("‹", style = MaterialTheme.typography.headlineMedium,
+        Text("←", style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
