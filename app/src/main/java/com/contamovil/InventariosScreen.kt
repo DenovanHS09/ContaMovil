@@ -85,7 +85,7 @@ class InventariosViewModel @Inject constructor(
     private val existenciasDao: ExistenciaInventarioDao,
     private val clientesDao: ClienteInventarioDao,
     private val preciosDao: PrecioInventarioDao,
-    movimientosDao: MovimientoInventarioDao
+    private val movimientosDao: MovimientoInventarioDao
 ) : ViewModel() {
     val productos = productosDao.observarTodos()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
