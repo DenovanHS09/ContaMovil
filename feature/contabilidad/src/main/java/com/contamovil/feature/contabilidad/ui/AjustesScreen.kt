@@ -3,6 +3,7 @@ package com.contamovil.feature.contabilidad.ui
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -855,7 +856,8 @@ fun AjustesScreen(
                 if (categoria != null) BotonVolverCircular(onClick = { categoria = null })
             })
         }) { padding ->
-            if (categoria == null) {
+            Crossfade(targetState = categoria, label = "ajustes-categoria") { categoriaActual ->
+                if (categoriaActual == null) {
                 Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Organiza y personaliza ContaMovil desde estas categorías.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     categoriasAjustes.forEach { item ->
@@ -876,12 +878,13 @@ fun AjustesScreen(
                     }
                 }
             } else {
-                AjustesCategoriaScreen(categoria = categoria!!,
+                AjustesCategoriaScreen(categoria = categoriaActual,
                     onVerNormativa = { verNormativa = true },
                     onEditarPerfil = { editarPerfil = true },
                     onVerBienvenida = onVerBienvenida,
                     modifier = Modifier.padding(padding),
-                    abrirSelectorRestauracion = abrirRespaldosInicial && categoria == RESPALDOS)
+                    abrirSelectorRestauracion = abrirRespaldosInicial && categoriaActual == RESPALDOS)
+                }
             }
         }
     }
