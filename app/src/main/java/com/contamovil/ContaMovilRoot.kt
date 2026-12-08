@@ -6,10 +6,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +15,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.compose.runtime.collectAsState
 import com.contamovil.feature.contabilidad.ui.AjustesScreen
 import com.contamovil.feature.contabilidad.ui.ContabilidadScreen
 import com.contamovil.feature.contabilidad.ui.PerfilInicialScreen
@@ -38,6 +36,7 @@ private const val KEY_BIENVENIDA_VISTA = "bienvenida_vista"
 fun ContaMovilRoot() {
     var moduloSeleccionado by rememberSaveable { mutableStateOf<String?>(null) }
     var ajustesAbiertos by rememberSaveable { mutableStateOf(false) }
+    var abrirRespaldos by rememberSaveable { mutableStateOf(false) }
     var confirmarSalida by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val perfilVm: PerfilInicialViewModel = hiltViewModel()
@@ -49,18 +48,27 @@ fun ContaMovilRoot() {
                 .getBoolean(KEY_BIENVENIDA_VISTA, false)
         )
     }
+    var mostrarEleccionInicio by rememberSaveable { mutableStateOf(false) }
 
     fun cerrarBienvenida() {
         context.getSharedPreferences(PREFS_BIENVENIDA, Context.MODE_PRIVATE)
             .edit().putBoolean(KEY_BIENVENIDA_VISTA, true).apply()
         mostrarBienvenida = false
+        if (perfilCargado && perfil == null) mostrarEleccionInicio = true
     }
 
-    BackHandler(enabled = mostrarBienvenida || ajustesAbiertos || moduloSeleccionado != null || !confirmarSalida) {
+    BackHandler(
+        enabled = mostrarBienvenida || mostrarEleccionInicio || ajustesAbiertos ||
+            moduloSeleccionado != null || !confirmarSalida
+    ) {
         when {
             mostrarBienvenida -> cerrarBienvenida()
+            mostrarEleccionInicio -> mostrarEleccionInicio = false
             confirmarSalida -> confirmarSalida = false
-            ajustesAbiertos -> ajustesAbiertos = false
+            ajustesAbiertos -> {
+                ajustesAbiertos = false
+                abrirRespaldos = false
+            }
             moduloSeleccionado != null -> moduloSeleccionado = null
             else -> confirmarSalida = true
         }
@@ -73,8 +81,14 @@ fun ContaMovilRoot() {
                     CircularProgressIndicator()
                 }
             }
+            mostrarBienvenida || mostrarEleccionInicio -> {
+                // No mostrar el asistente empresarial detrás de los diálogos iniciales.
+            }
             perfil == null -> PerfilInicialScreen(vm = perfilVm)
-            ajustesAbiertos -> AjustesScreen(onVerBienvenida = { mostrarBienvenida = true })
+            ajustesAbiertos -> AjustesScreen(
+                onVerBienvenida = { mostrarBienvenida = true },
+                abrirRespaldosInicial = abrirRespaldos
+            )
             moduloSeleccionado == "contabilidad" -> ContabilidadScreen(
                 onVolverPanel = { moduloSeleccionado = null }
             )
@@ -89,7 +103,38 @@ fun ContaMovilRoot() {
         BienvenidaContaMovil(onContinuar = { cerrarBienvenida() })
     }
 
-    if (confirmarSalida) {
+    if (mostrarEleccionInicio) {
+        AlertDialog(
+            onDismissRequest = { },
+            title = { Text("¿Cómo deseas comenzar?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Puedes configurar una entidad nueva o recuperar la información de un respaldo CMBK.")
+                    Text(
+                        "Si eliges restaurar, podrás seleccionar el archivo y continuar con la validación y contraseña.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { mostrarEleccionInicio = false }) {
+                    Text("Es mi primera vez")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    mostrarEleccionInicio = false
+                    abrirRespaldos = true
+                    ajustesAbiertos = true
+                }) {
+                    Text("Tengo un respaldo")
+                }
+            }
+        )
+    }
+
+    if ( (mostrarBienvenida || mostrarEleccionInicio).not() && confirmarSalida) {
         AlertDialog(
             onDismissRequest = { confirmarSalida = false },
             title = { Text("¿Deseas salir de ContaMovil?") },
@@ -115,7 +160,7 @@ private fun BienvenidaContaMovil(onContinuar: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Bienvenido a ContaMovil", style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "Tu espacio de gestión contable",
+                    "Tu información contable, organizada y protegida",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -124,23 +169,23 @@ private fun BienvenidaContaMovil(onContinuar: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "ContaMovil es una aplicación Android para organizar la información contable de una entidad y facilitar el trabajo diario desde el teléfono."
+                    "ContaMovil te ayuda a organizar la información contable de tu entidad desde el teléfono."
                 )
-                Text("¿Qué puedes hacer?")
-                Text("• Configurar el perfil de tu empresa o actividad.")
-                Text("• Administrar cuentas y registrar comprobantes contables.")
+                Text("Desde sus módulos podrás:")
+                Text("• Configurar los datos de tu negocio.")
+                Text("• Administrar cuentas y registrar comprobantes.")
                 Text("• Consultar diarios, mayores, balances e informes.")
-                Text("• Proteger y trasladar tus datos mediante respaldos cifrados.")
+                Text("• Crear copias cifradas para proteger y trasladar tus datos.")
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    "Al continuar, podrás configurar directamente tu negocio. Después accederás al espacio de trabajo y a los módulos disponibles.",
+                    "Al continuar, elegirás si vas a configurar una entidad por primera vez o recuperar una copia de seguridad.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = onContinuar) { Text("Configurar mi negocio") }
+            TextButton(onClick = onContinuar) { Text("Continuar") }
         }
     )
 }
