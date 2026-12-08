@@ -7,6 +7,9 @@ import androidx.room.Query
 import androidx.room.Transaction
 import com.contamovil.core.database.entity.*
 import kotlinx.coroutines.flow.Flow
+import java.math.BigInteger
+import java.time.DateTimeException
+import java.time.LocalDate
 
 @Dao
 interface ProductoInventarioDao {
@@ -87,7 +90,7 @@ interface ExistenciaInventarioDao {
     @Query("SELECT * FROM existencias WHERE productoId = :productoId AND almacenId = :almacenId LIMIT 1")
     suspend fun obtener(productoId: Long, almacenId: Long): ExistenciaEntity?
 
-    @Query("UPDATE existencias SET minimoMilli = :minimo, actualizadoEn = :ahora WHERE productoId = :productoId AND almacenId = :almacenId")
+    @Query("UPDATE existencias SET minimoMilli = :minimo, actualizadoEn = :ahora WHERE productoId = :productoId AND almacenId = :almacenId AND :minimo >= 0")
     suspend fun actualizarMinimo(productoId: Long, almacenId: Long, minimo: Long, ahora: Long): Int
 }
 
@@ -133,8 +136,28 @@ interface PrecioInventarioDao {
     """)
     fun observarHistorial(listaId: Long, productoId: Long): Flow<List<PrecioProductoEntity>>
 
+    @Query("""
+        SELECT COUNT(*) FROM precios_productos
+        WHERE listaPrecioId = :listaId AND productoId = :productoId
+          AND (:hasta IS NULL OR vigenteDesde <= :hasta)
+          AND (vigenteHasta IS NULL OR vigenteHasta >= :desde)
+    """)
+    suspend fun contarSolapamientos(listaId: Long, productoId: Long, desde: Long, hasta: Long?): Int
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun registrarPrecio(precio: PrecioProductoEntity): Long
+
+    @Transaction
+    suspend fun registrarPrecioSinSolapamiento(precio: PrecioProductoEntity): Long {
+        require(precio.precioCentavos >= 0L) { "El precio no puede ser negativo." }
+        require(precio.vigenteHasta == null || precio.vigenteHasta >= precio.vigenteDesde) {
+            "La fecha final de vigencia no puede ser anterior a la inicial."
+        }
+        require(contarSolapamientos(
+            precio.listaPrecioId, precio.productoId, precio.vigenteDesde, precio.vigenteHasta
+        ) == 0) { "El período se solapa con otro precio de la misma lista y producto." }
+        return registrarPrecio(precio)
+    }
 }
 
 data class NuevaLineaMovimiento(
@@ -170,14 +193,16 @@ abstract class MovimientoInventarioDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     protected abstract suspend fun asegurarExistencia(existencia: ExistenciaEntity): Long
 
+    @Query("SELECT * FROM existencias WHERE productoId = :productoId AND almacenId = :almacenId LIMIT 1")
+    protected abstract suspend fun leerExistencia(productoId: Long, almacenId: Long): ExistenciaEntity?
+
     @Query("""
         UPDATE existencias
-        SET cantidadMilli = cantidadMilli + :delta, actualizadoEn = :ahora
+        SET cantidadMilli = :cantidad, costoPromedioCentavos = :costo, actualizadoEn = :ahora
         WHERE productoId = :productoId AND almacenId = :almacenId
-          AND cantidadMilli + :delta >= 0
     """)
-    protected abstract suspend fun aplicarVariacion(
-        productoId: Long, almacenId: Long, delta: Long, ahora: Long
+    protected abstract suspend fun guardarExistencia(
+        productoId: Long, almacenId: Long, cantidad: Long, costo: Long, ahora: Long
     ): Int
 
     @Query("SELECT COUNT(*) FROM productos WHERE id IN (:ids) AND activo = 1")
@@ -186,26 +211,47 @@ abstract class MovimientoInventarioDao {
     @Query("SELECT COUNT(*) FROM almacenes WHERE id = :id AND activo = 1")
     protected abstract suspend fun contarAlmacenActivo(id: Long): Int
 
+    @Query("SELECT COUNT(*) FROM clientes_inventario WHERE id = :id AND activo = 1")
+    protected abstract suspend fun contarClienteActivo(id: Long): Int
+
+    @Query("SELECT COUNT(*) FROM comprobantes WHERE id = :id AND anuladoEn IS NULL")
+    protected abstract suspend fun contarComprobanteValido(id: Long): Int
+
     /**
-     * Registra cabecera, líneas y variaciones de existencias en una sola transacción.
-     * Un fallo (incluida una salida superior al saldo) revierte todo el movimiento.
+     * Registra cabecera, detalles y existencias en una transacción única.
+     * Las entradas y transferencias recalculan el costo promedio ponderado;
+     * las salidas conservan el costo medio hasta agotar el saldo.
      */
     @Transaction
     open suspend fun registrar(nuevo: NuevoMovimientoInventario): Long {
         val tipos = setOf("ENTRADA", "SALIDA", "AJUSTE_POSITIVO", "AJUSTE_NEGATIVO", "TRANSFERENCIA")
         require(nuevo.tipo in tipos) { "Tipo de movimiento no válido." }
         require(nuevo.lineas.isNotEmpty()) { "El movimiento debe contener al menos un producto." }
+        try {
+            LocalDate.ofEpochDay(nuevo.fecha)
+        } catch (_: DateTimeException) {
+            throw IllegalArgumentException("La fecha del movimiento no es válida.")
+        }
         require(nuevo.lineas.map { it.productoId }.distinct().size == nuevo.lineas.size) {
             "No repitas un producto en el mismo movimiento; consolida sus cantidades."
         }
         nuevo.lineas.forEachIndexed { index, linea ->
-            require(linea.productoId > 0 && linea.cantidadMilli > 0) { "Línea ${index + 1}: producto o cantidad no válidos." }
-            require(linea.costoUnitarioCentavos >= 0 && (linea.precioUnitarioCentavos == null || linea.precioUnitarioCentavos >= 0)) {
+            require(linea.productoId > 0L && linea.cantidadMilli > 0L) {
+                "Línea ${index + 1}: producto o cantidad no válidos."
+            }
+            require(linea.costoUnitarioCentavos >= 0L &&
+                (linea.precioUnitarioCentavos == null || linea.precioUnitarioCentavos >= 0L)) {
                 "Línea ${index + 1}: los importes no pueden ser negativos."
             }
         }
         val ids = nuevo.lineas.map { it.productoId }
         require(contarProductosActivos(ids) == ids.size) { "Hay productos inexistentes o inactivos." }
+        nuevo.clienteId?.let {
+            require(contarClienteActivo(it) == 1) { "El cliente no existe o está inactivo." }
+        }
+        nuevo.comprobanteId?.let {
+            require(contarComprobanteValido(it) == 1) { "El comprobante no existe o está anulado." }
+        }
 
         val necesitaOrigen = nuevo.tipo in setOf("SALIDA", "AJUSTE_NEGATIVO", "TRANSFERENCIA")
         val necesitaDestino = nuevo.tipo in setOf("ENTRADA", "AJUSTE_POSITIVO", "TRANSFERENCIA")
@@ -218,10 +264,26 @@ abstract class MovimientoInventarioDao {
             require(contarAlmacenActivo(destino) == 1) { "El almacén de destino no existe o está inactivo." }
         } else require(nuevo.almacenDestinoId == null) { "Este tipo de movimiento no utiliza almacén de destino." }
         if (nuevo.tipo == "TRANSFERENCIA") {
-            require(nuevo.almacenOrigenId != nuevo.almacenDestinoId) { "El origen y el destino deben ser distintos." }
+            require(nuevo.almacenOrigenId != nuevo.almacenDestinoId) {
+                "El origen y el destino deben ser distintos."
+            }
         }
 
         val ahora = System.currentTimeMillis()
+        val lineasValidadas = nuevo.lineas.map { linea ->
+            var costoAplicado = linea.costoUnitarioCentavos
+            if (necesitaOrigen) {
+                val origen = requireNotNull(nuevo.almacenOrigenId)
+                val existencia = leerExistencia(linea.productoId, origen)
+                    ?: throw IllegalStateException("No existe saldo del producto en el almacén de origen.")
+                require(existencia.cantidadMilli >= linea.cantidadMilli) {
+                    "Existencia insuficiente para el producto ${linea.productoId} en el almacén de origen."
+                }
+                costoAplicado = existencia.costoPromedioCentavos
+            }
+            linea.copy(costoUnitarioCentavos = costoAplicado)
+        }
+
         val id = insertarCabecera(
             MovimientoInventarioEntity(
                 numero = siguienteNumero(),
@@ -236,7 +298,7 @@ abstract class MovimientoInventarioDao {
                 creadoEn = ahora
             )
         )
-        insertarDetalles(nuevo.lineas.map {
+        insertarDetalles(lineasValidadas.map {
             DetalleMovimientoInventarioEntity(
                 movimientoId = id,
                 productoId = it.productoId,
@@ -245,20 +307,41 @@ abstract class MovimientoInventarioDao {
                 precioUnitarioCentavos = it.precioUnitarioCentavos
             )
         })
-        for (linea in nuevo.lineas) {
+
+        for (linea in lineasValidadas) {
             if (necesitaOrigen) {
                 val origen = requireNotNull(nuevo.almacenOrigenId)
-                asegurarExistencia(ExistenciaEntity(productoId = linea.productoId, almacenId = origen, actualizadoEn = ahora))
-                check(aplicarVariacion(linea.productoId, origen, -linea.cantidadMilli, ahora) == 1) {
-                    "Existencia insuficiente para el producto ${linea.productoId} en el almacén de origen."
-                }
+                asegurarExistencia(ExistenciaEntity(
+                    productoId = linea.productoId, almacenId = origen, actualizadoEn = ahora
+                ))
+                val actual = requireNotNull(leerExistencia(linea.productoId, origen))
+                val nuevaCantidad = Math.subtractExact(actual.cantidadMilli, linea.cantidadMilli)
+                val nuevoCosto = if (nuevaCantidad == 0L) 0L else actual.costoPromedioCentavos
+                check(guardarExistencia(
+                    linea.productoId, origen, nuevaCantidad, nuevoCosto, ahora
+                ) == 1) { "No se pudo actualizar el almacén de origen." }
             }
             if (necesitaDestino) {
                 val destino = requireNotNull(nuevo.almacenDestinoId)
-                asegurarExistencia(ExistenciaEntity(productoId = linea.productoId, almacenId = destino, actualizadoEn = ahora))
-                check(aplicarVariacion(linea.productoId, destino, linea.cantidadMilli, ahora) == 1) {
-                    "No se pudo actualizar la existencia en el almacén de destino."
+                asegurarExistencia(ExistenciaEntity(
+                    productoId = linea.productoId, almacenId = destino, actualizadoEn = ahora
+                ))
+                val actual = requireNotNull(leerExistencia(linea.productoId, destino))
+                val nuevaCantidad = Math.addExact(actual.cantidadMilli, linea.cantidadMilli)
+                val nuevoCosto = if (actual.cantidadMilli == 0L) {
+                    linea.costoUnitarioCentavos
+                } else {
+                    val valorAnterior = BigInteger.valueOf(actual.cantidadMilli)
+                        .multiply(BigInteger.valueOf(actual.costoPromedioCentavos))
+                    val valorEntrada = BigInteger.valueOf(linea.cantidadMilli)
+                        .multiply(BigInteger.valueOf(linea.costoUnitarioCentavos))
+                    valorAnterior.add(valorEntrada)
+                        .divide(BigInteger.valueOf(nuevaCantidad))
+                        .longValueExact()
                 }
+                check(guardarExistencia(
+                    linea.productoId, destino, nuevaCantidad, nuevoCosto, ahora
+                ) == 1) { "No se pudo actualizar la existencia en el almacén de destino." }
             }
         }
         return id
