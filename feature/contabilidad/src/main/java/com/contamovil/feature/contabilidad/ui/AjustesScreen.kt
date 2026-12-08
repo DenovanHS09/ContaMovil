@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +41,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.contamovil.feature.contabilidad.data.nombreVisible
+import com.contamovil.feature.contabilidad.export.PDF_CLASICA
+import com.contamovil.feature.contabilidad.export.PDF_COMPACTA
+import com.contamovil.feature.contabilidad.export.PDF_INSTITUCIONAL
+import com.contamovil.feature.contabilidad.export.PdfPreferencias
 import com.contamovil.feature.contabilidad.ui.theme.AparienciaPreferencias
 import com.contamovil.feature.contabilidad.ui.theme.TEMA_SISTEMA
 import com.contamovil.feature.contabilidad.ui.theme.TEMA_CLARO
@@ -211,11 +216,61 @@ private fun AjustesCategoriaScreen(
                 Text("La asignación del plan contable debe respetar la clasificación del perfil empresarial y la documentación normativa verificada.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             INFORMES -> {
-                Card { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Informes y documentos", style = MaterialTheme.typography.titleMedium)
-                    Text("Aquí se agruparán las preferencias de presentación y exportación de informes PDF y Excel.")
-                    Text("La personalización de encabezados con el nombre y logotipo de la empresa se incorporará cuando se complete la integración con los generadores de documentos.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } }
+                val pdf = PdfPreferencias.config
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        "Personaliza la presentación de los informes PDF. El nombre y el logotipo se toman del perfil empresarial.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Card {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Plantilla PDF", style = MaterialTheme.typography.titleMedium)
+                            listOf(
+                                PDF_CLASICA to ("Clásica" to "Presentación sobria y tradicional."),
+                                PDF_INSTITUCIONAL to ("Institucional" to "Identidad visual destacada y acento de color."),
+                                PDF_COMPACTA to ("Compacta" to "Encabezados y tipografía reducidos para aprovechar el espacio.")
+                            ).forEach { (valor, detalle) ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    RadioButton(
+                                        selected = pdf.plantilla == valor,
+                                        onClick = { PdfPreferencias.guardarPlantilla(context, valor) }
+                                    )
+                                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                        Text(detalle.first, style = MaterialTheme.typography.bodyLarge)
+                                        Text(detalle.second, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Text("Elementos del encabezado", style = MaterialTheme.typography.titleSmall)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(
+                                    checked = pdf.mostrarLogo,
+                                    onCheckedChange = { PdfPreferencias.guardarMostrarLogo(context, it) }
+                                )
+                                Text("Mostrar logotipo del perfil")
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(
+                                    checked = pdf.mostrarDireccion,
+                                    onCheckedChange = { PdfPreferencias.guardarMostrarDireccion(context, it) }
+                                )
+                                Text("Mostrar dirección de la empresa")
+                            }
+                        }
+                    }
+                    Card {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text("Identidad empresarial", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Completa el nombre, la dirección y el logotipo desde Empresa → Perfil empresarial. Los cambios se aplicarán a las próximas exportaciones PDF; Excel conserva su estructura de datos.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
             }
             ACTUALIZACIONES -> ActualizadorGitHub()
             RESPALDOS -> {
