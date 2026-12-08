@@ -3,13 +3,20 @@ package com.contamovil.feature.contabilidad.ui
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -28,12 +35,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -60,6 +69,11 @@ import com.contamovil.feature.contabilidad.ui.theme.FUENTE_INTER
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_SOURCE_SANS_PRO
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_SERIF
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_MONO
+import com.contamovil.feature.contabilidad.ui.theme.PALETA_TURQUESA
+import com.contamovil.feature.contabilidad.ui.theme.PALETA_AZUL
+import com.contamovil.feature.contabilidad.ui.theme.PALETA_VIOLETA
+import com.contamovil.feature.contabilidad.ui.theme.PALETA_VERDE
+import com.contamovil.feature.contabilidad.ui.theme.fuentePrevisualizacion
 import android.net.Uri
 import android.content.Context
 import android.provider.DocumentsContract
@@ -98,13 +112,13 @@ private const val ACTUALIZACIONES = "Actualizaciones"
 private const val RESPALDOS = "Datos y respaldos"
 private const val ACERCA = "Acerca de ContaMovil"
 
-private data class CategoriaAjustes(val titulo: String, val descripcion: String)
+private data class CategoriaAjustes(val titulo: String, val descripcion: String, val icono: String)
 private val categoriasAjustes = listOf(
-    CategoriaAjustes(EMPRESA, "Perfil, identidad y clasificación empresarial"),
-    CategoriaAjustes(APARIENCIA, "Tema, tamaño de texto y tipografía"),
-    CategoriaAjustes(ACTUALIZACIONES, "Versiones estables, preliminares y novedades"),
-    CategoriaAjustes(RESPALDOS, "Crear y restaurar copias de seguridad"),
-    CategoriaAjustes(ACERCA, "Información de la aplicación y del proyecto")
+    CategoriaAjustes(EMPRESA, "Perfil, identidad y clasificación empresarial", "▣"),
+    CategoriaAjustes(APARIENCIA, "Tema, tamaño de texto y tipografía", "◐"),
+    CategoriaAjustes(ACTUALIZACIONES, "Versiones estables, preliminares y novedades", "↻"),
+    CategoriaAjustes(RESPALDOS, "Crear y restaurar copias de seguridad", "▤"),
+    CategoriaAjustes(ACERCA, "Información de la aplicación y del proyecto", "ⓘ")
 )
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -115,6 +129,7 @@ private fun AjustesCategoriaScreen(
     onEditarPerfil: () -> Unit,
     modifier: Modifier = Modifier,
     onVerBienvenida: () -> Unit = {},
+    abrirSelectorRestauracion: Boolean = false,
     vm: AjustesViewModel = hiltViewModel()
 ) {
     var verLicencias by rememberSaveable { mutableStateOf(false) }
@@ -166,81 +181,154 @@ private fun AjustesCategoriaScreen(
     val abrirArchivo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
         uri -> if (uri != null) vm.pedirRestaurar(uri)
     }
+    var selectorRestauracionIniciado by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(abrirSelectorRestauracion, categoria) {
+        if (abrirSelectorRestauracion && categoria == RESPALDOS && !selectorRestauracionIniciado) {
+            selectorRestauracionIniciado = true
+            abrirArchivo.launch(arrayOf("*/*"))
+        }
+    }
     val desactualizado = ui.ultimoRespaldo == 0L || System.currentTimeMillis() - ui.ultimoRespaldo > SIETE_DIAS_MS
 
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when (categoria) {
             APARIENCIA -> {
                 Text(
-                    "Adapta ContaMovil a tus preferencias. El tema elegido se aplica a todos los módulos y pantallas.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    "Personaliza el aspecto de la aplicación. Los cambios se guardan automáticamente y se aplican a todos los módulos.",
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Apariencia", style = MaterialTheme.typography.titleLarge)
-                        listOf(
-                            TEMA_SISTEMA to ("Sistema" to "Sigue automáticamente el tema de Android"),
-                            TEMA_CLARO to ("Claro" to "Mantiene una apariencia luminosa"),
-                            TEMA_OSCURO to ("Oscuro" to "Reduce la luminosidad de la interfaz")
-                        ).forEach { (valor, detalle) ->
-                            Card(
-                                modifier = Modifier.fillMaxWidth().clickable { AparienciaPreferencias.guardarTema(context, valor) },
-                                colors = CardDefaults.cardColors(
-                                    containerColor = if (apariencia.tema == valor) MaterialTheme.colorScheme.secondaryContainer
-                                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f)
-                                )
-                            ) {
-                                Row(
-                                    Modifier.fillMaxWidth().padding(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Text(detalle.first, style = MaterialTheme.typography.titleMedium,
-                                            color = if (apariencia.tema == valor) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface)
-                                        Text(detalle.second, style = MaterialTheme.typography.bodySmall,
-                                            color = if (apariencia.tema == valor) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
-                                    RadioButton(
-                                        selected = apariencia.tema == valor,
-                                        onClick = { AparienciaPreferencias.guardarTema(context, valor) }
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Tema", style = MaterialTheme.typography.titleMedium)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(
+                                TEMA_SISTEMA to "Sistema",
+                                TEMA_CLARO to "Claro",
+                                TEMA_OSCURO to "Oscuro"
+                            ).forEach { (valor, etiqueta) ->
+                                Card(
+                                    modifier = Modifier.weight(1f).clickable { AparienciaPreferencias.guardarTema(context, valor) },
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = if (apariencia.tema == valor) MaterialTheme.colorScheme.secondaryContainer
+                                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
                                     )
+                                ) {
+                                    Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            repeat(3) { indice ->
+                                                Surface(
+                                                    modifier = Modifier.weight(1f).height(18.dp),
+                                                    color = when (valor) {
+                                                        TEMA_OSCURO -> listOf(
+                                                            androidx.compose.ui.graphics.Color(0xFF172229),
+                                                            androidx.compose.ui.graphics.Color(0xFF80D5CE),
+                                                            androidx.compose.ui.graphics.Color(0xFF34434B)
+                                                        )[indice]
+                                                        TEMA_CLARO -> listOf(
+                                                            androidx.compose.ui.graphics.Color(0xFFF4F7F8),
+                                                            androidx.compose.ui.graphics.Color(0xFF087F7B),
+                                                            androidx.compose.ui.graphics.Color(0xFFD7E7F8)
+                                                        )[indice]
+                                                        else -> listOf(
+                                                            MaterialTheme.colorScheme.surface,
+                                                            MaterialTheme.colorScheme.primary,
+                                                            MaterialTheme.colorScheme.surfaceVariant
+                                                        )[indice]
+                                                    },
+                                                    shape = MaterialTheme.shapes.small
+                                                ) {}
+                                            }
+                                        }
+                                        Text(etiqueta, style = MaterialTheme.typography.labelLarge)
+                                        RadioButton(selected = apariencia.tema == valor,
+                                            onClick = { AparienciaPreferencias.guardarTema(context, valor) })
+                                    }
                                 }
                             }
                         }
                     }
                 }
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Legibilidad", style = MaterialTheme.typography.titleLarge)
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Paleta de color", style = MaterialTheme.typography.titleMedium)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(
+                                PALETA_TURQUESA to ("Turquesa" to androidx.compose.ui.graphics.Color(0xFF087F7B)),
+                                PALETA_AZUL to ("Azul" to androidx.compose.ui.graphics.Color(0xFF2864B4)),
+                                PALETA_VIOLETA to ("Violeta" to androidx.compose.ui.graphics.Color(0xFF7250A8)),
+                                PALETA_VERDE to ("Verde" to androidx.compose.ui.graphics.Color(0xFF477A39))
+                            ).forEach { (valor, detalle) ->
+                                Column(Modifier.weight(1f).clickable { AparienciaPreferencias.guardarPaleta(context, valor) }
+                                    .padding(3.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth().height(28.dp),
+                                        color = detalle.second,
+                                        shape = MaterialTheme.shapes.small
+                                    ) {}
+                                    RadioButton(selected = apariencia.paleta == valor,
+                                        onClick = { AparienciaPreferencias.guardarPaleta(context, valor) })
+                                    Text(detalle.first, style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                    }
+                }
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Tamaño del texto", style = MaterialTheme.typography.titleMedium)
                         listOf(
-                            TEXTO_SISTEMA to "Seguir Android", "muy_pequeno" to "Muy pequeño",
+                            TEXTO_SISTEMA to "Sistema", "muy_pequeno" to "Muy pequeño",
                             "pequeno" to "Pequeño", "normal" to "Normal",
                             "grande" to "Grande", "muy_grande" to "Muy grande"
-                        ).forEach { (valor, etiqueta) ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(selected = apariencia.escalaTexto == valor, onClick = { AparienciaPreferencias.guardarTexto(context, valor) })
-                                Text(etiqueta, color = MaterialTheme.colorScheme.onSurface)
+                        ).chunked(2).forEach { fila ->
+                            Row(Modifier.fillMaxWidth()) {
+                                fila.forEach { (valor, etiqueta) ->
+                                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                                        RadioButton(selected = apariencia.escalaTexto == valor,
+                                            onClick = { AparienciaPreferencias.guardarTexto(context, valor) })
+                                        Text(etiqueta, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                                if (fila.size == 1) Spacer(Modifier.weight(1f))
                             }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Text("Familia tipográfica", style = MaterialTheme.typography.titleMedium)
+                        Text("Tipografía", style = MaterialTheme.typography.titleMedium)
+                        Text("Vista previa: Aa Bb Cc · 0123456789",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary)
                         listOf(
-                            FUENTE_ROBOTO to "Roboto", FUENTE_GOOGLE_SANS_FLEX to "Google Sans Flex",
-                            FUENTE_INTER to "Inter", FUENTE_SOURCE_SANS_PRO to "Source Sans Pro",
-                            FUENTE_SERIF to "Serif", FUENTE_MONO to "Monoespaciada"
-                        ).forEach { (valor, etiqueta) ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(selected = apariencia.familiaFuente == valor, onClick = { AparienciaPreferencias.guardarFuente(context, valor) })
-                                Text(etiqueta, color = MaterialTheme.colorScheme.onSurface)
+                            FUENTE_ROBOTO to "Roboto",
+                            FUENTE_GOOGLE_SANS_FLEX to "Google Sans Flex",
+                            FUENTE_INTER to "Inter",
+                            FUENTE_SOURCE_SANS_PRO to "Source Sans Pro",
+                            FUENTE_SERIF to "Serif",
+                            FUENTE_MONO to "Monoespaciada"
+                        ).chunked(2).forEach { fila ->
+                            Row(Modifier.fillMaxWidth()) {
+                                fila.forEach { (valor, etiqueta) ->
+                                    Row(Modifier.weight(1f).clickable {
+                                        AparienciaPreferencias.guardarFuente(context, valor)
+                                    }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        RadioButton(selected = apariencia.familiaFuente == valor,
+                                            onClick = { AparienciaPreferencias.guardarFuente(context, valor) })
+                                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                            Text(etiqueta, style = MaterialTheme.typography.bodySmall)
+                                            Text("Aa 123", fontFamily = fuentePrevisualizacion(valor),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.primary)
+                                        }
+                                    }
+                                }
+                                if (fila.size == 1) Spacer(Modifier.weight(1f))
                             }
                         }
-                        Text(
-                            "Google Sans Flex, Inter y Source Sans Pro se incluyen localmente para funcionar sin conexión.",
+                        Text("La muestra superior refleja la tipografía seleccionada en toda la aplicación.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -680,36 +768,60 @@ private fun AjustesCategoriaScreen(
 
 @Composable
 private fun LicenciasCodigoAbiertoScreen(onVolver: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        OutlinedButton(onClick = onVolver, modifier = Modifier.fillMaxWidth()) { Text("Volver a Acerca de") }
+    val context = LocalContext.current
+    var licenciaAbierta by rememberSaveable { mutableStateOf("MIT") }
+    data class LicenciaUi(val id: String, val nombre: String, val componentes: String, val archivo: String)
+    val licencias = listOf(
+        LicenciaUi("MIT", "MIT License", "ContaMovil", "licenses/MIT-LICENSE.txt"),
+        LicenciaUi("Apache", "Apache License 2.0", "AndroidX, Jetpack Compose, Room, Hilt y Kotlin", "licenses/Apache-2.0.txt"),
+        LicenciaUi("BSD", "BSD 3-Clause · Zetetic LLC", "SQLCipher for Android", "licenses/BSD-3-Clause-Zetetic.txt"),
+        LicenciaUi("GoogleSans", "SIL Open Font License 1.1 · Google Sans Flex", "Tipografía incluida en la aplicación", "licenses/Google-Sans-Flex-OFL.txt"),
+        LicenciaUi("Inter", "SIL Open Font License 1.1 · Inter", "Tipografía incluida en la aplicación", "licenses/Inter-OFL.txt"),
+        LicenciaUi("SourceSans", "SIL Open Font License 1.1 · Source Sans Pro", "Tipografía incluida en la aplicación", "licenses/Source-Sans-Pro-OFL.txt")
+    )
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BotonVolverCircular(onClick = onVolver)
+            Text("Licencias de código abierto", style = MaterialTheme.typography.titleLarge)
+        }
         Text(
-            "ContaMovil utiliza componentes y recursos de código abierto. A continuación se identifican las licencias aplicables a los componentes incorporados en el proyecto.",
-            style = MaterialTheme.typography.bodyMedium,
+            "Selecciona un componente para consultar el texto íntegro de su licencia. Los avisos se incluyen con la aplicación para poder consultarlos sin conexión.",
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        val licencias = listOf(
-            Triple("MIT License", "ContaMovil", "Licencia del código fuente del proyecto. Copyright © 2026 Daniel Gutiérrez. Permite usar, copiar, modificar, distribuir y sublicenciar el software, conservando el aviso de copyright y el texto de licencia."),
-            Triple("Apache License 2.0", "AndroidX, Jetpack Compose, Room, Hilt y Kotlin Coroutines", "Licencia permisiva que permite utilizar, modificar y distribuir los componentes, conservando los avisos, atribuciones y condiciones correspondientes."),
-            Triple("BSD 3-Clause", "SQLCipher for Android", "Licencia permisiva de tres cláusulas. Requiere conservar los avisos de copyright, condiciones y descargo de responsabilidad."),
-            Triple("SIL Open Font License 1.1", "Google Sans Flex, Inter y Source Sans Pro", "Licencia de las tipografías incluidas. Permite su uso, modificación e inclusión en software, sujeto a sus condiciones de redistribución y nombres reservados.")
-        )
-        licencias.forEach { (nombre, componentes, descripcion) ->
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Column(
-                    Modifier.fillMaxWidth().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(nombre, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                    Text(componentes, style = MaterialTheme.typography.labelLarge)
-                    Text(descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        licencias.forEach { licencia ->
+            val expandida = licenciaAbierta == licencia.id
+            Card(
+                modifier = Modifier.fillMaxWidth().animateContentSize()
+                    .clickable { licenciaAbierta = if (expandida) "" else licencia.id },
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(licencia.nombre, style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary)
+                            Text(licencia.componentes, style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(if (expandida) "−" else "+", style = MaterialTheme.typography.titleLarge)
+                    }
+                    if (expandida) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        val texto = remember(licencia.archivo) {
+                            runCatching {
+                                context.assets.open(licencia.archivo).bufferedReader(Charsets.UTF_8).use { it.readText() }
+                            }.getOrElse { "No se pudo cargar el texto legal incluido: ${it.message ?: "error de lectura"}" }
+                        }
+                        Text(texto, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface)
+                    }
                 }
             }
         }
         Text(
-            "El texto completo de la licencia del proyecto se encuentra en LICENSE y los avisos de tipografías en docs/licencias. Para las bibliotecas de terceros deben consultarse y respetarse los avisos originales de cada proyecto. Este resumen no sustituye sus textos legales.",
+            "Cada tarjeta abre el aviso y el texto íntegro distribuido por el titular correspondiente. SQLCipher for Android conserva el aviso BSD de Zetetic; las tipografías incluyen sus avisos individuales y la licencia OFL 1.1.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -727,8 +839,11 @@ private fun rememberVersionApp(): String {
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun AjustesScreen(onVerBienvenida: () -> Unit = {}) {
-    var categoria by rememberSaveable { mutableStateOf<String?>(null) }
+fun AjustesScreen(
+    onVerBienvenida: () -> Unit = {},
+    abrirRespaldosInicial: Boolean = false
+) {
+    var categoria by rememberSaveable { mutableStateOf<String?>(if (abrirRespaldosInicial) RESPALDOS else null) }
     var verNormativa by rememberSaveable { mutableStateOf(false) }
     var editarPerfil by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = categoria != null || verNormativa || editarPerfil) {
@@ -739,15 +854,21 @@ fun AjustesScreen(onVerBienvenida: () -> Unit = {}) {
         verNormativa -> NormativaScreen(onVolver = { verNormativa = false })
         else -> Scaffold(topBar = {
             TopAppBar(title = { Text(categoria ?: "Configuración") }, navigationIcon = {
-                if (categoria != null) TextButton(onClick = { categoria = null }) { Text("Volver") }
+                if (categoria != null) BotonVolverCircular(onClick = { categoria = null })
             })
         }) { padding ->
-            if (categoria == null) {
+            Crossfade(targetState = categoria, label = "ajustes-categoria") { categoriaActual ->
+                if (categoriaActual == null) {
                 Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Organiza y personaliza ContaMovil desde estas categorías.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     categoriasAjustes.forEach { item ->
-                        Card(modifier = Modifier.fillMaxWidth().clickable { if (item.titulo == EMPRESA) editarPerfil = true else categoria = item.titulo }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Card(modifier = Modifier.fillMaxWidth().animateContentSize().clickable { if (item.titulo == EMPRESA) editarPerfil = true else categoria = item.titulo }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(item.icono, modifier = Modifier.size(42.dp).clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.secondaryContainer).padding(9.dp),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer)
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(item.titulo, style = MaterialTheme.typography.titleMedium)
                                     Text(item.descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -758,11 +879,13 @@ fun AjustesScreen(onVerBienvenida: () -> Unit = {}) {
                     }
                 }
             } else {
-                AjustesCategoriaScreen(categoria = categoria!!,
+                AjustesCategoriaScreen(categoria = categoriaActual,
                     onVerNormativa = { verNormativa = true },
                     onEditarPerfil = { editarPerfil = true },
                     onVerBienvenida = onVerBienvenida,
-                    modifier = Modifier.padding(padding))
+                    modifier = Modifier.padding(padding),
+                    abrirSelectorRestauracion = abrirRespaldosInicial && categoriaActual == RESPALDOS)
+                }
             }
         }
     }
@@ -782,7 +905,7 @@ fun AjustesContabilidadScreen() {
         TopAppBar(
             title = { Text(categoria ?: "Ajustes de Contabilidad") },
             navigationIcon = {
-                if (categoria != null) TextButton(onClick = { categoria = null }) { Text("Volver") }
+                if (categoria != null) BotonVolverCircular(onClick = { categoria = null })
             }
         )
     }) { padding ->

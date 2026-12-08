@@ -1,5 +1,6 @@
 package com.contamovil
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,9 +44,9 @@ private val modulosContaMovil = listOf(
     ModuloPanel("inventarios", "Inventarios", "Productos, existencias, almacenes y movimientos", "▦", false),
     ModuloPanel("nominas", "Nóminas", "Trabajadores, salarios y nóminas", "♙", false),
     ModuloPanel("cobros-pagos", "Cobros y pagos", "Gestión de cobros, pagos y obligaciones", "⇄", false),
-    ModuloPanel("facturacion", "Facturación", "Ventas, facturas y documentos comerciales", "▤", false),
+    ModuloPanel("facturacion", "Facturación", "Ventas, facturas y documentos comerciales", "▧", false),
     ModuloPanel("produccion", "Producción", "Procesos productivos, órdenes y costos", "⚙", false),
-    ModuloPanel("activos", "Activos fijos", "Control y depreciación de activos", "▣", false),
+    ModuloPanel("activos", "Activos fijos", "Control y depreciación de activos", "◫", false),
     ModuloPanel("gestion", "Gestión empresarial", "Indicadores, análisis y control de gestión", "▥", false)
 )
 
@@ -130,7 +131,7 @@ fun PanelModulosScreen(
 @Composable
 private fun ModuloCard(modulo: ModuloPanel, onClick: (() -> Unit)?) {
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(enabled = modulo.disponible) { onClick?.invoke() },
+        modifier = Modifier.fillMaxWidth().animateContentSize().clickable(enabled = modulo.disponible) { onClick?.invoke() },
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (modulo.disponible) MaterialTheme.colorScheme.surface

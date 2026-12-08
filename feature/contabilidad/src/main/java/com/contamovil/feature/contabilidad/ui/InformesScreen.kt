@@ -160,16 +160,14 @@ fun InformesScreen(vm: InformesViewModel = hiltViewModel()) {
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
+                CampoFechaCalendario(
                     value = desde, onValueChange = vm::setDesde,
-                    label = { Text("Desde") }, singleLine = true,
-                    supportingText = { Text("dd/mm/aaaa") },
+                    label = "Desde",
                     modifier = Modifier.weight(1f)
                 )
-                OutlinedTextField(
+                CampoFechaCalendario(
                     value = hasta, onValueChange = vm::setHasta,
-                    label = { Text("Hasta") }, singleLine = true,
-                    supportingText = { Text("dd/mm/aaaa") },
+                    label = "Hasta",
                     modifier = Modifier.weight(1f)
                 )
             }

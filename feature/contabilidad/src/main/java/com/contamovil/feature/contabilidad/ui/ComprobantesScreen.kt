@@ -49,6 +49,7 @@ import com.contamovil.core.database.dao.ComprobanteResumen
 import com.contamovil.core.database.dao.LineaDetalle
 import com.contamovil.core.database.entity.CuentaEntity
 import com.contamovil.feature.contabilidad.data.FORMATO_FECHA
+import com.contamovil.feature.contabilidad.ui.CampoFechaCalendario
 import com.contamovil.feature.contabilidad.data.formatCentavos
 import java.time.Instant
 import java.time.LocalDate
@@ -257,9 +258,10 @@ fun NuevoComprobanteScreen(vm: ComprobantesViewModel, onTerminar: () -> Unit) {
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = form.fecha, onValueChange = vm::setFecha,
-                        label = { Text("Fecha (dd/mm/aaaa)") }, singleLine = true,
+                    CampoFechaCalendario(
+                        value = form.fecha,
+                        onValueChange = vm::setFecha,
+                        label = "Fecha (dd/mm/aaaa)",
                         enabled = !form.guardando,
                         modifier = Modifier.fillMaxWidth()
                     )
