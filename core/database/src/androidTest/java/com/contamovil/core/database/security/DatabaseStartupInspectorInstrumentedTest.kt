@@ -227,6 +227,6 @@ class DatabaseStartupInspectorInstrumentedTest {
     }
 
     private object AppDatabaseVersion {
-        const val CURRENT = 9
+        const val CURRENT = AppDatabase.VERSION
     }
 }
