@@ -122,9 +122,10 @@ object PdfWriter {
                 var yy = MARGEN
 
                 if (indice == 0) {
-                    canvas.drawText(empresa, MARGEN, yy + 11f, marca)
+                    val espacioMarca = if (logo != null) util - 52f else util
+                    canvas.drawText(recortar(empresa, marca, espacioMarca), MARGEN, yy + 11f, marca)
                     if (reporte.direccionEmpresa?.isNotBlank() == true) {
-                        canvas.drawText(reporte.direccionEmpresa, MARGEN, yy + 23f, subtitulo)
+                        canvas.drawText(recortar(reporte.direccionEmpresa, subtitulo, espacioMarca), MARGEN, yy + 23f, subtitulo)
                     }
                     if (logo != null && !logo.isRecycled) {
                         val lado = if (compacta) 28f else 36f
@@ -210,6 +211,12 @@ object PdfWriter {
                 canvas.drawText(texto, x, base, paint)
             }
         }
+    }
+
+    private fun recortar(texto: String, paint: Paint, ancho: Float): String {
+        if (paint.measureText(texto) <= ancho) return texto
+        val limite = paint.breakText(texto, true, ancho, null).coerceAtLeast(1)
+        return texto.take((limite - 1).coerceAtLeast(1)).trimEnd() + "…"
     }
 
     /** Ajusta por palabras y divide palabras largas cuando no caben en la columna. */
