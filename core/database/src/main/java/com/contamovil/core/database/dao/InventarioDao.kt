@@ -120,6 +120,12 @@ interface PrecioInventarioDao {
     @Query("SELECT * FROM precios_productos ORDER BY vigenteDesde DESC, id DESC")
     fun observarTodosLosPrecios(): Flow<List<PrecioProductoEntity>>
 
+    @Query("SELECT * FROM listas_precios WHERE id = :id LIMIT 1")
+    suspend fun obtenerLista(id: Long): ListaPrecioEntity?
+
+    @Query("SELECT COUNT(*) FROM productos WHERE id = :id AND activo = 1")
+    suspend fun contarProductoActivo(id: Long): Int
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertarLista(lista: ListaPrecioEntity): Long
 
@@ -155,6 +161,19 @@ interface PrecioInventarioDao {
         require(precio.precioCentavos >= 0L) { "El precio no puede ser negativo." }
         require(precio.vigenteHasta == null || precio.vigenteHasta >= precio.vigenteDesde) {
             "La fecha final de vigencia no puede ser anterior a la inicial."
+        }
+        require(contarProductoActivo(precio.productoId) == 1) {
+            "El producto no existe o está inactivo."
+        }
+        val lista = obtenerLista(precio.listaPrecioId)
+            ?: throw IllegalArgumentException("La lista de precios no existe.")
+        require(lista.activo) { "La lista de precios está inactiva." }
+        require(lista.activaDesde == null || precio.vigenteDesde >= lista.activaDesde) {
+            "El precio comienza antes de la vigencia de la lista."
+        }
+        require(lista.activaHasta == null ||
+            (precio.vigenteHasta != null && precio.vigenteHasta <= lista.activaHasta)) {
+            "El precio excede la vigencia de la lista."
         }
         require(contarSolapamientos(
             precio.listaPrecioId, precio.productoId, precio.vigenteDesde, precio.vigenteHasta
