@@ -45,7 +45,9 @@ data class Reporte(
     val nombreEmpresa: String? = null,
     val direccionEmpresa: String? = null,
     val logoEmpresa: ByteArray? = null,
-    val plantillaPdf: String = PDF_CLASICA
+    val plantillaPdf: String = PDF_CLASICA,
+    val tamanoPapel: String = PDF_A4,
+    val orientacionPdf: String = PDF_HORIZONTAL
 )
 
 /** Construye los informes exportables a partir de los mismos datos que muestra la pantalla. */

@@ -41,7 +41,8 @@ class PerfilRepository @Inject constructor(private val dao: PerfilDao) {
         organismo: String,
         actividad: String,
         tamano: String?,
-        logo: ByteArray?
+        logo: ByteArray?,
+        eliminarLogo: Boolean = false
     ): Boolean {
         val anterior = dao.obtener() ?: return false
         val cambioClasificacion = anterior.titularidad != titularidad ||
@@ -71,7 +72,7 @@ class PerfilRepository @Inject constructor(private val dao: PerfilDao) {
                 nomencladorId = if (cambioClasificacion) null else anterior.nomencladorId,
                 variantePatrimonial = if (cambioClasificacion) null else anterior.variantePatrimonial,
                 estadoValidacion = if (cambioClasificacion) EstadoValidacionPerfil.PENDIENTE else anterior.estadoValidacion,
-                logo = logo ?: anterior.logo
+                logo = if (eliminarLogo) null else logo ?: anterior.logo
             )
         )
         return true

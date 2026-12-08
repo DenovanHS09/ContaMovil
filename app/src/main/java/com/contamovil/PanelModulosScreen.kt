@@ -1,5 +1,6 @@
 package com.contamovil
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -129,14 +130,11 @@ fun PanelModulosScreen(
 @Composable
 private fun ModuloCard(modulo: ModuloPanel, onClick: (() -> Unit)?) {
     Card(
-        onClick = { onClick?.invoke() },
-        enabled = modulo.disponible,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().clickable(enabled = modulo.disponible) { onClick?.invoke() },
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (modulo.disponible) MaterialTheme.colorScheme.surface
-                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f),
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f)
+                else MaterialTheme.colorScheme.surfaceVariant
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = if (modulo.disponible) 2.dp else 0.dp)
     ) {
@@ -165,7 +163,7 @@ private fun ModuloCard(modulo: ModuloPanel, onClick: (() -> Unit)?) {
                     Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (modulo.disponible) MaterialTheme.colorScheme.onPrimaryContainer
-                        else MaterialTheme.colorScheme.onSurfaceVariant
+                        else MaterialTheme.colorScheme.onSurface
                 )
             }
         }

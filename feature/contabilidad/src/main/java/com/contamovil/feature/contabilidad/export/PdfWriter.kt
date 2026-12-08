@@ -11,13 +11,11 @@ import android.graphics.pdf.PdfDocument
 import java.io.OutputStream
 
 /**
- * Genera PDF A4 apaisado con encabezados repetidos, identidad empresarial opcional,
+ * Genera PDF en el tamaño y orientación seleccionados, con encabezados repetidos e identidad empresarial opcional,
  * plantillas de presentación y numeración de páginas. No requiere bibliotecas externas.
  */
 object PdfWriter {
 
-    private const val ANCHO = 842
-    private const val ALTO = 595
     private const val MARGEN = 32f
     private const val PAD = 3f
     private const val SANGRIA = 8f
@@ -30,6 +28,10 @@ object PdfWriter {
     )
 
     fun escribir(reporte: Reporte, salida: OutputStream) {
+        val papel = if (reporte.tamanoPapel == PDF_CARTA) 612 to 792 else 595 to 842
+        val horizontal = reporte.orientacionPdf == PDF_HORIZONTAL
+        val ancho = if (horizontal) papel.second else papel.first
+        val alto = if (horizontal) papel.first else papel.second
         val compacta = reporte.plantillaPdf == PDF_COMPACTA
         val institucional = reporte.plantillaPdf == PDF_INSTITUCIONAL
         val colorMarca = if (institucional) Color.rgb(8, 127, 123) else Color.BLACK
@@ -63,7 +65,7 @@ object PdfWriter {
             runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }.getOrNull()
         }
 
-        val util = ANCHO - 2 * MARGEN
+        val util = ancho - 2 * MARGEN
         val suma = reporte.columnas.sumOf { it.ancho.toDouble() }.toFloat()
         val anchos = reporte.columnas.map { it.ancho / suma * util }
         val xs = ArrayList<Float>(anchos.size)
@@ -95,7 +97,7 @@ object PdfWriter {
         val altoTituloPrimera = altoMarca + 14f + 6f +
             (reporte.lineasInfo.size + 1) * 12f + 6f
         val altoTituloResto = altoMarca + 7f
-        val limite = ALTO - MARGEN - ALTO_PIE
+        val limite = alto - MARGEN - ALTO_PIE
 
         val paginas = ArrayList<MutableList<Medida>>()
         var actual = ArrayList<Medida>()
@@ -115,7 +117,7 @@ object PdfWriter {
         try {
             paginas.forEachIndexed { indice, filas ->
                 val pagina = doc.startPage(
-                    PdfDocument.PageInfo.Builder(ANCHO, ALTO, indice + 1).create()
+                    PdfDocument.PageInfo.Builder(ancho, alto, indice + 1).create()
                 )
                 val canvas = pagina.canvas
                 var yy = MARGEN
@@ -129,15 +131,15 @@ object PdfWriter {
                     if (logo != null && !logo.isRecycled) {
                         val lado = if (compacta) 28f else 36f
                         val destino = RectF(
-                            ANCHO - MARGEN - lado,
+                            ancho - MARGEN - lado,
                             yy,
-                            ANCHO - MARGEN,
+                            ancho - MARGEN,
                             yy + lado
                         )
                         canvas.drawBitmap(logo, null, destino, Paint(Paint.ANTI_ALIAS_FLAG))
                     }
                     if (institucional) {
-                        canvas.drawLine(MARGEN, yy + altoMarca - 3f, ANCHO - MARGEN, yy + altoMarca - 3f, trazo)
+                        canvas.drawLine(MARGEN, yy + altoMarca - 3f, ancho - MARGEN, yy + altoMarca - 3f, trazo)
                     }
                     yy += altoMarca + 14f
                     canvas.drawText(reporte.titulo, MARGEN, yy, titulo)
@@ -156,15 +158,15 @@ object PdfWriter {
                     if (logo != null && !logo.isRecycled) {
                         val lado = if (compacta) 28f else 36f
                         val destino = RectF(
-                            ANCHO - MARGEN - lado,
+                            ancho - MARGEN - lado,
                             yy - 9f,
-                            ANCHO - MARGEN,
+                            ancho - MARGEN,
                             yy - 9f + lado
                         )
                         canvas.drawBitmap(logo, null, destino, Paint(Paint.ANTI_ALIAS_FLAG))
                     }
                     if (institucional) {
-                        canvas.drawLine(MARGEN, yy + altoMarca - 6f, ANCHO - MARGEN, yy + altoMarca - 6f, trazo)
+                        canvas.drawLine(MARGEN, yy + altoMarca - 6f, ancho - MARGEN, yy + altoMarca - 6f, trazo)
                     }
                     yy += altoTituloResto - 9f
                 }
@@ -187,8 +189,8 @@ object PdfWriter {
                 val pie = "Página ${indice + 1} de ${paginas.size}"
                 canvas.drawText(
                     pie,
-                    ANCHO - MARGEN - pequeno.measureText(pie),
-                    ALTO - MARGEN + 2f,
+                    ancho - MARGEN - pequeno.measureText(pie),
+                    alto - MARGEN + 2f,
                     pequeno
                 )
                 doc.finishPage(pagina)

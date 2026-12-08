@@ -147,7 +147,9 @@ class InformesViewModel @Inject constructor(
             nombreEmpresa = identidad?.nombreNegocio?.takeIf { it.isNotBlank() },
             direccionEmpresa = if (pdf.mostrarDireccion) identidad?.direccion else null,
             logoEmpresa = if (pdf.mostrarLogo) identidad?.logo else null,
-            plantillaPdf = pdf.plantilla
+            plantillaPdf = pdf.plantilla,
+            tamanoPapel = pdf.tamanoPapel,
+            orientacionPdf = pdf.orientacion
         )
     }
 
