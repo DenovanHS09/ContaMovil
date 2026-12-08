@@ -177,6 +177,7 @@ class InventarioDaoInstrumentedTest {
                 vigenteDesde = 21_011, vigenteHasta = null, creadoEn = ahora
             )
         )
+        Unit
     }
 
     @Test
