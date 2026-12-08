@@ -157,7 +157,7 @@ fun ContabilidadScreen(
                         onEditar = { r -> vm.editar(r) { creando = true } }
                     )
                     3 -> InformesScreen()
-                    else -> AjustesScreen()
+                    else -> AjustesContabilidadScreen()
                 }
             }
         }
