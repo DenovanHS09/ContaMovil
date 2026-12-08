@@ -268,12 +268,6 @@ abstract class MovimientoInventarioDao {
         return id
     }
 
-    @Query("""
-        SELECT m.*, a.nombre AS almacenOrigen, d.nombre AS almacenDestino
-        FROM movimientos_inventario m
-        LEFT JOIN almacenes a ON a.id = m.almacenOrigenId
-        LEFT JOIN almacenes d ON d.id = m.almacenDestinoId
-        ORDER BY m.fecha DESC, m.numero DESC
-    """)
+    @Query("SELECT * FROM movimientos_inventario ORDER BY fecha DESC, numero DESC")
     abstract fun observarTodos(): Flow<List<MovimientoInventarioEntity>>
 }
