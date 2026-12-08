@@ -122,9 +122,20 @@ class DatabaseStartupRecoveryIntegrationInstrumentedTest {
     private fun createSQLiteDatabase(file: File) {
         val database = FrameworkSQLiteDatabase.openOrCreateDatabase(file.absolutePath, null)
         database.use {
+            it.execSQL("PRAGMA journal_mode=DELETE")
             it.execSQL("CREATE TABLE prueba (id INTEGER PRIMARY KEY, valor TEXT NOT NULL)")
             it.execSQL("INSERT INTO prueba (id, valor) VALUES (1, 'dato-original')")
             it.version = 9
+            it.execSQL("PRAGMA wal_checkpoint(TRUNCATE)")
+        }
+
+        // La fixture ya está cerrada: retirar únicamente sidecars de esta DB temporal
+        // para que beginSwap pruebe el escenario real de archivos completamente cerrados.
+        listOf("-wal", "-shm", "-journal").forEach { suffix ->
+            val sidecar = File(file.absolutePath + suffix)
+            if (sidecar.exists()) {
+                assertTrue("No se pudo limpiar el sidecar temporal ${sidecar.name}", sidecar.delete())
+            }
         }
     }
 
