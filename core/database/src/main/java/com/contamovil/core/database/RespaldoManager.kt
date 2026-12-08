@@ -379,19 +379,13 @@ class RespaldoManager @Inject constructor(
      * cerrada y la aplicación se reinicia después de restaurar.
      */
     private fun validarAperturaConRoom() {
-        val verificador = Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NOMBRE)
-            .addMigrations(
-                MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6,
-                MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9
-            )
-            .build()
+        val verifier = com.contamovil.core.database.di.DatabaseStartupRoomProvider(context).open()
         try {
-            validarBaseAbierta(verificador.openHelper.writableDatabase)
+            validarBaseAbierta(verifier.openHelper.writableDatabase)
         } finally {
-            verificador.close()
+            verifier.close()
         }
     }
-
     /** Después de abrir, Room ya validó el esquema y aplicó las migraciones necesarias. */
     private fun validarBaseAbierta(base: androidx.sqlite.db.SupportSQLiteDatabase) {
         check(base.version == AppDatabase.VERSION) {
@@ -493,58 +487,92 @@ class RespaldoManager @Inject constructor(
          */
         fun recuperarRestauracionPendiente(context: Context) {
             val prefs = context.getSharedPreferences("respaldo", Context.MODE_PRIVATE)
-            val ruta = prefs.getString(PREF_RESTAURACION_PENDIENTE, null) ?: return
-            val respaldo = File(ruta)
-            val carpetaPrivada = context.filesDir.canonicalPath + File.separator
-            check(respaldo.canonicalPath.startsWith(carpetaPrivada)) {
+            val route = prefs.getString(PREF_RESTAURACION_PENDIENTE, null) ?: return
+            val backup = File(route)
+            val privateDirectory = context.filesDir.canonicalPath + File.separator
+            check(backup.canonicalPath.startsWith(privateDirectory)) {
                 "La ruta de recuperación del respaldo no es válida."
             }
-            check(respaldo.isFile && respaldo.length() > 0L) {
+            check(backup.isFile && backup.length() > 0L) {
                 "No se encontró la copia anterior necesaria para recuperar la base de datos."
             }
-            val baseRespaldo = SQLiteDatabase.openDatabase(
-                respaldo.path, null, SQLiteDatabase.OPEN_READONLY
-            )
-            try {
-                check(baseRespaldo.version in 1..AppDatabase.VERSION) {
-                    "La copia anterior de recuperación tiene una versión no admitida."
+
+            // Compatibilidad de recuperación: instalaciones anteriores guardaban
+            // el rollback como SQLite; los nuevos rollbacks son SQLCipher.
+            val sqliteHeader = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
+            val actualHeader = ByteArray(sqliteHeader.size)
+            backup.inputStream().use { input ->
+                check(input.read(actualHeader) == actualHeader.size) {
+                    "No se pudo identificar el formato de la copia anterior."
                 }
-                val integridad = baseRespaldo.rawQuery("PRAGMA integrity_check", null).use { cursor ->
-                    val resultados = mutableListOf<String>()
-                    while (cursor.moveToNext()) resultados.add(cursor.getString(0))
-                    resultados
-                }
-                check(integridad == listOf("ok")) {
-                    "La copia anterior de recuperación no superó la comprobación de integridad."
-                }
-                val clavesForaneas = baseRespaldo.rawQuery("PRAGMA foreign_key_check", null)
-                    .use { cursor -> cursor.moveToFirst() }
-                check(!clavesForaneas) {
-                    "La copia anterior de recuperación contiene referencias inválidas."
-                }
-            } finally {
-                baseRespaldo.close()
             }
 
-            val baseActual = context.getDatabasePath(AppDatabase.NOMBRE)
-            val directorioDb = baseActual.parentFile
+            if (actualHeader.contentEquals(sqliteHeader)) {
+                val plaintextBackup = SQLiteDatabase.openDatabase(
+                    backup.path, null, SQLiteDatabase.OPEN_READONLY
+                )
+                try {
+                    check(plaintextBackup.version in 1..AppDatabase.VERSION) {
+                        "La copia anterior de recuperación tiene una versión no admitida."
+                    }
+                    val integrity = plaintextBackup.rawQuery("PRAGMA integrity_check", null).use { cursor ->
+                        val results = mutableListOf<String>()
+                        while (cursor.moveToNext()) results.add(cursor.getString(0))
+                        results
+                    }
+                    check(integrity == listOf("ok")) {
+                        "La copia anterior de recuperación no superó la comprobación de integridad."
+                    }
+                    val foreignKeyErrors = plaintextBackup.rawQuery("PRAGMA foreign_key_check", null)
+                        .use { cursor -> cursor.moveToFirst() }
+                    check(!foreignKeyErrors) {
+                        "La copia anterior de recuperación contiene referencias inválidas."
+                    }
+                } finally {
+                    plaintextBackup.close()
+                }
+            } else {
+                val databaseKey = DatabaseKeyManager(context).readDatabaseKey()
+                    ?: error("No se pudo recuperar la clave local para validar el rollback SQLCipher.")
+                try {
+                    DatabaseEncryptionMigrator().validateEncrypted(
+                        file = backup,
+                        databaseKey = databaseKey,
+                        expectedVersion = AppDatabase.VERSION
+                    )
+                } finally {
+                    databaseKey.fill(0)
+                }
+            }
+
+            val active = context.getDatabasePath(AppDatabase.NOMBRE)
+            val databaseDirectory = active.parentFile
                 ?: error("No se encontró la carpeta privada de la base de datos.")
-            val temporal = File.createTempFile("contamovil-recuperacion-inicial-", ".db", directorioDb)
+            val temporary = File.createTempFile(
+                "contamovil-recuperacion-inicial-", ".db", databaseDirectory
+            )
             try {
-                respaldo.copyTo(temporal, overwrite = true)
-                File(baseActual.path + "-wal").delete()
-                File(baseActual.path + "-shm").delete()
-                File(baseActual.path + "-journal").delete()
-                Os.rename(temporal.path, baseActual.path)
+                backup.copyTo(temporary, overwrite = true)
+                listOf("-wal", "-shm", "-journal").forEach { suffix ->
+                    File(active.absolutePath + suffix).delete()
+                }
+                Os.rename(temporary.absolutePath, active.absolutePath)
+
+                // Valida con el mismo proveedor de producción. Si falla, la marca
+                // y la copia previa permanecen para repetir la recuperación.
+                val recoveredDatabase =
+                    com.contamovil.core.database.di.DatabaseStartupRoomProvider(context).open()
+                recoveredDatabase.close()
+
                 check(prefs.edit().remove(PREF_RESTAURACION_PENDIENTE).commit()) {
                     "No se pudo confirmar la recuperación de la base de datos."
                 }
-                respaldo.delete()
+                backup.delete()
             } finally {
-                temporal.delete()
-                File(temporal.path + "-wal").delete()
-                File(temporal.path + "-shm").delete()
-                File(temporal.path + "-journal").delete()
+                temporary.delete()
+                listOf("-wal", "-shm", "-journal").forEach { suffix ->
+                    File(temporary.absolutePath + suffix).delete()
+                }
             }
         }
     }
