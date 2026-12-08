@@ -12,6 +12,7 @@ import com.contamovil.core.database.MIGRACION_5_6
 import com.contamovil.core.database.MIGRACION_6_7
 import com.contamovil.core.database.MIGRACION_7_8
 import com.contamovil.core.database.MIGRACION_8_9
+import com.contamovil.core.database.MIGRACION_9_10
 import com.contamovil.core.database.security.DatabaseEncryptionMigrationOrchestrator
 import com.contamovil.core.database.security.DatabaseKeyManager
 import com.contamovil.core.database.security.DatabaseMigrationTransaction
@@ -124,7 +125,8 @@ class DatabaseStartupRoomProvider(
                 MIGRACION_5_6,
                 MIGRACION_6_7,
                 MIGRACION_7_8,
-                MIGRACION_8_9
+                MIGRACION_8_9,
+                MIGRACION_9_10
             )
             .build()
         try {
@@ -153,7 +155,8 @@ class DatabaseStartupRoomProvider(
                 MIGRACION_5_6,
                 MIGRACION_6_7,
                 MIGRACION_7_8,
-                MIGRACION_8_9
+                MIGRACION_8_9,
+                MIGRACION_9_10
             )
             .build()
 

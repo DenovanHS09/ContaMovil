@@ -42,7 +42,7 @@ private data class ModuloPanel(
 
 private val modulosContaMovil = listOf(
     ModuloPanel("contabilidad", "Contabilidad", "Diario, comprobantes, cuentas, balances y saldos", "accounting", true),
-    ModuloPanel("inventarios", "Inventarios", "Productos, existencias, almacenes y movimientos", "inventory", false),
+    ModuloPanel("inventarios", "Inventarios", "Productos, existencias, almacenes y movimientos", "inventory", true),
     ModuloPanel("nominas", "Nóminas", "Trabajadores, salarios y nóminas", "people", false),
     ModuloPanel("cobros-pagos", "Cobros y pagos", "Gestión de cobros, pagos y obligaciones", "payments", false),
     ModuloPanel("facturacion", "Facturación", "Ventas, facturas y documentos comerciales", "invoice", false),
@@ -54,6 +54,7 @@ private val modulosContaMovil = listOf(
 @Composable
 fun PanelModulosScreen(
     onAbrirContabilidad: () -> Unit,
+    onAbrirInventarios: () -> Unit,
     onAbrirAjustes: () -> Unit
 ) {
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
@@ -123,7 +124,12 @@ fun PanelModulosScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(modulosContaMovil, key = { it.id }) { modulo ->
-                ModuloCard(modulo, if (modulo.disponible) onAbrirContabilidad else null)
+                val accion = when (modulo.id) {
+                    "contabilidad" -> onAbrirContabilidad
+                    "inventarios" -> onAbrirInventarios
+                    else -> null
+                }
+                ModuloCard(modulo, if (modulo.disponible) accion else null)
             }
         }
     }

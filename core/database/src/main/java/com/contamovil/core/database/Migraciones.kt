@@ -199,3 +199,93 @@ val MIGRACION_8_9 = object : Migration(8, 9) {
         db.execSQL("ALTER TABLE `comprobantes` ADD COLUMN `motivoAnulacion` TEXT")
     }
 }
+
+
+/**
+ * v9 -> v10: incorpora el núcleo relacional de inventarios, almacenes,
+ * clientes y precios históricos. No altera datos contables existentes.
+ */
+val MIGRACION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `productos` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `codigo` TEXT NOT NULL, `nombre` TEXT NOT NULL, `descripcion` TEXT,
+            `unidadMedida` TEXT NOT NULL, `permiteFraccion` INTEGER NOT NULL,
+            `activo` INTEGER NOT NULL, `creadoEn` INTEGER NOT NULL, `actualizadoEn` INTEGER)""")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_productos_codigo` ON `productos` (`codigo`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_productos_nombre` ON `productos` (`nombre`)")
+
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `almacenes` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `codigo` TEXT NOT NULL, `nombre` TEXT NOT NULL, `descripcion` TEXT,
+            `ubicacion` TEXT, `activo` INTEGER NOT NULL, `creadoEn` INTEGER NOT NULL,
+            `actualizadoEn` INTEGER)""")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_almacenes_codigo` ON `almacenes` (`codigo`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_almacenes_nombre` ON `almacenes` (`nombre`)")
+
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `existencias` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `productoId` INTEGER NOT NULL, `almacenId` INTEGER NOT NULL,
+            `cantidadMilli` INTEGER NOT NULL, `minimoMilli` INTEGER NOT NULL,
+            `costoPromedioCentavos` INTEGER NOT NULL, `actualizadoEn` INTEGER NOT NULL,
+            FOREIGN KEY(`productoId`) REFERENCES `productos`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT,
+            FOREIGN KEY(`almacenId`) REFERENCES `almacenes`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT)""")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_existencias_productoId_almacenId` ON `existencias` (`productoId`, `almacenId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_existencias_almacenId` ON `existencias` (`almacenId`)")
+
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `clientes_inventario` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `identificacion` TEXT, `nombre` TEXT NOT NULL, `telefono` TEXT,
+            `correo` TEXT, `direccion` TEXT, `observaciones` TEXT,
+            `activo` INTEGER NOT NULL, `creadoEn` INTEGER NOT NULL, `actualizadoEn` INTEGER)""")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_clientes_inventario_identificacion` ON `clientes_inventario` (`identificacion`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_clientes_inventario_nombre` ON `clientes_inventario` (`nombre`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_clientes_inventario_activo` ON `clientes_inventario` (`activo`)")
+
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `listas_precios` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `codigo` TEXT NOT NULL, `nombre` TEXT NOT NULL, `descripcion` TEXT,
+            `moneda` TEXT NOT NULL, `activaDesde` INTEGER, `activaHasta` INTEGER,
+            `activo` INTEGER NOT NULL, `creadoEn` INTEGER NOT NULL)""")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_listas_precios_codigo` ON `listas_precios` (`codigo`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_listas_precios_activo` ON `listas_precios` (`activo`)")
+
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `precios_productos` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `listaPrecioId` INTEGER NOT NULL, `productoId` INTEGER NOT NULL,
+            `precioCentavos` INTEGER NOT NULL, `costoReferenciaCentavos` INTEGER,
+            `vigenteDesde` INTEGER NOT NULL, `vigenteHasta` INTEGER, `creadoEn` INTEGER NOT NULL,
+            FOREIGN KEY(`productoId`) REFERENCES `productos`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT,
+            FOREIGN KEY(`listaPrecioId`) REFERENCES `listas_precios`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT)""")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_precios_productos_listaPrecioId_productoId_vigenteDesde` ON `precios_productos` (`listaPrecioId`, `productoId`, `vigenteDesde`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_precios_productos_productoId` ON `precios_productos` (`productoId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_precios_productos_vigenteDesde` ON `precios_productos` (`vigenteDesde`)")
+
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `movimientos_inventario` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `numero` INTEGER NOT NULL, `tipo` TEXT NOT NULL, `fecha` INTEGER NOT NULL,
+            `almacenOrigenId` INTEGER, `almacenDestinoId` INTEGER, `clienteId` INTEGER,
+            `comprobanteId` INTEGER, `referencia` TEXT, `observaciones` TEXT, `creadoEn` INTEGER NOT NULL,
+            FOREIGN KEY(`almacenOrigenId`) REFERENCES `almacenes`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT,
+            FOREIGN KEY(`almacenDestinoId`) REFERENCES `almacenes`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT,
+            FOREIGN KEY(`clienteId`) REFERENCES `clientes_inventario`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT,
+            FOREIGN KEY(`comprobanteId`) REFERENCES `comprobantes`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT)""")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_movimientos_inventario_numero` ON `movimientos_inventario` (`numero`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_movimientos_inventario_fecha` ON `movimientos_inventario` (`fecha`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_movimientos_inventario_tipo` ON `movimientos_inventario` (`tipo`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_movimientos_inventario_almacenOrigenId` ON `movimientos_inventario` (`almacenOrigenId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_movimientos_inventario_almacenDestinoId` ON `movimientos_inventario` (`almacenDestinoId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_movimientos_inventario_clienteId` ON `movimientos_inventario` (`clienteId`)")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_movimientos_inventario_comprobanteId` ON `movimientos_inventario` (`comprobanteId`)")
+
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `detalles_movimiento_inventario` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `movimientoId` INTEGER NOT NULL, `productoId` INTEGER NOT NULL,
+            `cantidadMilli` INTEGER NOT NULL, `costoUnitarioCentavos` INTEGER NOT NULL,
+            `precioUnitarioCentavos` INTEGER,
+            FOREIGN KEY(`movimientoId`) REFERENCES `movimientos_inventario`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT,
+            FOREIGN KEY(`productoId`) REFERENCES `productos`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT)""")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_detalles_movimiento_inventario_movimientoId` ON `detalles_movimiento_inventario` (`movimientoId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_detalles_movimiento_inventario_productoId` ON `detalles_movimiento_inventario` (`productoId`)")
+    }
+}

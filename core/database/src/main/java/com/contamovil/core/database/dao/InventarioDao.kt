@@ -1,0 +1,388 @@
+package com.contamovil.core.database.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import com.contamovil.core.database.entity.*
+import kotlinx.coroutines.flow.Flow
+import java.math.BigInteger
+import java.time.DateTimeException
+import java.time.LocalDate
+
+@Dao
+interface ProductoInventarioDao {
+    @Query("SELECT * FROM productos ORDER BY nombre COLLATE NOCASE")
+    fun observarTodos(): Flow<List<ProductoEntity>>
+
+    @Query("SELECT * FROM productos WHERE activo = 1 ORDER BY nombre COLLATE NOCASE")
+    fun observarActivos(): Flow<List<ProductoEntity>>
+
+    @Query("SELECT * FROM productos WHERE id = :id")
+    suspend fun obtener(id: Long): ProductoEntity?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertar(producto: ProductoEntity): Long
+
+    @androidx.room.Update
+    suspend fun actualizar(producto: ProductoEntity)
+
+    @Query("UPDATE productos SET activo = 0, actualizadoEn = :ahora WHERE id = :id")
+    suspend fun desactivar(id: Long, ahora: Long): Int
+}
+
+@Dao
+interface AlmacenInventarioDao {
+    @Query("SELECT * FROM almacenes ORDER BY nombre COLLATE NOCASE")
+    fun observarTodos(): Flow<List<AlmacenEntity>>
+
+    @Query("SELECT * FROM almacenes WHERE activo = 1 ORDER BY nombre COLLATE NOCASE")
+    fun observarActivos(): Flow<List<AlmacenEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertar(almacen: AlmacenEntity): Long
+
+    @androidx.room.Update
+    suspend fun actualizar(almacen: AlmacenEntity)
+
+    @Query("UPDATE almacenes SET activo = 0, actualizadoEn = :ahora WHERE id = :id")
+    suspend fun desactivar(id: Long, ahora: Long): Int
+}
+
+data class ExistenciaResumen(
+    val productoId: Long,
+    val codigo: String,
+    val producto: String,
+    val unidadMedida: String,
+    val almacenId: Long,
+    val almacen: String,
+    val cantidadMilli: Long,
+    val minimoMilli: Long,
+    val costoPromedioCentavos: Long
+)
+
+@Dao
+interface ExistenciaInventarioDao {
+    @Query("""
+        SELECT e.productoId, p.codigo, p.nombre AS producto, p.unidadMedida,
+               e.almacenId, a.nombre AS almacen, e.cantidadMilli, e.minimoMilli,
+               e.costoPromedioCentavos
+        FROM existencias e
+        INNER JOIN productos p ON p.id = e.productoId
+        INNER JOIN almacenes a ON a.id = e.almacenId
+        ORDER BY a.nombre COLLATE NOCASE, p.nombre COLLATE NOCASE
+    """)
+    fun observarTodas(): Flow<List<ExistenciaResumen>>
+
+    @Query("""
+        SELECT e.productoId, p.codigo, p.nombre AS producto, p.unidadMedida,
+               e.almacenId, a.nombre AS almacen, e.cantidadMilli, e.minimoMilli,
+               e.costoPromedioCentavos
+        FROM existencias e
+        INNER JOIN productos p ON p.id = e.productoId
+        INNER JOIN almacenes a ON a.id = e.almacenId
+        WHERE e.cantidadMilli <= e.minimoMilli
+        ORDER BY a.nombre COLLATE NOCASE, p.nombre COLLATE NOCASE
+    """)
+    fun observarBajoMinimo(): Flow<List<ExistenciaResumen>>
+
+    @Query("SELECT * FROM existencias WHERE productoId = :productoId AND almacenId = :almacenId LIMIT 1")
+    suspend fun obtener(productoId: Long, almacenId: Long): ExistenciaEntity?
+
+    @Query("UPDATE existencias SET minimoMilli = :minimo, actualizadoEn = :ahora WHERE productoId = :productoId AND almacenId = :almacenId AND :minimo >= 0")
+    suspend fun actualizarMinimo(productoId: Long, almacenId: Long, minimo: Long, ahora: Long): Int
+}
+
+@Dao
+interface ClienteInventarioDao {
+    @Query("SELECT * FROM clientes_inventario ORDER BY nombre COLLATE NOCASE")
+    fun observarTodos(): Flow<List<ClienteInventarioEntity>>
+
+    @Query("SELECT * FROM clientes_inventario WHERE activo = 1 ORDER BY nombre COLLATE NOCASE")
+    fun observarActivos(): Flow<List<ClienteInventarioEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertar(cliente: ClienteInventarioEntity): Long
+
+    @androidx.room.Update
+    suspend fun actualizar(cliente: ClienteInventarioEntity)
+
+    @Query("UPDATE clientes_inventario SET activo = 0, actualizadoEn = :ahora WHERE id = :id")
+    suspend fun desactivar(id: Long, ahora: Long): Int
+}
+
+@Dao
+abstract class PrecioInventarioDao {
+    @Query("SELECT * FROM listas_precios ORDER BY nombre COLLATE NOCASE")
+    abstract fun observarListas(): Flow<List<ListaPrecioEntity>>
+
+    @Query("SELECT * FROM listas_precios WHERE id = :id LIMIT 1")
+    abstract suspend fun obtenerLista(id: Long): ListaPrecioEntity?
+
+    @Query("SELECT COUNT(*) FROM productos WHERE id = :id AND activo = 1")
+    abstract suspend fun contarProductoActivo(id: Long): Int
+
+    @Query("SELECT * FROM precios_productos ORDER BY vigenteDesde DESC, id DESC")
+    abstract fun observarTodosLosPrecios(): Flow<List<PrecioProductoEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    abstract suspend fun insertarLista(lista: ListaPrecioEntity): Long
+
+    @Query("""
+        SELECT * FROM precios_productos
+        WHERE listaPrecioId = :listaId AND productoId = :productoId
+          AND vigenteDesde <= :fecha
+          AND (vigenteHasta IS NULL OR vigenteHasta >= :fecha)
+        ORDER BY vigenteDesde DESC LIMIT 1
+    """)
+    abstract suspend fun precioVigente(listaId: Long, productoId: Long, fecha: Long): PrecioProductoEntity?
+
+    @Query("""
+        SELECT * FROM precios_productos
+        WHERE listaPrecioId = :listaId AND productoId = :productoId
+        ORDER BY vigenteDesde DESC, id DESC
+    """)
+    abstract fun observarHistorial(listaId: Long, productoId: Long): Flow<List<PrecioProductoEntity>>
+
+    @Query("""
+        SELECT COUNT(*) FROM precios_productos
+        WHERE listaPrecioId = :listaId AND productoId = :productoId
+          AND (:hasta IS NULL OR vigenteDesde <= :hasta)
+          AND (vigenteHasta IS NULL OR vigenteHasta >= :desde)
+    """)
+    abstract suspend fun contarSolapamientos(
+        listaId: Long, productoId: Long, desde: Long, hasta: Long?
+    ): Int
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    protected abstract suspend fun insertarPrecio(precio: PrecioProductoEntity): Long
+
+    @Transaction
+    open suspend fun registrarPrecioSinSolapamiento(precio: PrecioProductoEntity): Long {
+        require(precio.precioCentavos >= 0L) { "El precio no puede ser negativo." }
+        require(precio.vigenteHasta == null || precio.vigenteHasta >= precio.vigenteDesde) {
+            "La fecha final de vigencia no puede ser anterior a la inicial."
+        }
+        require(contarProductoActivo(precio.productoId) == 1) {
+            "El producto no existe o está inactivo."
+        }
+        val lista = obtenerLista(precio.listaPrecioId)
+            ?: throw IllegalArgumentException("La lista de precios no existe.")
+        require(lista.activo) { "La lista de precios está inactiva." }
+        require(lista.activaDesde == null || precio.vigenteDesde >= lista.activaDesde) {
+            "El precio comienza antes de la vigencia de la lista."
+        }
+        require(lista.activaHasta == null ||
+            (precio.vigenteHasta != null && precio.vigenteHasta <= lista.activaHasta)) {
+            "El precio excede la vigencia de la lista."
+        }
+        require(contarSolapamientos(
+            precio.listaPrecioId, precio.productoId, precio.vigenteDesde, precio.vigenteHasta
+        ) == 0) { "El período se solapa con otro precio de la misma lista y producto." }
+        return insertarPrecio(precio)
+    }
+}
+
+data class NuevaLineaMovimiento(
+    val productoId: Long,
+    val cantidadMilli: Long,
+    val costoUnitarioCentavos: Long,
+    val precioUnitarioCentavos: Long? = null
+)
+
+data class NuevoMovimientoInventario(
+    val tipo: String,
+    val fecha: Long,
+    val almacenOrigenId: Long? = null,
+    val almacenDestinoId: Long? = null,
+    val clienteId: Long? = null,
+    val comprobanteId: Long? = null,
+    val referencia: String? = null,
+    val observaciones: String? = null,
+    val lineas: List<NuevaLineaMovimiento>
+)
+
+@Dao
+abstract class MovimientoInventarioDao {
+    @Insert
+    protected abstract suspend fun insertarCabecera(movimiento: MovimientoInventarioEntity): Long
+
+    @Insert
+    protected abstract suspend fun insertarDetalles(detalles: List<DetalleMovimientoInventarioEntity>)
+
+    @Query("SELECT COALESCE(MAX(numero), 0) + 1 FROM movimientos_inventario")
+    protected abstract suspend fun siguienteNumero(): Long
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    protected abstract suspend fun asegurarExistencia(existencia: ExistenciaEntity): Long
+
+    @Query("SELECT * FROM existencias WHERE productoId = :productoId AND almacenId = :almacenId LIMIT 1")
+    protected abstract suspend fun leerExistencia(productoId: Long, almacenId: Long): ExistenciaEntity?
+
+    @Query("""
+        UPDATE existencias
+        SET cantidadMilli = :cantidad, costoPromedioCentavos = :costo, actualizadoEn = :ahora
+        WHERE productoId = :productoId AND almacenId = :almacenId
+    """)
+    protected abstract suspend fun guardarExistencia(
+        productoId: Long, almacenId: Long, cantidad: Long, costo: Long, ahora: Long
+    ): Int
+
+    @Query("SELECT COUNT(*) FROM productos WHERE id IN (:ids) AND activo = 1")
+    protected abstract suspend fun contarProductosActivos(ids: List<Long>): Int
+
+    @Query("SELECT permiteFraccion FROM productos WHERE id = :id AND activo = 1")
+    protected abstract suspend fun productoPermiteFraccion(id: Long): Boolean?
+
+    @Query("SELECT COUNT(*) FROM almacenes WHERE id = :id AND activo = 1")
+    protected abstract suspend fun contarAlmacenActivo(id: Long): Int
+
+    @Query("SELECT COUNT(*) FROM clientes_inventario WHERE id = :id AND activo = 1")
+    protected abstract suspend fun contarClienteActivo(id: Long): Int
+
+    @Query("SELECT COUNT(*) FROM comprobantes WHERE id = :id AND anuladoEn IS NULL")
+    protected abstract suspend fun contarComprobanteValido(id: Long): Int
+
+    /**
+     * Registra cabecera, detalles y existencias en una transacción única.
+     * Las entradas y transferencias recalculan el costo promedio ponderado;
+     * las salidas conservan el costo medio hasta agotar el saldo.
+     */
+    @Transaction
+    open suspend fun registrar(nuevo: NuevoMovimientoInventario): Long {
+        val tipos = setOf("ENTRADA", "SALIDA", "AJUSTE_POSITIVO", "AJUSTE_NEGATIVO", "TRANSFERENCIA")
+        require(nuevo.tipo in tipos) { "Tipo de movimiento no válido." }
+        require(nuevo.lineas.isNotEmpty()) { "El movimiento debe contener al menos un producto." }
+        try {
+            LocalDate.ofEpochDay(nuevo.fecha)
+        } catch (_: DateTimeException) {
+            throw IllegalArgumentException("La fecha del movimiento no es válida.")
+        }
+        require(nuevo.lineas.map { it.productoId }.distinct().size == nuevo.lineas.size) {
+            "No repitas un producto en el mismo movimiento; consolida sus cantidades."
+        }
+        nuevo.lineas.forEachIndexed { index, linea ->
+            require(linea.productoId > 0L && linea.cantidadMilli > 0L) {
+                "Línea ${index + 1}: producto o cantidad no válidos."
+            }
+            val permiteFraccion = productoPermiteFraccion(linea.productoId)
+            require(permiteFraccion != null) {
+                "Línea ${index + 1}: el producto no existe o está inactivo."
+            }
+            require(permiteFraccion || linea.cantidadMilli % 1_000L == 0L) {
+                "Línea ${index + 1}: el producto solo admite cantidades enteras."
+            }
+            require(linea.costoUnitarioCentavos >= 0L &&
+                (linea.precioUnitarioCentavos == null || linea.precioUnitarioCentavos >= 0L)) {
+                "Línea ${index + 1}: los importes no pueden ser negativos."
+            }
+        }
+        val ids = nuevo.lineas.map { it.productoId }
+        require(contarProductosActivos(ids) == ids.size) { "Hay productos inexistentes o inactivos." }
+        nuevo.clienteId?.let {
+            require(contarClienteActivo(it) == 1) { "El cliente no existe o está inactivo." }
+        }
+        nuevo.comprobanteId?.let {
+            require(contarComprobanteValido(it) == 1) { "El comprobante no existe o está anulado." }
+        }
+
+        val necesitaOrigen = nuevo.tipo in setOf("SALIDA", "AJUSTE_NEGATIVO", "TRANSFERENCIA")
+        val necesitaDestino = nuevo.tipo in setOf("ENTRADA", "AJUSTE_POSITIVO", "TRANSFERENCIA")
+        if (necesitaOrigen) {
+            val origen = requireNotNull(nuevo.almacenOrigenId) { "Selecciona el almacén de origen." }
+            require(contarAlmacenActivo(origen) == 1) { "El almacén de origen no existe o está inactivo." }
+        } else require(nuevo.almacenOrigenId == null) { "Este tipo de movimiento no utiliza almacén de origen." }
+        if (necesitaDestino) {
+            val destino = requireNotNull(nuevo.almacenDestinoId) { "Selecciona el almacén de destino." }
+            require(contarAlmacenActivo(destino) == 1) { "El almacén de destino no existe o está inactivo." }
+        } else require(nuevo.almacenDestinoId == null) { "Este tipo de movimiento no utiliza almacén de destino." }
+        if (nuevo.tipo == "TRANSFERENCIA") {
+            require(nuevo.almacenOrigenId != nuevo.almacenDestinoId) {
+                "El origen y el destino deben ser distintos."
+            }
+        }
+
+        val ahora = System.currentTimeMillis()
+        val lineasValidadas = nuevo.lineas.map { linea ->
+            var costoAplicado = linea.costoUnitarioCentavos
+            if (necesitaOrigen) {
+                val origen = requireNotNull(nuevo.almacenOrigenId)
+                val existencia = leerExistencia(linea.productoId, origen)
+                    ?: throw IllegalStateException("No existe saldo del producto en el almacén de origen.")
+                require(existencia.cantidadMilli >= linea.cantidadMilli) {
+                    "Existencia insuficiente para el producto ${linea.productoId} en el almacén de origen."
+                }
+                costoAplicado = existencia.costoPromedioCentavos
+            }
+            linea.copy(costoUnitarioCentavos = costoAplicado)
+        }
+
+        val id = insertarCabecera(
+            MovimientoInventarioEntity(
+                numero = siguienteNumero(),
+                tipo = nuevo.tipo,
+                fecha = nuevo.fecha,
+                almacenOrigenId = nuevo.almacenOrigenId,
+                almacenDestinoId = nuevo.almacenDestinoId,
+                clienteId = nuevo.clienteId,
+                comprobanteId = nuevo.comprobanteId,
+                referencia = nuevo.referencia?.trim()?.takeIf { it.isNotEmpty() },
+                observaciones = nuevo.observaciones?.trim()?.takeIf { it.isNotEmpty() },
+                creadoEn = ahora
+            )
+        )
+        insertarDetalles(lineasValidadas.map {
+            DetalleMovimientoInventarioEntity(
+                movimientoId = id,
+                productoId = it.productoId,
+                cantidadMilli = it.cantidadMilli,
+                costoUnitarioCentavos = it.costoUnitarioCentavos,
+                precioUnitarioCentavos = it.precioUnitarioCentavos
+            )
+        })
+
+        for (linea in lineasValidadas) {
+            if (necesitaOrigen) {
+                val origen = requireNotNull(nuevo.almacenOrigenId)
+                asegurarExistencia(ExistenciaEntity(
+                    productoId = linea.productoId, almacenId = origen, actualizadoEn = ahora
+                ))
+                val actual = requireNotNull(leerExistencia(linea.productoId, origen))
+                val nuevaCantidad = Math.subtractExact(actual.cantidadMilli, linea.cantidadMilli)
+                val nuevoCosto = if (nuevaCantidad == 0L) 0L else actual.costoPromedioCentavos
+                check(guardarExistencia(
+                    linea.productoId, origen, nuevaCantidad, nuevoCosto, ahora
+                ) == 1) { "No se pudo actualizar el almacén de origen." }
+            }
+            if (necesitaDestino) {
+                val destino = requireNotNull(nuevo.almacenDestinoId)
+                asegurarExistencia(ExistenciaEntity(
+                    productoId = linea.productoId, almacenId = destino, actualizadoEn = ahora
+                ))
+                val actual = requireNotNull(leerExistencia(linea.productoId, destino))
+                val nuevaCantidad = Math.addExact(actual.cantidadMilli, linea.cantidadMilli)
+                val nuevoCosto = if (actual.cantidadMilli == 0L) {
+                    linea.costoUnitarioCentavos
+                } else {
+                    val valorAnterior = BigInteger.valueOf(actual.cantidadMilli)
+                        .multiply(BigInteger.valueOf(actual.costoPromedioCentavos))
+                    val valorEntrada = BigInteger.valueOf(linea.cantidadMilli)
+                        .multiply(BigInteger.valueOf(linea.costoUnitarioCentavos))
+                    val divisor = BigInteger.valueOf(nuevaCantidad)
+                    valorAnterior.add(valorEntrada)
+                        .add(divisor.divide(BigInteger.valueOf(2L)))
+                        .divide(divisor)
+                        .longValueExact()
+                }
+                check(guardarExistencia(
+                    linea.productoId, destino, nuevaCantidad, nuevoCosto, ahora
+                ) == 1) { "No se pudo actualizar la existencia en el almacén de destino." }
+            }
+        }
+        return id
+    }
+
+    @Query("SELECT * FROM movimientos_inventario ORDER BY fecha DESC, numero DESC")
+    abstract fun observarTodos(): Flow<List<MovimientoInventarioEntity>>
+}

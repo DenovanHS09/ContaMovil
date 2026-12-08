@@ -86,6 +86,16 @@ jobs:
             echo 'ANDROID_I_WANT_MY_TCG=yes' >> "$GITHUB_ENV"
           fi
 
+      # Inicializar ADB explícitamente antes de que el action cree y arranque el AVD.
+      - name: Preparar y comprobar el servidor ADB
+        shell: bash
+        run: |
+          set -euo pipefail
+          adb version
+          adb start-server
+          adb devices -l
+          adb get-state || true
+
       - name: Ejecutar pruebas instrumentadas F-07/F-14
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -110,7 +120,19 @@ jobs:
             -metrics-collection
             -camera-back none
             -camera-front none
-          script: ./gradlew --no-daemon :core:database:connectedDebugAndroidTest
+          script: >-
+            adb get-state | grep -qx device &&
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" &&
+            adb devices -l &&
+            ./gradlew --no-daemon :core:database:connectedDebugAndroidTest
+      - name: Verificar exportación del esquema Room v10
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          schema="core/database/schemas/com.contamovil.core.database.AppDatabase/10.json"
+          test -s "$schema"
+          grep -q '"version"[[:space:]]*:[[:space:]]*10' "$schema"
 
       - name: Publicar resultados de pruebas
         if: always()
@@ -120,5 +142,14 @@ jobs:
           path: |
             **/build/outputs/androidTest-results/**
             **/build/reports/androidTests/**
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publicar esquema Room generado
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ContaMovil-Room-schema-v10
+          path: core/database/schemas/com.contamovil.core.database.AppDatabase/10.json
           if-no-files-found: warn
           retention-days: 14

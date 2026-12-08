@@ -1,0 +1,217 @@
+package com.contamovil.core.database
+
+import androidx.room.Room
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.contamovil.core.database.dao.NuevaLineaMovimiento
+import com.contamovil.core.database.dao.NuevoMovimientoInventario
+import com.contamovil.core.database.entity.AlmacenEntity
+import com.contamovil.core.database.entity.ProductoEntity
+import com.contamovil.core.database.entity.ListaPrecioEntity
+import com.contamovil.core.database.entity.PrecioProductoEntity
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class InventarioDaoInstrumentedTest {
+    private lateinit var db: AppDatabase
+
+    @Before
+    fun crearBase() {
+        db = Room.inMemoryDatabaseBuilder(
+            InstrumentationRegistry.getInstrumentation().targetContext,
+            AppDatabase::class.java
+        ).allowMainThreadQueries().build()
+    }
+
+    @After
+    fun cerrarBase() {
+        db.close()
+    }
+
+    @Test
+    fun entradaSalidaYTransferenciaActualizanExistenciasAtomica() = runBlocking {
+        val ahora = 1_800_000_000_000L
+        val producto = db.productoInventarioDao().insertar(
+            ProductoEntity(codigo = "P-001", nombre = "Producto de prueba",
+                unidadMedida = "unidad", creadoEn = ahora)
+        )
+        val almacenA = db.almacenInventarioDao().insertar(
+            AlmacenEntity(codigo = "A-01", nombre = "Almacén A", creadoEn = ahora)
+        )
+        val almacenB = db.almacenInventarioDao().insertar(
+            AlmacenEntity(codigo = "A-02", nombre = "Almacén B", creadoEn = ahora)
+        )
+        val movimientos = db.movimientoInventarioDao()
+
+        movimientos.registrar(
+            NuevoMovimientoInventario(
+                tipo = "ENTRADA", fecha = 21000, almacenDestinoId = almacenA,
+                lineas = listOf(NuevaLineaMovimiento(producto, 5_000, 1200))
+            )
+        )
+        assertEquals(5_000L, db.existenciaInventarioDao().obtener(producto, almacenA)?.cantidadMilli)
+
+        movimientos.registrar(
+            NuevoMovimientoInventario(
+                tipo = "ENTRADA", fecha = 21001, almacenDestinoId = almacenA,
+                lineas = listOf(NuevaLineaMovimiento(producto, 5_000, 2_000))
+            )
+        )
+        assertEquals(1_600L, db.existenciaInventarioDao().obtener(producto, almacenA)?.costoPromedioCentavos)
+
+        movimientos.registrar(
+            NuevoMovimientoInventario(
+                tipo = "TRANSFERENCIA", fecha = 21002,
+                almacenOrigenId = almacenA, almacenDestinoId = almacenB,
+                lineas = listOf(NuevaLineaMovimiento(producto, 2_000, 1200))
+            )
+        )
+        val saldoOrigen = db.existenciaInventarioDao().obtener(producto, almacenA)
+        val saldoDestino = db.existenciaInventarioDao().obtener(producto, almacenB)
+        assertEquals(8_000L, saldoOrigen?.cantidadMilli)
+        assertEquals(2_000L, saldoDestino?.cantidadMilli)
+        assertEquals(1_600L, saldoOrigen?.costoPromedioCentavos)
+        assertEquals(1_600L, saldoDestino?.costoPromedioCentavos)
+    }
+
+    @Test
+    fun productoSinFraccionRechazaCantidadDecimalEnPersistencia() = runBlocking {
+        val ahora = 1_800_000_000_000L
+        val producto = db.productoInventarioDao().insertar(
+            ProductoEntity(
+                codigo = "P-005", nombre = "Producto entero",
+                unidadMedida = "unidad", permiteFraccion = false, creadoEn = ahora
+            )
+        )
+        val almacen = db.almacenInventarioDao().insertar(
+            AlmacenEntity(codigo = "A-05", nombre = "Almacén entero", creadoEn = ahora)
+        )
+        val fallo = runCatching {
+            db.movimientoInventarioDao().registrar(
+                NuevoMovimientoInventario(
+                    tipo = "ENTRADA", fecha = 21_000, almacenDestinoId = almacen,
+                    lineas = listOf(NuevaLineaMovimiento(producto, 1_500, 100))
+                )
+            )
+        }
+        assertEquals(true, fallo.isFailure)
+        assertEquals(null, db.existenciaInventarioDao().obtener(producto, almacen))
+        db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM movimientos_inventario").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(0, cursor.getInt(0))
+        }
+    }
+
+    @Test
+    fun costoPromedioPonderadoSeRedondeaAlCentavo() = runBlocking {
+        val ahora = 1_800_000_000_000L
+        val producto = db.productoInventarioDao().insertar(
+            ProductoEntity(
+                codigo = "P-004", nombre = "Producto redondeo",
+                unidadMedida = "unidad", creadoEn = ahora
+            )
+        )
+        val almacen = db.almacenInventarioDao().insertar(
+            AlmacenEntity(codigo = "A-04", nombre = "Almacén redondeo", creadoEn = ahora)
+        )
+        val movimientos = db.movimientoInventarioDao()
+        movimientos.registrar(
+            NuevoMovimientoInventario(
+                tipo = "ENTRADA", fecha = 21_000, almacenDestinoId = almacen,
+                lineas = listOf(NuevaLineaMovimiento(producto, 1_000, 100))
+            )
+        )
+        movimientos.registrar(
+            NuevoMovimientoInventario(
+                tipo = "ENTRADA", fecha = 21_001, almacenDestinoId = almacen,
+                lineas = listOf(NuevaLineaMovimiento(producto, 2_000, 101))
+            )
+        )
+        assertEquals(
+            101L,
+            db.existenciaInventarioDao().obtener(producto, almacen)?.costoPromedioCentavos
+        )
+    }
+
+    @Test
+    fun preciosHistoricosNoPermitenVigenciasSolapadas() = runBlocking {
+        val ahora = 1_800_000_000_000L
+        val producto = db.productoInventarioDao().insertar(
+            ProductoEntity(
+                codigo = "P-003", nombre = "Producto con precio",
+                unidadMedida = "unidad", creadoEn = ahora
+            )
+        )
+        val lista = db.precioInventarioDao().insertarLista(
+            ListaPrecioEntity(
+                codigo = "LP-01", nombre = "Lista general", creadoEn = ahora
+            )
+        )
+        val precios = db.precioInventarioDao()
+        precios.registrarPrecioSinSolapamiento(
+            PrecioProductoEntity(
+                listaPrecioId = lista, productoId = producto, precioCentavos = 1_000,
+                vigenteDesde = 21_000, vigenteHasta = 21_010, creadoEn = ahora
+            )
+        )
+
+        val solapado = runCatching {
+            precios.registrarPrecioSinSolapamiento(
+                PrecioProductoEntity(
+                    listaPrecioId = lista, productoId = producto, precioCentavos = 1_200,
+                    vigenteDesde = 21_005, vigenteHasta = 21_020, creadoEn = ahora
+                )
+            )
+        }
+        assertEquals(true, solapado.isFailure)
+
+        precios.registrarPrecioSinSolapamiento(
+            PrecioProductoEntity(
+                listaPrecioId = lista, productoId = producto, precioCentavos = 1_200,
+                vigenteDesde = 21_011, vigenteHasta = null, creadoEn = ahora
+            )
+        )
+        Unit
+    }
+
+    @Test
+    fun salidaSuperiorAExistenciaRevierteTodoElMovimiento() = runBlocking {
+        val ahora = 1_800_000_000_000L
+        val producto = db.productoInventarioDao().insertar(
+            ProductoEntity(codigo = "P-002", nombre = "Producto limitado",
+                unidadMedida = "unidad", creadoEn = ahora)
+        )
+        val almacen = db.almacenInventarioDao().insertar(
+            AlmacenEntity(codigo = "A-03", nombre = "Almacén prueba", creadoEn = ahora)
+        )
+        val movimientos = db.movimientoInventarioDao()
+        movimientos.registrar(
+            NuevoMovimientoInventario(
+                tipo = "ENTRADA", fecha = 21000, almacenDestinoId = almacen,
+                lineas = listOf(NuevaLineaMovimiento(producto, 1_000, 100))
+            )
+        )
+
+        val fallo = runCatching {
+            movimientos.registrar(
+                NuevoMovimientoInventario(
+                    tipo = "SALIDA", fecha = 21001, almacenOrigenId = almacen,
+                    lineas = listOf(NuevaLineaMovimiento(producto, 1_001, 100))
+                )
+            )
+        }
+        assertEquals(true, fallo.isFailure)
+        assertEquals(1_000L, db.existenciaInventarioDao().obtener(producto, almacen)?.cantidadMilli)
+        db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM movimientos_inventario").use { cursor ->
+            assertNotNull(cursor)
+            cursor.moveToFirst()
+            assertEquals(1, cursor.getInt(0))
+        }
+    }
+}

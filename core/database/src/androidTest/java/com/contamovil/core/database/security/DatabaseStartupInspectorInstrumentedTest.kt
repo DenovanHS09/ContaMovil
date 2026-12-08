@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase as FrameworkSQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.contamovil.core.database.AppDatabase
 import java.io.File
 import java.security.KeyStore
 import java.security.SecureRandom
@@ -138,7 +139,7 @@ class DatabaseStartupInspectorInstrumentedTest {
         crearBaseSQLite(databaseFile)
         val key = keyManager.createDatabaseKey()
         try {
-            migrator.convert(databaseFile, encryptedFile, key, 9)
+            migrator.convert(databaseFile, encryptedFile, key, AppDatabase.VERSION)
             val original = encryptedFile.readBytes()
             val result = inspector.inspect(encryptedFile)
             assertEquals(DatabaseFileState.SQLCIPHER, result.snapshot.database)
@@ -153,7 +154,7 @@ class DatabaseStartupInspectorInstrumentedTest {
     fun baseCifradaConClaveLocalIncorrectaPermaneceDesconocida() {
         crearBaseSQLite(databaseFile)
         keyManager.createDatabaseKey()
-        migrator.convert(databaseFile, encryptedFile, generarClave(), 9)
+        migrator.convert(databaseFile, encryptedFile, generarClave(), AppDatabase.VERSION)
         val original = encryptedFile.readBytes()
         val result = inspector.inspect(encryptedFile)
         assertEquals(DatabaseFileState.UNKNOWN, result.snapshot.database)
@@ -164,7 +165,7 @@ class DatabaseStartupInspectorInstrumentedTest {
     @Test
     fun baseCifradaSinClaveNoSeAdivinaPorSuCabecera() {
         crearBaseSQLite(databaseFile)
-        migrator.convert(databaseFile, encryptedFile, generarClave(), 9)
+        migrator.convert(databaseFile, encryptedFile, generarClave(), AppDatabase.VERSION)
         val result = inspector.inspect(encryptedFile)
         assertEquals(DatabaseFileState.UNKNOWN, result.snapshot.database)
         assertEquals(DatabaseKeyState.ABSENT, result.snapshot.key)
@@ -227,6 +228,6 @@ class DatabaseStartupInspectorInstrumentedTest {
     }
 
     private object AppDatabaseVersion {
-        const val CURRENT = 9
+        const val CURRENT = AppDatabase.VERSION
     }
 }

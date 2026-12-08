@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.contamovil.InventariosScreen
 import com.contamovil.feature.contabilidad.ui.AjustesScreen
 import com.contamovil.feature.contabilidad.ui.ContabilidadScreen
 import com.contamovil.feature.contabilidad.ui.PerfilInicialScreen
@@ -98,8 +99,12 @@ fun ContaMovilRoot() {
             moduloSeleccionado == "contabilidad" -> ContabilidadScreen(
                 onVolverPanel = { moduloSeleccionado = null }
             )
+            moduloSeleccionado == "inventarios" -> InventariosScreen(
+                onVolverPanel = { moduloSeleccionado = null }
+            )
             else -> PanelModulosScreen(
                 onAbrirContabilidad = { moduloSeleccionado = "contabilidad" },
+                onAbrirInventarios = { moduloSeleccionado = "inventarios" },
                 onAbrirAjustes = { ajustesAbiertos = true }
             )
         }
