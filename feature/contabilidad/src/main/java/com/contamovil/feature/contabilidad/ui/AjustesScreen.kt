@@ -168,8 +168,10 @@ private fun AjustesCategoriaScreen(
     val abrirArchivo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
         uri -> if (uri != null) vm.pedirRestaurar(uri)
     }
-    LaunchedEffect(abrirSelectorRestauracion) {
-        if (abrirSelectorRestauracion && categoria == RESPALDOS) {
+    var selectorRestauracionIniciado by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(abrirSelectorRestauracion, categoria) {
+        if (abrirSelectorRestauracion && categoria == RESPALDOS && !selectorRestauracionIniciado) {
+            selectorRestauracionIniciado = true
             abrirArchivo.launch(arrayOf("*/*"))
         }
     }
