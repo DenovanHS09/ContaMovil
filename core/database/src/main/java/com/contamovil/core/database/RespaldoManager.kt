@@ -459,6 +459,40 @@ class RespaldoManager @Inject constructor(
         if (version >= 9) {
             requeridas["comprobantes"] = requeridas.getValue("comprobantes") + setOf("anuladoEn", "motivoAnulacion")
         }
+        if (version >= 10) {
+            requeridas["productos"] = setOf(
+                "id", "codigo", "nombre", "descripcion", "unidadMedida",
+                "permiteFraccion", "activo", "creadoEn", "actualizadoEn"
+            )
+            requeridas["almacenes"] = setOf(
+                "id", "codigo", "nombre", "descripcion", "ubicacion",
+                "activo", "creadoEn", "actualizadoEn"
+            )
+            requeridas["existencias"] = setOf(
+                "id", "productoId", "almacenId", "cantidadMilli", "minimoMilli",
+                "costoPromedioCentavos", "actualizadoEn"
+            )
+            requeridas["clientes_inventario"] = setOf(
+                "id", "identificacion", "nombre", "telefono", "correo",
+                "direccion", "observaciones", "activo", "creadoEn", "actualizadoEn"
+            )
+            requeridas["listas_precios"] = setOf(
+                "id", "codigo", "nombre", "descripcion", "moneda",
+                "activaDesde", "activaHasta", "activo", "creadoEn"
+            )
+            requeridas["precios_productos"] = setOf(
+                "id", "listaPrecioId", "productoId", "precioCentavos",
+                "costoReferenciaCentavos", "vigenteDesde", "vigenteHasta", "creadoEn"
+            )
+            requeridas["movimientos_inventario"] = setOf(
+                "id", "numero", "tipo", "fecha", "almacenOrigenId", "almacenDestinoId",
+                "clienteId", "comprobanteId", "referencia", "observaciones", "creadoEn"
+            )
+            requeridas["detalles_movimiento_inventario"] = setOf(
+                "id", "movimientoId", "productoId", "cantidadMilli",
+                "costoUnitarioCentavos", "precioUnitarioCentavos"
+            )
+        }
         return requeridas
     }
 
