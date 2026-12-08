@@ -93,6 +93,12 @@ class RespaldoManagerInstrumentedTest {
 
         val restauracion = manager.restaurar(Uri.fromFile(archivo), password.copyOf())
         assertTrue("La restauración falló: ${restauracion.exceptionOrNull()?.message}", restauracion.isSuccess)
+        assertTrue(
+            "El rollback no debe dejar temporales SQLite en claro.",
+            context.cacheDir.listFiles().orEmpty().none {
+                it.name.startsWith("contamovil-rollback-plaintext-")
+            }
+        )
         assertFalse("La instancia anterior debe quedar cerrada tras restaurar.", manager.baseAbierta())
 
         // Abrimos una instancia nueva, igual que hará la aplicación después del reinicio.
