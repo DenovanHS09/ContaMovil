@@ -116,6 +116,7 @@ private fun AjustesCategoriaScreen(
     onEditarPerfil: () -> Unit,
     modifier: Modifier = Modifier,
     onVerBienvenida: () -> Unit = {},
+    abrirSelectorRestauracion: Boolean = false,
     vm: AjustesViewModel = hiltViewModel()
 ) {
     var verLicencias by rememberSaveable { mutableStateOf(false) }
