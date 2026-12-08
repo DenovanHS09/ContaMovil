@@ -13,6 +13,7 @@ Corregir problemas detectados durante la validación física de la PR #60 y cons
 - Se permite quitar expresamente el logotipo empresarial, conservando el comportamiento anterior cuando no se solicita su eliminación.
 - La configuración general queda en el panel principal. El menú Ajustes de Contabilidad contiene las preferencias del plan/nomenclador y los informes PDF.
 - La pantalla de Apariencia presenta opciones de tema más claras y separa controles de tema y legibilidad.
+- Acerca de incorpora una presentación renovada del propósito del proyecto, versión, autoría, agradecimiento y accesos a la guía y las licencias.
 - La pantalla de licencias evita el desplazamiento vertical anidado que podía provocar restricciones de medición en Compose.
 - Los informes PDF permiten seleccionar papel A4 o Carta y orientación vertical u horizontal. La configuración se conserva de forma independiente de la base de datos contable.
 
