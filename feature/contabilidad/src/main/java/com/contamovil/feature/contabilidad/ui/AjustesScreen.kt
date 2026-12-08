@@ -3,6 +3,8 @@ package com.contamovil.feature.contabilidad.ui
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -35,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -99,13 +103,13 @@ private const val ACTUALIZACIONES = "Actualizaciones"
 private const val RESPALDOS = "Datos y respaldos"
 private const val ACERCA = "Acerca de ContaMovil"
 
-private data class CategoriaAjustes(val titulo: String, val descripcion: String)
+private data class CategoriaAjustes(val titulo: String, val descripcion: String, val icono: String)
 private val categoriasAjustes = listOf(
-    CategoriaAjustes(EMPRESA, "Perfil, identidad y clasificación empresarial"),
-    CategoriaAjustes(APARIENCIA, "Tema, tamaño de texto y tipografía"),
-    CategoriaAjustes(ACTUALIZACIONES, "Versiones estables, preliminares y novedades"),
-    CategoriaAjustes(RESPALDOS, "Crear y restaurar copias de seguridad"),
-    CategoriaAjustes(ACERCA, "Información de la aplicación y del proyecto")
+    CategoriaAjustes(EMPRESA, "Perfil, identidad y clasificación empresarial", "▣"),
+    CategoriaAjustes(APARIENCIA, "Tema, tamaño de texto y tipografía", "◐"),
+    CategoriaAjustes(ACTUALIZACIONES, "Versiones estables, preliminares y novedades", "↻"),
+    CategoriaAjustes(RESPALDOS, "Crear y restaurar copias de seguridad", "▤"),
+    CategoriaAjustes(ACERCA, "Información de la aplicación y del proyecto", "ⓘ")
 )
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -793,8 +797,13 @@ fun AjustesScreen(
                 Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Organiza y personaliza ContaMovil desde estas categorías.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     categoriasAjustes.forEach { item ->
-                        Card(modifier = Modifier.fillMaxWidth().clickable { if (item.titulo == EMPRESA) editarPerfil = true else categoria = item.titulo }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Card(modifier = Modifier.fillMaxWidth().animateContentSize().clickable { if (item.titulo == EMPRESA) editarPerfil = true else categoria = item.titulo }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(item.icono, modifier = Modifier.size(42.dp).clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.secondaryContainer).padding(9.dp),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer)
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(item.titulo, style = MaterialTheme.typography.titleMedium)
                                     Text(item.descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
