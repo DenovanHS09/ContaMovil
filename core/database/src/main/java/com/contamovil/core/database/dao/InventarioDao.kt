@@ -113,21 +113,21 @@ interface ClienteInventarioDao {
 }
 
 @Dao
-interface PrecioInventarioDao {
+abstract class PrecioInventarioDao {
     @Query("SELECT * FROM listas_precios ORDER BY nombre COLLATE NOCASE")
-    fun observarListas(): Flow<List<ListaPrecioEntity>>
-
-    @Query("SELECT * FROM precios_productos ORDER BY vigenteDesde DESC, id DESC")
-    fun observarTodosLosPrecios(): Flow<List<PrecioProductoEntity>>
+    abstract fun observarListas(): Flow<List<ListaPrecioEntity>>
 
     @Query("SELECT * FROM listas_precios WHERE id = :id LIMIT 1")
-    suspend fun obtenerLista(id: Long): ListaPrecioEntity?
+    abstract suspend fun obtenerLista(id: Long): ListaPrecioEntity?
 
     @Query("SELECT COUNT(*) FROM productos WHERE id = :id AND activo = 1")
-    suspend fun contarProductoActivo(id: Long): Int
+    abstract suspend fun contarProductoActivo(id: Long): Int
+
+    @Query("SELECT * FROM precios_productos ORDER BY vigenteDesde DESC, id DESC")
+    abstract fun observarTodosLosPrecios(): Flow<List<PrecioProductoEntity>>
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insertarLista(lista: ListaPrecioEntity): Long
+    abstract suspend fun insertarLista(lista: ListaPrecioEntity): Long
 
     @Query("""
         SELECT * FROM precios_productos
@@ -136,14 +136,14 @@ interface PrecioInventarioDao {
           AND (vigenteHasta IS NULL OR vigenteHasta >= :fecha)
         ORDER BY vigenteDesde DESC LIMIT 1
     """)
-    suspend fun precioVigente(listaId: Long, productoId: Long, fecha: Long): PrecioProductoEntity?
+    abstract suspend fun precioVigente(listaId: Long, productoId: Long, fecha: Long): PrecioProductoEntity?
 
     @Query("""
         SELECT * FROM precios_productos
         WHERE listaPrecioId = :listaId AND productoId = :productoId
         ORDER BY vigenteDesde DESC, id DESC
     """)
-    fun observarHistorial(listaId: Long, productoId: Long): Flow<List<PrecioProductoEntity>>
+    abstract fun observarHistorial(listaId: Long, productoId: Long): Flow<List<PrecioProductoEntity>>
 
     @Query("""
         SELECT COUNT(*) FROM precios_productos
@@ -151,13 +151,15 @@ interface PrecioInventarioDao {
           AND (:hasta IS NULL OR vigenteDesde <= :hasta)
           AND (vigenteHasta IS NULL OR vigenteHasta >= :desde)
     """)
-    suspend fun contarSolapamientos(listaId: Long, productoId: Long, desde: Long, hasta: Long?): Int
+    abstract suspend fun contarSolapamientos(
+        listaId: Long, productoId: Long, desde: Long, hasta: Long?
+    ): Int
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     protected abstract suspend fun insertarPrecio(precio: PrecioProductoEntity): Long
 
     @Transaction
-    suspend fun registrarPrecioSinSolapamiento(precio: PrecioProductoEntity): Long {
+    open suspend fun registrarPrecioSinSolapamiento(precio: PrecioProductoEntity): Long {
         require(precio.precioCentavos >= 0L) { "El precio no puede ser negativo." }
         require(precio.vigenteHasta == null || precio.vigenteHasta >= precio.vigenteDesde) {
             "La fecha final de vigencia no puede ser anterior a la inicial."
