@@ -12,7 +12,7 @@ class CalendarioMensualTest {
         assertEquals(3, celdas.indexOfFirst { it != null })
         assertEquals(29, celdas.count { it != null })
         assertEquals(32, celdas.size)
-        assertEquals(LocalDate.of(2024, 2, 1), celdas[4])
+        assertEquals(LocalDate.of(2024, 2, 1), celdas[3])
         assertEquals(LocalDate.of(2024, 2, 29), celdas.last())
     }
 
