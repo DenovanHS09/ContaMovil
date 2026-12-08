@@ -128,6 +128,7 @@ fun ContaMovilIcon(
                     circle(8f,13f,0.7f); circle(12f,13f,0.7f); circle(16f,13f,0.7f)
                     circle(8f,17f,0.7f); circle(12f,17f,0.7f)
                 }
+                "chevron-right" -> { path(9f,5f,16f,12f,9f,19f) }
                 "back" -> {
                     path(14f,5f,7f,12f,14f,19f); line(7.5f,12f,21f,12f)
                 }
