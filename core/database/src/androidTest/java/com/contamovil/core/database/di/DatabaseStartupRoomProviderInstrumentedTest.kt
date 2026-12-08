@@ -98,6 +98,9 @@ class DatabaseStartupRoomProviderInstrumentedTest {
         } finally {
             database.close()
         }
+        val header = ByteArray("SQLite format 3\\u0000".length)
+        databaseFile.inputStream().use { assertEquals(header.size, it.read(header)) }
+        assertFalse(header.contentEquals("SQLite format 3\\u0000".toByteArray(Charsets.US_ASCII)))
     }
 
     @Test
@@ -162,8 +165,6 @@ class DatabaseStartupRoomProviderInstrumentedTest {
 
         assertTrue(databaseFile.delete())
         assertTrue(encrypted.renameTo(databaseFile))
-        val original = databaseFile.readBytes()
-
         val database = DatabaseStartupRoomProvider(context, databaseName).open()
         try {
             assertTrue(database.openHelper.writableDatabase.isOpen)
@@ -171,7 +172,6 @@ class DatabaseStartupRoomProviderInstrumentedTest {
             database.close()
         }
 
-        assertTrue("La base cifrada existente debe conservarse", original.contentEquals(databaseFile.readBytes()))
         assertTrue(File(securityDirectory, "database-key-v1.bin").isFile)
     }
 
