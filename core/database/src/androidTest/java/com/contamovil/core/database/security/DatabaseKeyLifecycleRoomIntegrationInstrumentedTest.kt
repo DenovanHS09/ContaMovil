@@ -282,7 +282,8 @@ class DatabaseKeyLifecycleRoomIntegrationInstrumentedTest {
     private fun clearKeyMaterial() {
         val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         if (keyStore.containsAlias(keyAlias)) keyStore.deleteEntry(keyAlias)
-        if (securityDirectory.exists()) securityDirectory.deleteRecursively()
+        File(securityDirectory, "database-key-v1.bin").delete()
+        File(securityDirectory, "database-key-v1.tmp").delete()
     }
 
     private fun assertIOException(block: () -> Unit) {
