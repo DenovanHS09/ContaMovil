@@ -25,6 +25,17 @@ class DatabaseMigrationTransaction(
     private val marker = File(directory, MARKER_NAME)
     private val markerTemporary = File(directory, MARKER_TEMP_NAME)
 
+    /**
+     * Indica si existen artefactos que requieren recuperación.
+     *
+     * La consulta es estrictamente read-only: considera tanto el marcador durable
+     * como su temporal. Un temporal aislado o un marcador dañado también cuentan
+     * como pendientes; [recover] realizará después la validación y fallará cerrado
+     * si el estado no permite una recuperación segura.
+     */
+    fun hasPendingRecoveryArtifacts(): Boolean =
+        marker.exists() || markerTemporary.exists()
+
     /** Mueve el original a rollback e instala el staging, sin retirar rollback. */
     @Throws(IOException::class)
     fun beginSwap(active: File, staging: File) {
