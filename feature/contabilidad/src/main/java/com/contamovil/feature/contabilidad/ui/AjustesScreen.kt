@@ -727,8 +727,11 @@ private fun rememberVersionApp(): String {
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun AjustesScreen(onVerBienvenida: () -> Unit = {}) {
-    var categoria by rememberSaveable { mutableStateOf<String?>(null) }
+fun AjustesScreen(
+    onVerBienvenida: () -> Unit = {},
+    abrirRespaldosInicial: Boolean = false
+) {
+    var categoria by rememberSaveable { mutableStateOf<String?>(if (abrirRespaldosInicial) RESPALDOS else null) }
     var verNormativa by rememberSaveable { mutableStateOf(false) }
     var editarPerfil by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = categoria != null || verNormativa || editarPerfil) {
