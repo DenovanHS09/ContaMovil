@@ -28,7 +28,7 @@ class DatabaseStartupFlowInstrumentedTest {
         eliminar(databaseFile)
         flow = DatabaseStartupFlow(
             inspector = DatabaseStartupInspector(context),
-            rollbackPendingProvider = { false }
+            rollbackPendingProvider = { _ -> false }
         )
     }
 
@@ -79,7 +79,7 @@ class DatabaseStartupFlowInstrumentedTest {
         databaseFile.writeBytes(contenido)
         val startupFlow = DatabaseStartupFlow(
             inspector = DatabaseStartupInspector(context),
-            rollbackPendingProvider = { true }
+            rollbackPendingProvider = { _ -> true }
         )
 
         val result = startupFlow.assess(databaseFile)
@@ -98,7 +98,7 @@ class DatabaseStartupFlowInstrumentedTest {
         databaseFile.writeBytes(contenido)
         val startupFlow = DatabaseStartupFlow(
             inspector = DatabaseStartupInspector(context),
-            rollbackPendingProvider = { throw IllegalStateException("preferencias no disponibles") }
+            rollbackPendingProvider = { _ -> throw IllegalStateException("preferencias no disponibles") }
         )
 
         var failure: IOException? = null
