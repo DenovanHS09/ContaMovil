@@ -6,7 +6,10 @@ import android.content.SharedPreferences
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import android.system.Os
-import com.contamovil.core.database.security.BackupFileCipher
+import com.contamovil.core.database.security.DatabaseEncryptionMigrator
+import com.contamovil.core.database.security.DatabaseKeyManager
+import com.contamovil.core.database.security.PortableBackupExporter
+import com.contamovil.core.database.security.PortableBackupImporter
 import androidx.room.Room
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -42,41 +45,41 @@ class RespaldoManager @Inject constructor(
 
     fun baseAbierta(): Boolean = db.isOpen
 
-    /** Crea una instantánea consistente y la entrega cifrada en formato CMBK v2. */
+    /** Exporta la base SQLCipher activa a un respaldo portátil CMBK v2. */
     suspend fun exportar(destino: Uri, password: CharArray): Result<Unit> = withContext(Dispatchers.IO) {
         try {
             mantenimiento.withLock {
                 runCatching {
-                    val temporal = File.createTempFile("contamovil-respaldo-", ".db", context.cacheDir)
-                    val cifrado = File.createTempFile("contamovil-respaldo-", ".cmbk", context.cacheDir)
+                    val active = context.getDatabasePath(AppDatabase.NOMBRE)
+                    val portableFile = File.createTempFile(
+                        "contamovil-respaldo-portatil-", ".cmbk", context.cacheDir
+                    )
+                    val databaseKey = DatabaseKeyManager(context).readDatabaseKey()
+                        ?: error("No se pudo recuperar la clave local de la base de datos.")
                     try {
-                        temporal.delete()
-                        cifrado.delete()
-                        crearCopiaConsistente(temporal)
-                        validar(temporal)
+                        portableFile.delete()
+                        PortableBackupExporter(context).exportBackup(
+                            source = active,
+                            destination = portableFile,
+                            password = password,
+                            databaseKey = databaseKey,
+                            expectedVersion = AppDatabase.VERSION
+                        )
 
-                        val versionEsquema = SQLiteDatabase.openDatabase(
-                            temporal.path, null, SQLiteDatabase.OPEN_READONLY
-                        ).use { it.version }
-                        check(versionEsquema == AppDatabase.VERSION) {
-                            "La copia no corresponde a la versión actual del esquema de ContaMovil."
+                        val expectedLength = portableFile.length()
+                        check(expectedLength > 0L) {
+                            "El respaldo portátil quedó vacío."
                         }
-
-                        cifradorRespaldos.encrypt(temporal, cifrado, password, versionEsquema)
-                        val tamanoEsperado = cifrado.length()
-                        check(tamanoEsperado > 0L) { "El respaldo cifrado quedó vacío." }
-                        val copiados = context.contentResolver.openOutputStream(destino, "wt")?.use { salida ->
-                            cifrado.inputStream().use { entrada -> entrada.copyTo(salida) }
+                        val copied = context.contentResolver.openOutputStream(destino, "wt")?.use { output ->
+                            portableFile.inputStream().use { input -> input.copyTo(output) }
                         } ?: error("No se pudo abrir el archivo de destino.")
-
-                        check(copiados == tamanoEsperado) {
+                        check(copied == expectedLength) {
                             "La copia quedó incompleta. Comprueba el espacio disponible e inténtalo de nuevo."
                         }
                         prefs.edit().putLong("ultimo", System.currentTimeMillis()).apply()
                     } finally {
-                        temporal.delete()
-                        eliminarArchivosAuxiliares(temporal)
-                        cifrado.delete()
+                        databaseKey.fill(0)
+                        portableFile.delete()
                     }
                 }
             }
@@ -86,148 +89,160 @@ class RespaldoManager @Inject constructor(
     }
 
     /**
-     * Sustituye la base actual por el respaldo [origen].
-     * La copia anterior se conserva hasta que Room abre y valida la restaurada.
-     * Si algo falla después de cerrar la base, se recupera la copia anterior.
+     * Importa CMBK como SQLCipher y sustituye la base mediante renombrado atómico.
+     * La copia previa también se conserva cifrada hasta validar Room con la base nueva.
      */
     suspend fun restaurar(origen: Uri, password: CharArray): Result<Unit> = withContext(Dispatchers.IO) {
         try {
             mantenimiento.withLock {
                 runCatching {
-                val importado = File.createTempFile("contamovil-importado-", ".db", context.cacheDir)
-                val cifrado = File.createTempFile("contamovil-importado-", ".cmbk", context.cacheDir)
-                val actual = context.getDatabasePath(AppDatabase.NOMBRE)
-                var preparado: File? = null
-                var previo: File? = null
-                var baseCerrada = false
+                    val actual = context.getDatabasePath(AppDatabase.NOMBRE)
+                    val databaseDirectory = actual.parentFile
+                        ?: error("No se encontró la carpeta privada de la base de datos.")
+                    val portableFile = File.createTempFile(
+                        "contamovil-importacion-portatil-", ".cmbk", context.cacheDir
+                    )
+                    val prepared = File.createTempFile(
+                        "contamovil-restaurando-cifrado-", ".db", databaseDirectory
+                    )
+                    val previous = File.createTempFile(
+                        "contamovil-previo-cifrado-", ".db", context.filesDir
+                    )
+                    val databaseKey = DatabaseKeyManager(context).readDatabaseKey()
+                        ?: error("No se pudo recuperar la clave local para restaurar el respaldo.")
+                    var baseCerrada = false
+                    var rollbackMarked = false
 
-                try {
                     try {
-                        val directorioDb = actual.parentFile
-                            ?: error("No se encontró la carpeta privada de la base de datos.")
-                        val archivoPreparado = File.createTempFile(
-                            "contamovil-restaurando-", ".db", directorioDb
-                        )
-                        preparado = archivoPreparado
-
-                        context.contentResolver.openInputStream(origen)?.use { entrada ->
-                            cifrado.outputStream().use { salida -> entrada.copyTo(salida) }
+                        prepared.delete()
+                        previous.delete()
+                        context.contentResolver.openInputStream(origen)?.use { input ->
+                            portableFile.outputStream().use { output -> input.copyTo(output) }
                         } ?: error("No se pudo leer el archivo seleccionado.")
 
-                        // El contenido solo se instala después de autenticar y descifrar CMBK v2.
-                        importado.delete()
-                        val metadatos = cifradorRespaldos.decrypt(cifrado, importado, password)
-                        check(importado.length() == metadatos.plaintextLength) {
-                            "La longitud del respaldo descifrado no coincide con sus metadatos."
+                        val metadata = PortableBackupImporter(context).importBackup(
+                            source = portableFile,
+                            destination = prepared,
+                            password = password,
+                            databaseKey = databaseKey,
+                            maxSupportedSchemaVersion = AppDatabase.VERSION
+                        )
+                        check(metadata.schemaVersion in 1..AppDatabase.VERSION) {
+                            "El respaldo pertenece a una versión no compatible de ContaMovil."
                         }
-                        val versionArchivo = SQLiteDatabase.openDatabase(
-                            importado.path, null, SQLiteDatabase.OPEN_READONLY
-                        ).use { it.version }
-                        check(versionArchivo == metadatos.schemaVersion) {
-                            "La versión del esquema no coincide con los metadatos autenticados del respaldo."
-                        }
-
-                        // Validación previa: nunca se toca la base actual con un archivo inválido.
-                        validar(importado)
-                        check(actual.exists()) {
-                            "No se encontró la base de datos actual para crear la copia de seguridad previa."
+                        check(actual.isFile && actual.length() > 0L) {
+                            "No se encontró la base actual para crear la copia de seguridad previa."
                         }
 
-                        // Respaldo de rollback consistente, no una copia directa del archivo activo.
-                        previo = File.createTempFile(
-                            "contamovil-previo-restauracion-", ".db", context.filesDir
-                        ).also {
-                            it.delete()
-                            crearCopiaConsistente(it)
-                            validar(it)
-                        }
-                        importado.copyTo(archivoPreparado, overwrite = true)
+                        createEncryptedRollbackSnapshot(actual, previous, databaseKey)
+                        marcarRollbackPendiente(previous)
+                        rollbackMarked = true
 
-                        // Marca persistente: si Android cierra el proceso durante el reemplazo,
-                        // DatabaseModule recuperará esta copia antes de abrir Room.
-                        marcarRollbackPendiente(checkNotNull(previo))
-
-                        // Desde aquí cualquier error obliga a recuperar [previo].
+                        // No se sustituye la base mientras la instancia Hilt la mantiene abierta.
                         db.close()
                         baseCerrada = true
-                        eliminarArchivosAuxiliares(actual)
-                        // rename(2) sustituye el archivo en una sola operación atómica
-                        // porque ambos archivos están en el directorio privado de bases de datos.
-                        Os.rename(archivoPreparado.path, actual.path)
+                        Os.rename(prepared.absolutePath, actual.absolutePath)
 
-                        // La instancia Hilt cerrada no se reutiliza. Una instancia Room
-                        // temporal valida el esquema, las migraciones y la integridad real.
+                        // El proveedor ejecuta las migraciones Room necesarias y valida SQLCipher.
                         validarAperturaConRoom()
-
-                        // Solo se elimina el rollback después de validar Room y limpiar la marca.
                         limpiarMarcaRollbackPendiente()
-                        previo?.delete()
-                    } catch (fallo: Throwable) {
-                        var rollbackConfirmado = false
+                        rollbackMarked = false
+                        previous.delete()
+                    } catch (failure: Throwable) {
                         if (baseCerrada) {
                             try {
-                                val copiaPrevia = previo
-                                    ?: error("No existe una copia previa para recuperar los datos.")
-                                check(copiaPrevia.exists()) { "La copia previa no está disponible." }
-                                val directorioDb = actual.parentFile
-                                    ?: error("No se encontró la carpeta privada para recuperar la base.")
-                                val recuperacion = File.createTempFile(
-                                    "contamovil-recuperacion-", ".db", directorioDb
-                                )
-                                try {
-                                    copiaPrevia.copyTo(recuperacion, overwrite = true)
-                                    eliminarArchivosAuxiliares(actual)
-                                    // También el rollback se instala mediante reemplazo atómico.
-                                    Os.rename(recuperacion.path, actual.path)
-                                } finally {
-                                    recuperacion.delete()
-                                    eliminarArchivosAuxiliares(recuperacion)
+                                check(previous.isFile && previous.length() > 0L) {
+                                    "La copia cifrada anterior no está disponible."
                                 }
-
-                                // La recuperación solo se considera completada si una instancia
-                                // Room independiente vuelve a abrir la base anterior.
+                                installDatabaseAtomically(previous, actual)
                                 validarAperturaConRoom()
-                                limpiarMarcaRollbackPendiente()
-                                copiaPrevia.delete()
-                                rollbackConfirmado = true
-                            } catch (errorRecuperacion: Throwable) {
-                                fallo.addSuppressed(errorRecuperacion)
+                                if (rollbackMarked) {
+                                    limpiarMarcaRollbackPendiente()
+                                    rollbackMarked = false
+                                }
+                                previous.delete()
+                            } catch (rollbackFailure: Throwable) {
+                                failure.addSuppressed(rollbackFailure)
                                 throw IllegalStateException(
                                     "La restauración falló y no se pudo confirmar la recuperación automática. " +
-                                        "La copia anterior se conserva y se intentará recuperar al iniciar la app. Reinicia la aplicación.",
-                                    fallo
+                                        "La copia cifrada anterior se conserva; reinicia la aplicación para reintentar.",
+                                    failure
                                 )
                             }
-                        }
-                        if (rollbackConfirmado) {
                             throw IllegalStateException(
                                 "La restauración no se completó. Los datos anteriores se recuperaron correctamente; " +
                                     "reinicia la aplicación.",
-                                fallo
+                                failure
                             )
                         }
-                        throw fallo
+                        throw failure
+                    } finally {
+                        databaseKey.fill(0)
+                        portableFile.delete()
+                        prepared.delete()
+                        eliminarArchivosAuxiliares(prepared)
+                        // Si no se cerró Room, la base activa no se sustituyó.
+                        if (!baseCerrada) {
+                            if (rollbackMarked) {
+                                runCatching { limpiarMarcaRollbackPendiente() }
+                            }
+                            previous.delete()
+                        }
                     }
-                } finally {
-                    importado.delete()
-                    eliminarArchivosAuxiliares(importado)
-                    cifrado.delete()
-                    preparado?.delete()
-                    preparado?.let(::eliminarArchivosAuxiliares)
-                    // Si el cierre no llegó a ocurrir, la base original sigue activa.
-                    // Solo se borra el rollback si también se pudo retirar la marca persistente.
-                    if (!baseCerrada) {
-                        val marcaRetirada = runCatching {
-                            prefs.edit().remove(PREF_RESTAURACION_PENDIENTE).commit()
-                        }.getOrDefault(false)
-                        if (marcaRetirada) previo?.delete()
-                    }
-                }
                     Unit
                 }
             }
         } finally {
             password.fill('\u0000')
+        }
+    }
+
+    /**
+     * Construye una copia de rollback cifrada usando el mismo mecanismo de
+     * exportación SQLCipher y conversión validada. El SQLite intermedio solo
+     * existe en cacheDir privado y se elimina incluso ante errores.
+     */
+    private fun createEncryptedRollbackSnapshot(
+        source: File,
+        destination: File,
+        databaseKey: ByteArray
+    ) {
+        val plaintext = File.createTempFile(
+            "contamovil-rollback-plaintext-", ".db", context.cacheDir
+        )
+        try {
+            plaintext.delete()
+            DatabaseEncryptionMigrator().exportPlaintext(
+                source = source,
+                destination = plaintext,
+                databaseKey = databaseKey,
+                expectedVersion = AppDatabase.VERSION
+            )
+            DatabaseEncryptionMigrator().convert(
+                source = plaintext,
+                destination = destination,
+                databaseKey = databaseKey,
+                expectedVersion = AppDatabase.VERSION
+            )
+        } finally {
+            plaintext.delete()
+            eliminarArchivosAuxiliares(plaintext)
+        }
+    }
+
+    private fun installDatabaseAtomically(source: File, destination: File) {
+        val directory = destination.parentFile
+            ?: error("No se encontró la carpeta privada de la base de datos.")
+        val temporary = File.createTempFile(
+            "contamovil-recuperacion-cifrada-", ".db", directory
+        )
+        try {
+            source.copyTo(temporary, overwrite = true)
+            eliminarArchivosAuxiliares(destination)
+            Os.rename(temporary.absolutePath, destination.absolutePath)
+        } finally {
+            temporary.delete()
+            eliminarArchivosAuxiliares(temporary)
         }
     }
 
