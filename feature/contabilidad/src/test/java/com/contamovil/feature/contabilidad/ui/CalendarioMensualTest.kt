@@ -7,7 +7,7 @@ import org.junit.Test
 
 class CalendarioMensualTest {
     @Test
-    fun febreroBisiestoTieneVeintinueveDiasYSemanasCompletas() {
+    fun febreroBisiestoTieneVeintinueveDiasYDesplazamientoCorrecto() {
         val celdas = celdasMes(YearMonth.of(2024, 2))
         assertEquals(3, celdas.indexOfFirst { it != null })
         assertEquals(29, celdas.count { it != null })
