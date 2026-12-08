@@ -83,6 +83,47 @@ class DatabaseStartupInspectorInstrumentedTest {
     }
 
     @Test
+    fun sqliteConTodasLasVersionesRoomAnterioresSoportadasSeIdentifica() {
+        for (version in 1 until AppDatabaseVersion.CURRENT) {
+            val legacyFile = File(context.cacheDir, "startup-inspector-v$version.db")
+            eliminarArchivos(legacyFile)
+            try {
+                crearBaseSQLite(legacyFile, version)
+                val result = inspector.inspect(legacyFile)
+                assertEquals(
+                    "La versión Room $version debe seguir siendo reconocible para migrarla.",
+                    DatabaseFileState.SQLITE_PLAINTEXT,
+                    result.snapshot.database
+                )
+            } finally {
+                eliminarArchivos(legacyFile)
+            }
+        }
+    }
+
+    @Test
+    fun sqliteConVersionPosteriorNoCompatibleSeClasificaComoDesconocido() {
+        crearBaseSQLite(databaseFile, AppDatabaseVersion.CURRENT + 1)
+        val result = inspector.inspect(databaseFile)
+        assertEquals(DatabaseFileState.UNKNOWN, result.snapshot.database)
+        assertTrue(databaseFile.exists())
+    }
+
+    @Test
+    fun sqlCipherConVersionRoomAnteriorSoportadaSeIdentifica() {
+        crearBaseSQLite(databaseFile, 4)
+        val key = keyManager.createDatabaseKey()
+        try {
+            migrator.convert(databaseFile, encryptedFile, key, 4)
+            val result = inspector.inspect(encryptedFile)
+            assertEquals(DatabaseFileState.SQLCIPHER, result.snapshot.database)
+            assertEquals(DatabaseKeyState.AVAILABLE, result.snapshot.key)
+        } finally {
+            key.fill(0)
+        }
+    }
+
+    @Test
     fun archivoConCabeceraSqlitePeroContenidoInvalidoEsDesconocido() {
         databaseFile.writeBytes(
             "SQLite format 3\u0000contenido-invalido".toByteArray(Charsets.US_ASCII)
@@ -96,12 +137,16 @@ class DatabaseStartupInspectorInstrumentedTest {
     fun baseSqlCipherSeReconoceSoloConClaveValidaEIntegridadCorrecta() {
         crearBaseSQLite(databaseFile)
         val key = keyManager.createDatabaseKey()
-        migrator.convert(databaseFile, encryptedFile, key, 9)
-        val original = encryptedFile.readBytes()
-        val result = inspector.inspect(encryptedFile)
-        assertEquals(DatabaseFileState.SQLCIPHER, result.snapshot.database)
-        assertEquals(DatabaseKeyState.AVAILABLE, result.snapshot.key)
-        assertTrue(original.contentEquals(encryptedFile.readBytes()))
+        try {
+            migrator.convert(databaseFile, encryptedFile, key, 9)
+            val original = encryptedFile.readBytes()
+            val result = inspector.inspect(encryptedFile)
+            assertEquals(DatabaseFileState.SQLCIPHER, result.snapshot.database)
+            assertEquals(DatabaseKeyState.AVAILABLE, result.snapshot.key)
+            assertTrue(original.contentEquals(encryptedFile.readBytes()))
+        } finally {
+            key.fill(0)
+        }
     }
 
     @Test
@@ -154,12 +199,12 @@ class DatabaseStartupInspectorInstrumentedTest {
         assertFalse(databaseFile.exists())
     }
 
-    private fun crearBaseSQLite(file: File) {
+    private fun crearBaseSQLite(file: File, version: Int = AppDatabaseVersion.CURRENT) {
         val database = FrameworkSQLiteDatabase.openOrCreateDatabase(file.absolutePath, null)
         database.use {
             it.execSQL("CREATE TABLE prueba (id INTEGER PRIMARY KEY, valor TEXT NOT NULL)")
             it.execSQL("INSERT INTO prueba (id, valor) VALUES (1, 'dato')")
-            it.version = 9
+            it.version = version
         }
     }
 
@@ -179,5 +224,9 @@ class DatabaseStartupInspectorInstrumentedTest {
         File("${file.absolutePath}-wal").delete()
         File("${file.absolutePath}-shm").delete()
         File("${file.absolutePath}-journal").delete()
+    }
+
+    private object AppDatabaseVersion {
+        const val CURRENT = 9
     }
 }
