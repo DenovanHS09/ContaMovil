@@ -38,36 +38,11 @@ private data class ModuloPanel(
 )
 
 private val modulosContaMovil = listOf(
-    ModuloPanel(
-        id = "contabilidad",
-        nombre = "Contabilidad",
-        descripcion = "Diario, comprobantes, cuentas, balances y saldos",
-        simbolo = "▤",
-        disponible = true
-    ),
-    ModuloPanel(
-        id = "inventarios",
-        nombre = "Inventarios",
-        descripcion = "Existencias, almacenes y movimientos",
-        simbolo = "▦",
-        disponible = false
-    ),
-    ModuloPanel(
-        id = "nominas",
-        nombre = "Nóminas",
-        descripcion = "Trabajadores, salarios y nóminas",
-        simbolo = "♙",
-        disponible = false
-    ),
-    ModuloPanel(
-        id = "cobros-pagos",
-        nombre = "Cobros y pagos",
-        descripcion = "Gestión de cobros, pagos y obligaciones",
-        simbolo = "⇄",
-        disponible = false
-    ),
+    ModuloPanel("contabilidad", "Contabilidad", "Diario, comprobantes, cuentas, balances y saldos", "▤", true),
+    ModuloPanel("inventarios", "Inventarios", "Productos, existencias, almacenes y movimientos", "▦", false),
+    ModuloPanel("nominas", "Nóminas", "Trabajadores, salarios y nóminas", "♙", false),
+    ModuloPanel("cobros-pagos", "Cobros y pagos", "Gestión de cobros, pagos y obligaciones", "⇄", false),
     ModuloPanel("facturacion", "Facturación", "Ventas, facturas y documentos comerciales", "▤", false),
-    ModuloPanel("compras", "Compras", "Proveedores, pedidos y recepción de mercancías", "🛒", false),
     ModuloPanel("produccion", "Producción", "Procesos productivos, órdenes y costos", "⚙", false),
     ModuloPanel("activos", "Activos fijos", "Control y depreciación de activos", "▣", false),
     ModuloPanel("gestion", "Gestión empresarial", "Indicadores, análisis y control de gestión", "▥", false)
@@ -78,63 +53,65 @@ fun PanelModulosScreen(
     onAbrirContabilidad: () -> Unit,
     onAbrirAjustes: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 20.dp)
-    ) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(12.dp))
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = "ContaMovil",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("ContaMovil", style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text("Gestión contable y empresarial", style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             IconButton(onClick = onAbrirAjustes) {
-                Icon(Icons.Default.Settings, contentDescription = "Abrir configuración", tint = MaterialTheme.colorScheme.onSurface)
+                Icon(Icons.Default.Settings, contentDescription = "Abrir configuración",
+                    tint = MaterialTheme.colorScheme.onSurface)
             }
         }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = "Gestión contable y empresarial",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = "Accede a tus herramientas de trabajo.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Tu espacio de trabajo", style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.SemiBold)
+                    Text("Selecciona un módulo para acceder a sus herramientas.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+                Surface(
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                    shape = RoundedCornerShape(50)
+                ) {
+                    Text("${modulosContaMovil.count { it.disponible }} activo",
+                        Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+        }
+        Spacer(Modifier.height(20.dp))
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = "Módulos de trabajo",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold
-            )
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer,
-                shape = RoundedCornerShape(50)
-            ) {
-                Text(
-                    text = "${modulosContaMovil.count { it.disponible }} activo · ${modulosContaMovil.count { !it.disponible }} previstos",
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
+            Text("Módulos de trabajo", style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
+            Text("${modulosContaMovil.size} módulos", style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -143,74 +120,52 @@ fun PanelModulosScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(modulosContaMovil, key = { it.id }) { modulo ->
-                ModuloCard(
-                    modulo = modulo,
-                    onClick = if (modulo.disponible) onAbrirContabilidad else null
-                )
+                ModuloCard(modulo, if (modulo.disponible) onAbrirContabilidad else null)
             }
         }
     }
 }
 
 @Composable
-private fun ModuloCard(
-    modulo: ModuloPanel,
-    onClick: (() -> Unit)?
-) {
+private fun ModuloCard(modulo: ModuloPanel, onClick: (() -> Unit)?) {
     Card(
         onClick = { onClick?.invoke() },
         enabled = modulo.disponible,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            disabledContainerColor = MaterialTheme.colorScheme.surface
+            containerColor = if (modulo.disponible) MaterialTheme.colorScheme.surface
+                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f),
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f)
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = if (modulo.disponible) 2.dp else 0.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
+        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Surface(
-                modifier = Modifier.size(44.dp),
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (modulo.disponible) 1f else 0.62f)
+                Modifier.size(42.dp),
+                shape = RoundedCornerShape(13.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = modulo.simbolo,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = if (modulo.disponible) MaterialTheme.colorScheme.onPrimaryContainer
-                        else MaterialTheme.colorScheme.onSurface
-                    )
+                    Text(modulo.simbolo, style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
             }
-            Text(
-                text = modulo.nombre,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = modulo.descripcion,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                minLines = 2
-            )
+            Text(modulo.nombre, style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+            Text(modulo.descripcion, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = 2)
             Surface(
                 shape = RoundedCornerShape(50),
                 color = if (modulo.disponible) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surfaceVariant
+                    else MaterialTheme.colorScheme.surface
             ) {
                 Text(
-                    text = if (modulo.disponible) "Disponible" else "Próximamente",
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                    if (modulo.disponible) "Disponible" else "Próximamente",
+                    Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (modulo.disponible) MaterialTheme.colorScheme.onPrimaryContainer
-                    else MaterialTheme.colorScheme.onSurfaceVariant
+                        else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
