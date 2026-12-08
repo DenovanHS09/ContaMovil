@@ -1,5 +1,6 @@
 package com.contamovil.feature.contabilidad.ui
 
+import com.contamovil.feature.contabilidad.data.FORMATO_FECHA
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +35,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.Locale
 
-private val FORMATO_CALENDARIO = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale("es"))
+private val FORMATO_CALENDARIO = FORMATO_FECHA
 
 internal fun celdasMes(mes: YearMonth): List<LocalDate?> {
     val desplazamiento = mes.atDay(1).dayOfWeek.value - 1
