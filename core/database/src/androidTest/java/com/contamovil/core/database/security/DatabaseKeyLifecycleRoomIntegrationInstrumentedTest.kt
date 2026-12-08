@@ -69,11 +69,12 @@ class DatabaseKeyLifecycleRoomIntegrationInstrumentedTest {
 
         val recoveredAfterInterruptedCreation =
             manager.recoverInterruptedCreation(databaseFile)
+                ?: throw AssertionError("No se recuperó el archivo temporal de clave.")
         assertArrayEquals(originalKey, recoveredAfterInterruptedCreation)
 
         DatabaseEncryptionMigrationOrchestrator().migrate(
             active = databaseFile,
-            databaseKey = recoveredAfterInterruptedCreation!!,
+            databaseKey = recoveredAfterInterruptedCreation,
             expectedVersion = AppDatabase.VERSION
         )
         recoveredAfterInterruptedCreation.fill(0)
@@ -93,12 +94,17 @@ class DatabaseKeyLifecycleRoomIntegrationInstrumentedTest {
             )
 
             // Cerrar y abrir otra vez comprueba persistencia real, no solo la primera apertura.
-            assertRoomCanReadEncryptedDatabase(
-                insertedId = insertedId,
-                expectedName = "Cuenta conservada tras migración",
-                databaseKey = DatabaseKeyManager(context).readDatabaseKey()
-                    ?: throw AssertionError("La clave no sobrevivió a la segunda apertura.")
-            )
+            val keyForSecondOpen = DatabaseKeyManager(context).readDatabaseKey()
+                ?: throw AssertionError("La clave no sobrevivió a la segunda apertura.")
+            try {
+                assertRoomCanReadEncryptedDatabase(
+                    insertedId = insertedId,
+                    expectedName = "Cuenta conservada tras migración",
+                    databaseKey = keyForSecondOpen
+                )
+            } finally {
+                keyForSecondOpen.fill(0)
+            }
         } finally {
             keyAfterRestart.fill(0)
         }
@@ -154,12 +160,17 @@ class DatabaseKeyLifecycleRoomIntegrationInstrumentedTest {
             )
             assertEncryptedHeader(databaseFile)
 
-            assertRoomCanReadEncryptedDatabase(
-                insertedId = insertedId,
-                expectedName = "Cuenta conservada tras migración",
-                databaseKey = DatabaseKeyManager(context).readDatabaseKey()
-                    ?: throw AssertionError("No se pudo recuperar la clave tras el reintento.")
-            )
+            val keyForFinalOpen = DatabaseKeyManager(context).readDatabaseKey()
+                ?: throw AssertionError("No se pudo recuperar la clave tras el reintento.")
+            try {
+                assertRoomCanReadEncryptedDatabase(
+                    insertedId = insertedId,
+                    expectedName = "Cuenta conservada tras migración",
+                    databaseKey = keyForFinalOpen
+                )
+            } finally {
+                keyForFinalOpen.fill(0)
+            }
         } finally {
             keyAfterFailure.fill(0)
             originalKey.fill(0)
