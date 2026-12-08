@@ -139,6 +139,13 @@ fun PerfilEmpresarialScreen(
                 OutlinedButton(onClick = { elegirLogo.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
                     Text(if (s.logo == null) "Seleccionar logotipo" else "Cambiar logotipo")
                 }
+                if (s.logo != null) {
+                    OutlinedButton(
+                        onClick = vm::quitarLogo,
+                        enabled = !s.guardando,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Quitar logotipo") }
+                }
                 Text(
                     "El logotipo se almacena en la base de datos local y se incluye en los respaldos.",
                     style = MaterialTheme.typography.bodySmall,
