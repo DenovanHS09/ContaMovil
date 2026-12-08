@@ -145,7 +145,7 @@ jobs:
             echo 'Esperando a que Android complete el arranque...'
             boot_completed=false
             for attempt in $(seq 1 120); do
-              boot_state="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r' || true)"
+              boot_state="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
               if [ "$boot_state" = "1" ]; then
                 boot_completed=true
                 break
