@@ -45,6 +45,7 @@ class DatabaseStartupRoomProviderInstrumentedTest {
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
+        clearKeyMaterial()
         databaseName = "startup-room-provider-${System.nanoTime()}.db"
         databaseFile = context.getDatabasePath(databaseName)
         deleteDatabaseFiles(databaseFile)
