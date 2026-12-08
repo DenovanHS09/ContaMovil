@@ -58,7 +58,7 @@ class DatabaseStartupRoomProviderInstrumentedTest {
     }
 
     @Test
-    fun baseAusenteSeInicializaComoSQLiteConvencional() {
+    fun baseAusenteSeInicializaCifradaConSQLCipher() {
         val database = DatabaseStartupRoomProvider(context, databaseName).open()
         try {
             assertTrue(database.openHelper.writableDatabase.isOpen)
@@ -70,11 +70,12 @@ class DatabaseStartupRoomProviderInstrumentedTest {
 
         val header = ByteArray("SQLite format 3\u0000".length)
         databaseFile.inputStream().use { assertEquals(header.size, it.read(header)) }
-        assertTrue(header.contentEquals("SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)))
+        assertFalse(header.contentEquals("SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)))
+        assertTrue(File(securityDirectory, "database-key-v1.bin").isFile)
     }
 
     @Test
-    fun baseSQLiteExistenteAbreRoomYConservaDatos() = runBlocking {
+    fun baseSQLiteExistenteSeMigraASQLCipherYConservaDatos() = runBlocking {
         val existingDatabase = createRoomDatabase()
         try {
             existingDatabase.cuentaDao().insertar(
@@ -146,7 +147,7 @@ class DatabaseStartupRoomProviderInstrumentedTest {
     }
 
     @Test
-    fun baseSQLCipherValidadaSeConservaPeroNoSeAbreHastaCompatibilidadCmbk() {
+    fun baseSQLCipherValidadaSeAbreConLaClaveLocalExistente() {
         createRoomDatabase().close()
         deleteSidecars(databaseFile)
 
@@ -163,12 +164,14 @@ class DatabaseStartupRoomProviderInstrumentedTest {
         assertTrue(encrypted.renameTo(databaseFile))
         val original = databaseFile.readBytes()
 
-        val failure = runCatching {
-            DatabaseStartupRoomProvider(context, databaseName).open()
-        }.exceptionOrNull()
+        val database = DatabaseStartupRoomProvider(context, databaseName).open()
+        try {
+            assertTrue(database.openHelper.writableDatabase.isOpen)
+        } finally {
+            database.close()
+        }
 
-        assertTrue("SQLCipher debe permanecer deshabilitado en producción.", failure is IOException)
-        assertTrue(original.contentEquals(databaseFile.readBytes()))
+        assertTrue("La base cifrada existente debe conservarse", original.contentEquals(databaseFile.readBytes()))
         assertTrue(File(securityDirectory, "database-key-v1.bin").isFile)
     }
 
