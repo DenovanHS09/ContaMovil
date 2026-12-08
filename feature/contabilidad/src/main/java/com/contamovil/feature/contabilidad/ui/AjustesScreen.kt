@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +41,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.contamovil.feature.contabilidad.data.nombreVisible
+import com.contamovil.feature.contabilidad.export.PDF_CLASICA
+import com.contamovil.feature.contabilidad.export.PDF_COMPACTA
+import com.contamovil.feature.contabilidad.export.PDF_INSTITUCIONAL
+import com.contamovil.feature.contabilidad.export.PdfPreferencias
 import com.contamovil.feature.contabilidad.ui.theme.AparienciaPreferencias
 import com.contamovil.feature.contabilidad.ui.theme.TEMA_SISTEMA
 import com.contamovil.feature.contabilidad.ui.theme.TEMA_CLARO
@@ -107,8 +112,11 @@ private fun AjustesCategoriaScreen(
     onVerNormativa: () -> Unit,
     onEditarPerfil: () -> Unit,
     modifier: Modifier = Modifier,
+    onVerBienvenida: () -> Unit = {},
     vm: AjustesViewModel = hiltViewModel()
 ) {
+    var verLicencias by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = verLicencias) { verLicencias = false }
     val ui by vm.ui.collectAsStateWithLifecycle()
     BackHandler(enabled = ui.trabajando) { }
     val tipo by vm.tipoEntidad.collectAsStateWithLifecycle()
@@ -208,11 +216,61 @@ private fun AjustesCategoriaScreen(
                 Text("La asignación del plan contable debe respetar la clasificación del perfil empresarial y la documentación normativa verificada.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             INFORMES -> {
-                Card { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Informes y documentos", style = MaterialTheme.typography.titleMedium)
-                    Text("Aquí se agruparán las preferencias de presentación y exportación de informes PDF y Excel.")
-                    Text("La personalización de encabezados con el nombre y logotipo de la empresa se incorporará cuando se complete la integración con los generadores de documentos.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } }
+                val pdf = PdfPreferencias.config
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        "Personaliza la presentación de los informes PDF. El nombre y el logotipo se toman del perfil empresarial.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Card {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Plantilla PDF", style = MaterialTheme.typography.titleMedium)
+                            listOf(
+                                PDF_CLASICA to ("Clásica" to "Presentación sobria y tradicional."),
+                                PDF_INSTITUCIONAL to ("Institucional" to "Identidad visual destacada y acento de color."),
+                                PDF_COMPACTA to ("Compacta" to "Encabezados y tipografía reducidos para aprovechar el espacio.")
+                            ).forEach { (valor, detalle) ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    RadioButton(
+                                        selected = pdf.plantilla == valor,
+                                        onClick = { PdfPreferencias.guardarPlantilla(context, valor) }
+                                    )
+                                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                        Text(detalle.first, style = MaterialTheme.typography.bodyLarge)
+                                        Text(detalle.second, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Text("Elementos del encabezado", style = MaterialTheme.typography.titleSmall)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(
+                                    checked = pdf.mostrarLogo,
+                                    onCheckedChange = { PdfPreferencias.guardarMostrarLogo(context, it) }
+                                )
+                                Text("Mostrar logotipo del perfil")
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(
+                                    checked = pdf.mostrarDireccion,
+                                    onCheckedChange = { PdfPreferencias.guardarMostrarDireccion(context, it) }
+                                )
+                                Text("Mostrar dirección de la empresa")
+                            }
+                        }
+                    }
+                    Card {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text("Identidad empresarial", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Completa el nombre, la dirección y el logotipo desde Empresa → Perfil empresarial. Los cambios se aplicarán a las próximas exportaciones PDF; Excel conserva su estructura de datos.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
             }
             ACTUALIZACIONES -> ActualizadorGitHub()
             RESPALDOS -> {
@@ -313,13 +371,60 @@ private fun AjustesCategoriaScreen(
                 }
             }
             ACERCA -> {
-                Card { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("ContaMovil", style = MaterialTheme.typography.titleLarge)
-                    val version = rememberVersionApp()
-                    Text("Versión instalada: $version")
-                    Text("Aplicación contable para Android. Proyecto en desarrollo.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("Repositorio: github.com/DenovanHS09/ContaMovil", style = MaterialTheme.typography.bodySmall)
-                } }
+                if (verLicencias) {
+                    LicenciasCodigoAbiertoScreen(onVolver = { verLicencias = false })
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Card {
+                            Column(
+                                Modifier.fillMaxWidth().padding(18.dp),
+                                verticalArrangement = Arrangement.spacedBy(9.dp)
+                            ) {
+                                Text("ContaMovil", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+                                Text("Creada por Daniel Antonio García Gutiérrez", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    "ContaMovil es un proyecto de aplicación Android orientado a facilitar la organización y el trabajo contable desde dispositivos móviles. Reúne herramientas para administrar cuentas, registrar comprobantes, consultar informes y proteger la información mediante respaldos cifrados.",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    "Gracias por utilizar ContaMovil y acompañar el crecimiento de este proyecto.",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                val version = rememberVersionApp()
+                                Text("Versión instalada: $version", style = MaterialTheme.typography.labelLarge)
+                                Text("Repositorio: github.com/DenovanHS09/ContaMovil", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        Card {
+                            Column(
+                                Modifier.fillMaxWidth().padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text("Conoce ContaMovil", style = MaterialTheme.typography.titleMedium)
+                                Text("Puedes volver a consultar la guía de bienvenida y conocer las funciones principales de la aplicación.")
+                                OutlinedButton(onClick = onVerBienvenida, modifier = Modifier.fillMaxWidth()) {
+                                    Text("Ver bienvenida y guía de uso")
+                                }
+                            }
+                        }
+                        Card(
+                            modifier = Modifier.fillMaxWidth().clickable { verLicencias = true },
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text("Licencias de Código Abierto", style = MaterialTheme.typography.titleMedium)
+                                    Text("Información sobre las licencias y componentes de terceros.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Text("›", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -469,6 +574,45 @@ private fun AjustesCategoriaScreen(
     }
 }
 
+
+@Composable
+private fun LicenciasCodigoAbiertoScreen(onVolver: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        OutlinedButton(onClick = onVolver, modifier = Modifier.fillMaxWidth()) { Text("Volver a Acerca de") }
+        Text(
+            "ContaMovil utiliza componentes y recursos de código abierto. A continuación se identifican las licencias aplicables a los componentes incorporados en el proyecto.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        val licencias = listOf(
+            Triple("MIT License", "ContaMovil", "Licencia del código fuente del proyecto. Copyright © 2026 Daniel Gutiérrez. Permite usar, copiar, modificar, distribuir y sublicenciar el software, conservando el aviso de copyright y el texto de licencia."),
+            Triple("Apache License 2.0", "AndroidX, Jetpack Compose, Room, Hilt y Kotlin Coroutines", "Licencia permisiva que permite utilizar, modificar y distribuir los componentes, conservando los avisos, atribuciones y condiciones correspondientes."),
+            Triple("BSD 3-Clause", "SQLCipher for Android", "Licencia permisiva de tres cláusulas. Requiere conservar los avisos de copyright, condiciones y descargo de responsabilidad."),
+            Triple("SIL Open Font License 1.1", "Google Sans Flex, Inter y Source Sans Pro", "Licencia de las tipografías incluidas. Permite su uso, modificación e inclusión en software, sujeto a sus condiciones de redistribución y nombres reservados.")
+        )
+        licencias.forEach { (nombre, componentes, descripcion) ->
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(nombre, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                    Text(componentes, style = MaterialTheme.typography.labelLarge)
+                    Text(descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        Text(
+            "El texto completo de la licencia del proyecto se encuentra en LICENSE y los avisos de tipografías en docs/licencias. Para las bibliotecas de terceros deben consultarse y respetarse los avisos originales de cada proyecto. Este resumen no sustituye sus textos legales.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
 @Composable
 private fun rememberVersionApp(): String {
     val context = LocalContext.current
@@ -480,7 +624,7 @@ private fun rememberVersionApp(): String {
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun AjustesScreen() {
+fun AjustesScreen(onVerBienvenida: () -> Unit = {}) {
     var categoria by rememberSaveable { mutableStateOf<String?>(null) }
     var verNormativa by rememberSaveable { mutableStateOf(false) }
     var editarPerfil by rememberSaveable { mutableStateOf(false) }
@@ -514,6 +658,7 @@ fun AjustesScreen() {
                 AjustesCategoriaScreen(categoria = categoria!!,
                     onVerNormativa = { verNormativa = true },
                     onEditarPerfil = { editarPerfil = true },
+                    onVerBienvenida = onVerBienvenida,
                     modifier = Modifier.padding(padding))
             }
         }

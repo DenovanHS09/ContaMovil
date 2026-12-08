@@ -9,6 +9,8 @@ import com.contamovil.core.database.entity.CuentaEntity
 import com.contamovil.feature.contabilidad.data.CuentaRepository
 import com.contamovil.feature.contabilidad.data.FORMATO_FECHA
 import com.contamovil.feature.contabilidad.data.InformeRepository
+import com.contamovil.feature.contabilidad.data.PerfilRepository
+import com.contamovil.feature.contabilidad.export.PdfPreferencias
 import com.contamovil.feature.contabilidad.data.SaldosPorNiveles
 import com.contamovil.feature.contabilidad.export.Reporte
 import com.contamovil.feature.contabilidad.export.ReporteBuilder
@@ -38,7 +40,8 @@ data class MayorUi(
 @HiltViewModel
 class InformesViewModel @Inject constructor(
     private val repo: InformeRepository,
-    cuentasRepo: CuentaRepository
+    cuentasRepo: CuentaRepository,
+    perfilRepo: PerfilRepository
 ) : ViewModel() {
 
     private val hoy = LocalDate.now()
@@ -73,6 +76,12 @@ class InformesViewModel @Inject constructor(
     val cuentas: StateFlow<List<CuentaEntity>> = cuentasRepo.cuentas
         .map { lista -> lista.filter { it.aceptaMovimientos && it.activa } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val perfil = perfilRepo.perfil.stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        null
+    )
 
     fun setDesde(v: String) { _desde.value = v }
     fun setHasta(v: String) { _hasta.value = v }
@@ -119,7 +128,7 @@ class InformesViewModel @Inject constructor(
     fun reporte(vista: Int, nivelSaldos: Int, ocultarVacias: Boolean): Reporte? {
         val (d, h) = rangoConsultado ?: return null
         val generado = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
-        return when (vista) {
+        val reporte = when (vista) {
             0 -> _diario.value.takeIf { it.isNotEmpty() }?.let { ReporteBuilder.diario(it, d, h, generado) }
             1 -> {
                 val cuenta = _cuentaMayor.value
@@ -130,7 +139,16 @@ class InformesViewModel @Inject constructor(
             2 -> _balance.value.takeIf { it.isNotEmpty() }?.let { ReporteBuilder.balance(it, d, h, generado) }
             else -> _saldos.value?.takeIf { it.nodos.isNotEmpty() }
                 ?.let { ReporteBuilder.saldos(it, nivelSaldos, ocultarVacias, d, h, generado) }
-        }
+        } ?: return null
+
+        val identidad = perfil.value
+        val pdf = PdfPreferencias.config
+        return reporte.copy(
+            nombreEmpresa = identidad?.nombreNegocio?.takeIf { it.isNotBlank() },
+            direccionEmpresa = if (pdf.mostrarDireccion) identidad?.direccion else null,
+            logoEmpresa = if (pdf.mostrarLogo) identidad?.logo else null,
+            plantillaPdf = pdf.plantilla
+        )
     }
 
     private suspend fun construirMayor(cuentaId: Long, desde: Long, hasta: Long): MayorUi {
