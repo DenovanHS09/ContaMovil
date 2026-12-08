@@ -174,17 +174,18 @@ fun ContaMovilTheme(content: @Composable () -> Unit) {
         else -> Triple(Color(0xFF087F7B), Color(0xFFC6F1ED), Color(0xFF00201E))
     }
     val paletaClara = ContaMovilLightColors.copy(primary = acento.first, primaryContainer = acento.second, onPrimaryContainer = acento.third, surfaceTint = acento.first)
-    val paletaOscura = ContaMovilDarkColors.copy(primary = when (config.paleta) {
-        PALETA_AZUL -> Color(0xFF9FC5FF)
-        PALETA_VIOLETA -> Color(0xFFD0B7FF)
-        PALETA_VERDE -> Color(0xFFB0D99F)
-        else -> Color(0xFF80D5CE)
-    }, surfaceTint = when (config.paleta) {
-        PALETA_AZUL -> Color(0xFF9FC5FF)
-        PALETA_VIOLETA -> Color(0xFFD0B7FF)
-        PALETA_VERDE -> Color(0xFFB0D99F)
-        else -> Color(0xFF80D5CE)
-    })
+    val acentoOscuro = when (config.paleta) {
+        PALETA_AZUL -> Triple(Color(0xFF9FC5FF), Color(0xFF244A78), Color(0xFFD7E7FF))
+        PALETA_VIOLETA -> Triple(Color(0xFFD0B7FF), Color(0xFF503A73), Color(0xFFF0E7FF))
+        PALETA_VERDE -> Triple(Color(0xFFB0D99F), Color(0xFF31542A), Color(0xFFE0F3D7))
+        else -> Triple(Color(0xFF80D5CE), Color(0xFF00504C), Color(0xFF9CF2E9))
+    }
+    val paletaOscura = ContaMovilDarkColors.copy(
+        primary = acentoOscuro.first,
+        primaryContainer = acentoOscuro.second,
+        onPrimaryContainer = acentoOscuro.third,
+        surfaceTint = acentoOscuro.first
+    )
     val fuente = when (config.familiaFuente) {
         FUENTE_GOOGLE_SANS_FLEX -> GoogleSansFlex
         FUENTE_INTER -> Inter
