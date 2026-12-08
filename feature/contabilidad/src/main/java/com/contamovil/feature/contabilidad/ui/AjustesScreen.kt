@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -728,36 +730,58 @@ private fun AjustesCategoriaScreen(
 
 @Composable
 private fun LicenciasCodigoAbiertoScreen(onVolver: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        OutlinedButton(onClick = onVolver, modifier = Modifier.fillMaxWidth()) { Text("Volver a Acerca de") }
+    val context = LocalContext.current
+    var licenciaAbierta by rememberSaveable { mutableStateOf("MIT") }
+    data class LicenciaUi(val id: String, val nombre: String, val componentes: String, val archivo: String)
+    val licencias = listOf(
+        LicenciaUi("MIT", "MIT License", "ContaMovil", "licenses/MIT-LICENSE.txt"),
+        LicenciaUi("Apache", "Apache License 2.0", "AndroidX, Jetpack Compose, Room, Hilt y Kotlin", "licenses/Apache-2.0.txt"),
+        LicenciaUi("BSD", "BSD 3-Clause · Zetetic LLC", "SQLCipher for Android", "licenses/BSD-3-Clause-Zetetic.txt"),
+        LicenciaUi("OFL", "SIL Open Font License 1.1", "Google Sans Flex, Inter y Source Sans Pro", "licenses/OFL-1.1.txt")
+    )
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BotonVolverCircular(onClick = onVolver)
+            Text("Licencias de código abierto", style = MaterialTheme.typography.titleLarge)
+        }
         Text(
-            "ContaMovil utiliza componentes y recursos de código abierto. A continuación se identifican las licencias aplicables a los componentes incorporados en el proyecto.",
-            style = MaterialTheme.typography.bodyMedium,
+            "Selecciona un componente para consultar el texto íntegro de su licencia. Los avisos se incluyen con la aplicación para poder consultarlos sin conexión.",
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        val licencias = listOf(
-            Triple("MIT License", "ContaMovil", "Licencia del código fuente del proyecto. Copyright © 2026 Daniel Gutiérrez. Permite usar, copiar, modificar, distribuir y sublicenciar el software, conservando el aviso de copyright y el texto de licencia."),
-            Triple("Apache License 2.0", "AndroidX, Jetpack Compose, Room, Hilt y Kotlin Coroutines", "Licencia permisiva que permite utilizar, modificar y distribuir los componentes, conservando los avisos, atribuciones y condiciones correspondientes."),
-            Triple("BSD 3-Clause", "SQLCipher for Android", "Licencia permisiva de tres cláusulas. Requiere conservar los avisos de copyright, condiciones y descargo de responsabilidad."),
-            Triple("SIL Open Font License 1.1", "Google Sans Flex, Inter y Source Sans Pro", "Licencia de las tipografías incluidas. Permite su uso, modificación e inclusión en software, sujeto a sus condiciones de redistribución y nombres reservados.")
-        )
-        licencias.forEach { (nombre, componentes, descripcion) ->
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Column(
-                    Modifier.fillMaxWidth().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(nombre, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                    Text(componentes, style = MaterialTheme.typography.labelLarge)
-                    Text(descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        licencias.forEach { licencia ->
+            val expandida = licenciaAbierta == licencia.id
+            Card(
+                modifier = Modifier.fillMaxWidth().animateContentSize()
+                    .clickable { licenciaAbierta = if (expandida) "" else licencia.id },
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(licencia.nombre, style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary)
+                            Text(licencia.componentes, style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(if (expandida) "−" else "+", style = MaterialTheme.typography.titleLarge)
+                    }
+                    if (expandida) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        val texto = remember(licencia.archivo) {
+                            runCatching {
+                                context.assets.open(licencia.archivo).bufferedReader(Charsets.UTF_8).use { it.readText() }
+                            }.getOrElse { "No se pudo cargar el texto legal incluido: ${it.message ?: "error de lectura"}" }
+                        }
+                        Text(texto, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface)
+                    }
                 }
             }
         }
         Text(
-            "El texto completo de la licencia del proyecto se encuentra en LICENSE y los avisos de tipografías en docs/licencias. Para las bibliotecas de terceros deben consultarse y respetarse los avisos originales de cada proyecto. Este resumen no sustituye sus textos legales.",
+            "Las licencias de fuentes se muestran junto a sus archivos incluidos. La licencia BSD de Zetetic corresponde a SQLCipher for Android; el texto de Apache 2.0 cubre las bibliotecas AndroidX/Jetpack y Kotlin identificadas en el catálogo de dependencias.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
