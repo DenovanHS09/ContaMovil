@@ -180,9 +180,9 @@ private fun CuentaVista(vm: NormativaViewModel) {
                 label = { Text("Código") }, singleLine = true,
                 modifier = Modifier.weight(1f)
             )
-            OutlinedTextField(
+            CampoFechaCalendario(
                 value = fecha, onValueChange = { fecha = it },
-                label = { Text("Vigente al (opcional)") }, singleLine = true,
+                label = "Vigente al (opcional)",
                 modifier = Modifier.weight(1f)
             )
         }
