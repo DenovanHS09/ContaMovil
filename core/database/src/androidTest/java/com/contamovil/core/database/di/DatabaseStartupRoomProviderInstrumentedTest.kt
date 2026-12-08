@@ -75,14 +75,17 @@ class DatabaseStartupRoomProviderInstrumentedTest {
 
     @Test
     fun baseSQLiteExistenteAbreRoomYConservaDatos() = runBlocking {
-        createRoomDatabase().use { database ->
-            database.cuentaDao().insertar(
+        val existingDatabase = createRoomDatabase()
+        try {
+            existingDatabase.cuentaDao().insertar(
                 CuentaEntity(
                     codigo = "STARTUP-101",
                     nombre = "Cuenta conservada",
                     tipo = TipoCuenta.ACTIVO
                 )
             )
+        } finally {
+            existingDatabase.close()
         }
 
         val database = DatabaseStartupRoomProvider(context, databaseName).open()
@@ -98,14 +101,17 @@ class DatabaseStartupRoomProviderInstrumentedTest {
 
     @Test
     fun recuperaRollbackPendienteAntesDeAbrirRoom() = runBlocking {
-        createRoomDatabase().use { database ->
-            database.cuentaDao().insertar(
+        val existingDatabase = createRoomDatabase()
+        try {
+            existingDatabase.cuentaDao().insertar(
                 CuentaEntity(
                     codigo = "ROLLBACK-101",
                     nombre = "Cuenta original",
                     tipo = TipoCuenta.ACTIVO
                 )
             )
+        } finally {
+            existingDatabase.close()
         }
         deleteSidecars(databaseFile)
 
