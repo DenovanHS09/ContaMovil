@@ -24,6 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
@@ -156,7 +158,8 @@ fun CalendarioMensualDialog(
 fun BotonVolverCircular(onClick: () -> Unit, descripcion: String = "Volver") {
     TextButton(onClick = onClick, shape = CircleShape,
         modifier = Modifier.size(44.dp).clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)) {
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .semantics { contentDescription = descripcion }) {
         Text("←", style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
