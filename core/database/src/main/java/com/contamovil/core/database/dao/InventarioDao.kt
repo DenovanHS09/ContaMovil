@@ -232,6 +232,9 @@ abstract class MovimientoInventarioDao {
     @Query("SELECT COUNT(*) FROM productos WHERE id IN (:ids) AND activo = 1")
     protected abstract suspend fun contarProductosActivos(ids: List<Long>): Int
 
+    @Query("SELECT permiteFraccion FROM productos WHERE id = :id AND activo = 1")
+    protected abstract suspend fun productoPermiteFraccion(id: Long): Boolean?
+
     @Query("SELECT COUNT(*) FROM almacenes WHERE id = :id AND activo = 1")
     protected abstract suspend fun contarAlmacenActivo(id: Long): Int
 
@@ -262,6 +265,13 @@ abstract class MovimientoInventarioDao {
         nuevo.lineas.forEachIndexed { index, linea ->
             require(linea.productoId > 0L && linea.cantidadMilli > 0L) {
                 "Línea ${index + 1}: producto o cantidad no válidos."
+            }
+            val permiteFraccion = productoPermiteFraccion(linea.productoId)
+            require(permiteFraccion != null) {
+                "Línea ${index + 1}: el producto no existe o está inactivo."
+            }
+            require(permiteFraccion || linea.cantidadMilli % 1_000L == 0L) {
+                "Línea ${index + 1}: el producto solo admite cantidades enteras."
             }
             require(linea.costoUnitarioCentavos >= 0L &&
                 (linea.precioUnitarioCentavos == null || linea.precioUnitarioCentavos >= 0L)) {
