@@ -67,6 +67,11 @@ import com.contamovil.feature.contabilidad.ui.theme.FUENTE_INTER
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_SOURCE_SANS_PRO
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_SERIF
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_MONO
+import com.contamovil.feature.contabilidad.ui.theme.PALETA_TURQUESA
+import com.contamovil.feature.contabilidad.ui.theme.PALETA_AZUL
+import com.contamovil.feature.contabilidad.ui.theme.PALETA_VIOLETA
+import com.contamovil.feature.contabilidad.ui.theme.PALETA_VERDE
+import com.contamovil.feature.contabilidad.ui.theme.fuentePrevisualizacion
 import android.net.Uri
 import android.content.Context
 import android.provider.DocumentsContract
@@ -245,6 +250,32 @@ private fun AjustesCategoriaScreen(
                 }
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Paleta de color", style = MaterialTheme.typography.titleMedium)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(
+                                PALETA_TURQUESA to ("Turquesa" to androidx.compose.ui.graphics.Color(0xFF087F7B)),
+                                PALETA_AZUL to ("Azul" to androidx.compose.ui.graphics.Color(0xFF2864B4)),
+                                PALETA_VIOLETA to ("Violeta" to androidx.compose.ui.graphics.Color(0xFF7250A8)),
+                                PALETA_VERDE to ("Verde" to androidx.compose.ui.graphics.Color(0xFF477A39))
+                            ).forEach { (valor, detalle) ->
+                                Column(Modifier.weight(1f).clickable { AparienciaPreferencias.guardarPaleta(context, valor) }
+                                    .padding(3.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth().height(28.dp),
+                                        color = detalle.second,
+                                        shape = MaterialTheme.shapes.small
+                                    ) {}
+                                    RadioButton(selected = apariencia.paleta == valor,
+                                        onClick = { AparienciaPreferencias.guardarPaleta(context, valor) })
+                                    Text(detalle.first, style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                    }
+                }
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Tamaño del texto", style = MaterialTheme.typography.titleMedium)
                         listOf(
                             TEXTO_SISTEMA to "Sistema", "muy_pequeno" to "Muy pequeño",
@@ -282,7 +313,12 @@ private fun AjustesCategoriaScreen(
                                     }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                         RadioButton(selected = apariencia.familiaFuente == valor,
                                             onClick = { AparienciaPreferencias.guardarFuente(context, valor) })
-                                        Text(etiqueta, style = MaterialTheme.typography.bodySmall)
+                                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                            Text(etiqueta, style = MaterialTheme.typography.bodySmall)
+                                            Text("Aa 123", fontFamily = fuentePrevisualizacion(valor),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.primary)
+                                        }
                                     }
                                 }
                                 if (fila.size == 1) Spacer(Modifier.weight(1f))
