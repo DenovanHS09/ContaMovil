@@ -2,7 +2,6 @@ package com.contamovil.core.database
 
 import android.content.Context
 import android.net.Uri
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.contamovil.core.database.entity.CuentaEntity
@@ -17,10 +16,12 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.security.KeyStore
+import com.contamovil.core.database.di.DatabaseStartupRoomProvider
 
 /**
  * Pruebas de integración del flujo real de RespaldoManager:
- * Room -> VACUUM INTO -> CMBK -> descifrado -> validación -> sustitución atómica.
+ * Room/SQLCipher -> CMBK portátil -> importación SQLCipher -> sustitución atómica.
  */
 @RunWith(AndroidJUnit4::class)
 class RespaldoManagerInstrumentedTest {
@@ -44,14 +45,8 @@ class RespaldoManagerInstrumentedTest {
         testDirectory = File(context.cacheDir, "respaldo-manager-${System.nanoTime()}")
         assertTrue("No se pudo crear el directorio temporal de pruebas.", testDirectory.mkdirs())
 
-        database = Room.databaseBuilder(
-            context,
-            AppDatabase::class.java,
-            AppDatabase.NOMBRE
-        ).allowMainThreadQueries().build()
-
-        // Fuerza la creación del esquema Room antes de probar VACUUM INTO.
-        database.openHelper.writableDatabase
+        clearKeyMaterial()
+        database = DatabaseStartupRoomProvider(context).open()
         manager = RespaldoManager(context, database)
     }
 
@@ -64,6 +59,7 @@ class RespaldoManagerInstrumentedTest {
             .clear()
             .commit()
         context.deleteDatabase(AppDatabase.NOMBRE)
+        clearKeyMaterial()
         testDirectory.deleteRecursively()
     }
 
@@ -97,14 +93,16 @@ class RespaldoManagerInstrumentedTest {
 
         val restauracion = manager.restaurar(Uri.fromFile(archivo), password.copyOf())
         assertTrue("La restauración falló: ${restauracion.exceptionOrNull()?.message}", restauracion.isSuccess)
+        assertTrue(
+            "El rollback no debe dejar temporales SQLite en claro.",
+            context.cacheDir.listFiles().orEmpty().none {
+                it.name.startsWith("contamovil-rollback-plaintext-")
+            }
+        )
         assertFalse("La instancia anterior debe quedar cerrada tras restaurar.", manager.baseAbierta())
 
         // Abrimos una instancia nueva, igual que hará la aplicación después del reinicio.
-        val restaurada = Room.databaseBuilder(
-            context,
-            AppDatabase::class.java,
-            AppDatabase.NOMBRE
-        ).allowMainThreadQueries().build()
+        val restaurada = DatabaseStartupRoomProvider(context).open()
 
         try {
             val codigos = restaurada.cuentaDao().listarTodas().map { it.codigo }.sorted()
@@ -140,4 +138,11 @@ class RespaldoManagerInstrumentedTest {
             database.cuentaDao().listarTodas().map { it.codigo }.sorted()
         )
     }
+    private fun clearKeyMaterial() {
+        val alias = "com.contamovil.database.master.v1"
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        if (keyStore.containsAlias(alias)) keyStore.deleteEntry(alias)
+        File(context.noBackupFilesDir, "database-security").deleteRecursively()
+    }
+
 }
