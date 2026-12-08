@@ -1,6 +1,8 @@
 name: ContaMovil 0.8.0 - CI
 
 on:
+  workflow_dispatch:
+
   push:
     branches:
       - main
