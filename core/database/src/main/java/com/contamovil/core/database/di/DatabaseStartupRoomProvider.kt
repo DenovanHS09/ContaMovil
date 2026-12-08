@@ -74,6 +74,9 @@ class DatabaseStartupRoomProvider(
             try {
                 when (assessment.decision.action) {
                     DatabaseStartupAction.OPEN_PLAINTEXT_AND_PREPARE_ENCRYPTION -> {
+                        // Primero aplica las migraciones Room pendientes sobre SQLite;
+                        // el conversor SQLCipher trabaja con el esquema vigente.
+                        upgradePlaintextRoomSchema()
                         DatabaseEncryptionMigrationOrchestrator().migrate(
                             active = databaseFile,
                             databaseKey = databaseKey,
@@ -96,6 +99,30 @@ class DatabaseStartupRoomProvider(
             }
         } finally {
             recoveredKey?.fill(0)
+        }
+    }
+
+    private fun upgradePlaintextRoomSchema() {
+        val plaintextDatabase = Room.databaseBuilder(
+            context,
+            AppDatabase::class.java,
+            databaseName
+        )
+            .addMigrations(
+                MIGRACION_1_2,
+                MIGRACION_2_3,
+                MIGRACION_3_4,
+                MIGRACION_4_5,
+                MIGRACION_5_6,
+                MIGRACION_6_7,
+                MIGRACION_7_8,
+                MIGRACION_8_9
+            )
+            .build()
+        try {
+            plaintextDatabase.openHelper.writableDatabase
+        } finally {
+            plaintextDatabase.close()
         }
     }
 
