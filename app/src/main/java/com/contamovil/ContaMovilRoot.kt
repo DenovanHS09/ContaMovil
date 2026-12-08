@@ -15,6 +15,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,11 +51,16 @@ fun ContaMovilRoot() {
     }
     var mostrarEleccionInicio by rememberSaveable { mutableStateOf(false) }
 
+    LaunchedEffect(mostrarBienvenida, perfilCargado, perfil, ajustesAbiertos) {
+        if (!mostrarBienvenida && perfilCargado && perfil == null && !ajustesAbiertos) {
+            mostrarEleccionInicio = true
+        }
+    }
+
     fun cerrarBienvenida() {
         context.getSharedPreferences(PREFS_BIENVENIDA, Context.MODE_PRIVATE)
             .edit().putBoolean(KEY_BIENVENIDA_VISTA, true).apply()
         mostrarBienvenida = false
-        if (perfilCargado && perfil == null) mostrarEleccionInicio = true
     }
 
     BackHandler(
