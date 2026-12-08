@@ -773,7 +773,9 @@ private fun LicenciasCodigoAbiertoScreen(onVolver: () -> Unit) {
         LicenciaUi("MIT", "MIT License", "ContaMovil", "licenses/MIT-LICENSE.txt"),
         LicenciaUi("Apache", "Apache License 2.0", "AndroidX, Jetpack Compose, Room, Hilt y Kotlin", "licenses/Apache-2.0.txt"),
         LicenciaUi("BSD", "BSD 3-Clause · Zetetic LLC", "SQLCipher for Android", "licenses/BSD-3-Clause-Zetetic.txt"),
-        LicenciaUi("OFL", "SIL Open Font License 1.1", "Google Sans Flex, Inter y Source Sans Pro", "licenses/OFL-1.1.txt")
+        LicenciaUi("GoogleSans", "SIL Open Font License 1.1 · Google Sans Flex", "Tipografía incluida en la aplicación", "licenses/Google-Sans-Flex-OFL.txt"),
+        LicenciaUi("Inter", "SIL Open Font License 1.1 · Inter", "Tipografía incluida en la aplicación", "licenses/Inter-OFL.txt"),
+        LicenciaUi("SourceSans", "SIL Open Font License 1.1 · Source Sans Pro", "Tipografía incluida en la aplicación", "licenses/Source-Sans-Pro-OFL.txt")
     )
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -817,7 +819,7 @@ private fun LicenciasCodigoAbiertoScreen(onVolver: () -> Unit) {
             }
         }
         Text(
-            "Las licencias de fuentes se muestran junto a sus archivos incluidos. La licencia BSD de Zetetic corresponde a SQLCipher for Android; el texto de Apache 2.0 cubre las bibliotecas AndroidX/Jetpack y Kotlin identificadas en el catálogo de dependencias.",
+            "Cada tarjeta abre el aviso y el texto íntegro distribuido por el titular correspondiente. SQLCipher for Android conserva el aviso BSD de Zetetic; las tipografías incluyen sus avisos individuales y la licencia OFL 1.1.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
