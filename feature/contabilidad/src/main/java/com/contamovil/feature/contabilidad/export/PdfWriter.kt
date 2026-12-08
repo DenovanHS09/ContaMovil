@@ -11,7 +11,7 @@ import android.graphics.pdf.PdfDocument
 import java.io.OutputStream
 
 /**
- * Genera PDF A4 apaisado con encabezados repetidos, identidad empresarial opcional,
+ * Genera PDF en el tamaño y orientación seleccionados, con encabezados repetidos e identidad empresarial opcional,
  * plantillas de presentación y numeración de páginas. No requiere bibliotecas externas.
  */
 object PdfWriter {
@@ -19,7 +19,7 @@ object PdfWriter {
     private const val MARGEN = 32f
     private const val PAD = 3f
     private const val SANGRIA = 8f
-    private const val alto_PIE = 16f
+    private const val ALTO_PIE = 16f
 
     private class Medida(
         val fila: FilaReporte?,
@@ -97,7 +97,7 @@ object PdfWriter {
         val altoTituloPrimera = altoMarca + 14f + 6f +
             (reporte.lineasInfo.size + 1) * 12f + 6f
         val altoTituloResto = altoMarca + 7f
-        val limite = alto - MARGEN - alto_PIE
+        val limite = alto - MARGEN - ALTO_PIE
 
         val paginas = ArrayList<MutableList<Medida>>()
         var actual = ArrayList<Medida>()
