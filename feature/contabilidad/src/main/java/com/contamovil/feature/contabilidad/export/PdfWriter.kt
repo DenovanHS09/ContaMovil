@@ -58,11 +58,10 @@ object PdfWriter {
             strokeWidth = if (institucional) 1.2f else 0.6f
         }
 
-        val logo: Bitmap? = if (reporte.logoEmpresa != null) {
-            runCatching {
-                BitmapFactory.decodeByteArray(reporte.logoEmpresa, 0, reporte.logoEmpresa.size)
-            }.getOrNull()
-        } else null
+        val logoBytes = reporte.logoEmpresa
+        val logo: Bitmap? = logoBytes?.let { bytes ->
+            runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }.getOrNull()
+        }
 
         val util = ANCHO - 2 * MARGEN
         val suma = reporte.columnas.sumOf { it.ancho.toDouble() }.toFloat()
