@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import com.contamovil.feature.contabilidad.ui.ContaMovilIcon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,19 +36,19 @@ private data class ModuloPanel(
     val id: String,
     val nombre: String,
     val descripcion: String,
-    val simbolo: String,
+    val icono: String,
     val disponible: Boolean
 )
 
 private val modulosContaMovil = listOf(
-    ModuloPanel("contabilidad", "Contabilidad", "Diario, comprobantes, cuentas, balances y saldos", "▤", true),
-    ModuloPanel("inventarios", "Inventarios", "Productos, existencias, almacenes y movimientos", "▦", false),
-    ModuloPanel("nominas", "Nóminas", "Trabajadores, salarios y nóminas", "♙", false),
-    ModuloPanel("cobros-pagos", "Cobros y pagos", "Gestión de cobros, pagos y obligaciones", "⇄", false),
-    ModuloPanel("facturacion", "Facturación", "Ventas, facturas y documentos comerciales", "▧", false),
-    ModuloPanel("produccion", "Producción", "Procesos productivos, órdenes y costos", "⚙", false),
-    ModuloPanel("activos", "Activos fijos", "Control y depreciación de activos", "◫", false),
-    ModuloPanel("gestion", "Gestión empresarial", "Indicadores, análisis y control de gestión", "▥", false)
+    ModuloPanel("contabilidad", "Contabilidad", "Diario, comprobantes, cuentas, balances y saldos", "accounting", true),
+    ModuloPanel("inventarios", "Inventarios", "Productos, existencias, almacenes y movimientos", "inventory", false),
+    ModuloPanel("nominas", "Nóminas", "Trabajadores, salarios y nóminas", "people", false),
+    ModuloPanel("cobros-pagos", "Cobros y pagos", "Gestión de cobros, pagos y obligaciones", "payments", false),
+    ModuloPanel("facturacion", "Facturación", "Ventas, facturas y documentos comerciales", "invoice", false),
+    ModuloPanel("produccion", "Producción", "Procesos productivos, órdenes y costos", "factory", false),
+    ModuloPanel("activos", "Activos fijos", "Control y depreciación de activos", "assets", false),
+    ModuloPanel("gestion", "Gestión empresarial", "Indicadores, análisis y control de gestión", "analytics", false)
 )
 
 @Composable
@@ -146,8 +147,8 @@ private fun ModuloCard(modulo: ModuloPanel, onClick: (() -> Unit)?) {
                 color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
-                    Text(modulo.simbolo, style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    ContaMovilIcon(modulo.icono, Modifier.size(25.dp), MaterialTheme.colorScheme.onPrimaryContainer,
+                        contentDescription = modulo.nombre, strokeWidth = 1.9.dp)
                 }
             }
             Text(modulo.nombre, style = MaterialTheme.typography.titleMedium,
