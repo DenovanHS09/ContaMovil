@@ -1,77 +1,58 @@
-# Prueba física de transferencia portátil SQLCipher (Debug)
+# Herramienta Debug de transferencia portátil SQLCipher
 
-## Objetivo y límites
+## Objetivo y alcance
 
-Esta herramienta permite probar en dos instalaciones independientes el recorrido:
+Esta herramienta permite probar de forma aislada el recorrido:
 
-`SQLCipher (origen) → PortableBackupExporter → CMBK v2 → transferencia manual → PortableBackupImporter → SQLCipher (destino)`.
+`SQLCipher de prueba → PortableBackupExporter → CMBK v2 → transferencia manual → PortableBackupImporter → SQLCipher de prueba`.
 
-La herramienta solo existe en el source set `app/src/debug`. La variante Debug usa
-`applicationIdSuffix = ".debug"`, por lo que tiene un sandbox y un Android Keystore
-separados de la aplicación de producción. No abre, reemplaza ni modifica Room ni
-`contamovil.db`.
+Existe únicamente en el source set `app/src/debug`. La variante Debug usa `applicationIdSuffix = ".debug"`, por lo que tiene un sandbox y un Android Keystore separados de la aplicación de producción. No abre, reemplaza ni modifica Room ni `contamovil.db`.
 
-**Importante:** la base de origen contiene datos sintéticos de prueba. Esta etapa
-comprueba el transporte CMBK y la creación de claves locales diferentes; no prueba
-todavía la migración del esquema Room real ni la transferencia de los datos contables
-de producción.
+La herramienta sirve como prueba auxiliar del formato portátil y de la independencia entre claves locales. **No es el flujo productivo de respaldo/restauración ni sustituye las pruebas instrumentadas de `RespaldoManager` y del proveedor de Room.**
 
 ## Obtener e instalar
 
-1. Abre la ejecución de GitHub Actions que corresponda a esta rama/PR.
+1. Abre la ejecución de GitHub Actions que corresponda a la rama o PR que publica el artefacto.
 2. Descarga el artefacto `contamovil-portable-transfer-debug`.
-3. Instala el APK en ambos teléfonos. Es una aplicación Debug independiente, con
-   identificador `com.contamovil.debug`; no sustituye la versión normal.
-4. Abre el icono **Prueba portátil SQLCipher** en ambos dispositivos.
+3. Instala el APK en ambos teléfonos. Es una aplicación Debug independiente, con identificador `com.contamovil.debug`; no sustituye la versión normal.
+4. Abre **Prueba portátil SQLCipher** en ambos dispositivos.
 
 ## Dispositivo de origen
 
-1. Introduce una contraseña CMBK de al menos 12 caracteres. Anótala de forma segura
-   para introducir exactamente la misma en el dispositivo destino.
+1. Introduce una contraseña CMBK de al menos 12 caracteres y consérvala para el dispositivo destino.
 2. Pulsa **Preparar y exportar CMBK**.
-3. El programa crea una base SQLite sintética, la convierte a SQLCipher usando una
-   clave local protegida por Android Keystore y exporta el CMBK mediante
-   `PortableBackupExporter`.
-4. Guarda el archivo `contamovil-portable-test.cmbk` en una ubicación accesible.
-5. Anota la huella SHA-256 de la clave local de origen que muestra la pantalla.
-6. Transfiere únicamente el archivo CMBK al segundo teléfono. No transfieras el
-   archivo de clave local ni datos del sandbox.
+3. La herramienta crea una base sintética, la convierte a SQLCipher con una clave local protegida por Android Keystore y exporta el CMBK.
+4. Guarda el archivo `contamovil-portable-test.cmbk`.
+5. Anota la huella SHA-256 de la clave local que muestra la pantalla.
+6. Transfiere únicamente el archivo CMBK. No transfieras la clave local ni datos del sandbox.
 
 ## Dispositivo de destino
 
 1. Recibe el archivo CMBK.
 2. Introduce la misma contraseña portátil.
 3. Pulsa **Importar CMBK recibido** y selecciona el archivo.
-4. La herramienta crea una clave local nueva con `DatabaseKeyManager`, protegida
-   por el Android Keystore de este dispositivo, y llama a `PortableBackupImporter`.
-5. Comprueba que la pantalla indique **IMPORTACIÓN CORRECTA**, esquema 9 y un
-   comprobante de prueba.
-6. Anota la huella SHA-256 de la clave local de destino. Debe ser distinta de la
-   huella anotada en el origen.
+4. La herramienta crea una clave local nueva protegida por el Keystore de este dispositivo e importa el respaldo.
+5. Comprueba el resultado, el esquema 9 y el comprobante sintético.
+6. Compara las huellas de las claves locales: deben ser diferentes.
 
 ## Criterios de aceptación
 
-- El archivo CMBK se puede transferir sin copiar la clave SQLCipher del origen.
-- La importación termina correctamente y la base resultante se abre con la clave
-  local del destino.
-- La integridad SQLite/SQLCipher y las claves foráneas pasan la validación.
+- El CMBK se transfiere sin copiar la clave SQLCipher del origen.
+- La importación termina correctamente y la base destino se abre con su clave local.
+- La integridad y las claves foráneas pasan la validación.
 - El registro sintético esperado está presente.
-- Las huellas de las claves locales de origen y destino son diferentes.
-- El CMBK original permanece disponible y no se sobrescribe ninguna base existente.
+- Las claves locales de origen y destino son diferentes.
+- El CMBK original permanece disponible y no se sobrescribe una base existente.
 - La herramienta no accede a la base Room ni a los datos contables reales.
 
-## Casos negativos manuales
+## Casos negativos
 
 - Contraseña incorrecta: la importación debe fallar sin crear una base destino válida.
-- Archivo que no sea CMBK o CMBK alterado: debe rechazarse.
-- Intento de importar de nuevo en un destino ya creado: debe rechazarse sin sobrescribirlo.
+- Archivo ajeno al formato CMBK o archivo alterado: debe rechazarse.
+- Reimportación sobre un destino ya creado: debe rechazarse sin sobrescribirlo.
 
-Para repetir desde cero, desinstala **solo** la aplicación Debug de ambos teléfonos
-y vuelve a instalar el APK. Esto elimina el sandbox de prueba y su clave local; no
-desinstales ni borres datos de la aplicación de producción.
+Para repetir desde cero, desinstala únicamente la aplicación Debug de ambos teléfonos y vuelve a instalar el APK. Esto elimina el sandbox de prueba y su clave local; no desinstales ni borres los datos de la aplicación de producción.
 
-## Qué no concluye esta prueba
+## Relación con el flujo productivo
 
-No demuestra que SQLCipher esté conectado a Room, que el respaldo incluya el esquema
-y los datos reales de ContaMovil, ni que el flujo de rollback/recovery cifrado esté
-integrado. Esos puntos siguen siendo etapas posteriores de la auditoría.
+La rama 0.8.0 integra SQLCipher con Room y adapta el flujo productivo CMBK en `RespaldoManager`. La herramienta Debug continúa siendo independiente y no debe utilizarse como evidencia única de esa integración. La evidencia de producción se obtiene de las pruebas instrumentadas del proveedor de Room, del gestor de respaldos y de la validación física en dispositivos.

@@ -1,124 +1,121 @@
-# Auditoría de arranque y coordinación de SQLCipher
+# Auditoría de arranque, SQLCipher y CMBK — ContaMovil 0.8.0
 
 **Base auditada:** `stabilization/0.8.0`  
-**Fecha:** 2026-12-07  
-**Alcance:** inspección estática de la coordinación entre recuperación de restauraciones, Room, gestión de claves y migración SQLite/SQLCipher. No se activa cifrado en producción.
+**Última actualización:** 2026-12-07  
+**Alcance:** coordinación del arranque, recuperación de restauraciones, gestión de claves, migración SQLite/SQLCipher, apertura de Room y compatibilidad de respaldos CMBK.
 
-## 1. Estado observado
+## 1. Resumen ejecutivo
 
-### 1.1 Punto de entrada de Room
+La auditoría pasó de una inspección estática inicial a una integración productiva de SQLCipher con Room y CMBK. Las fases de diseño del coordinador, migración transaccional, adaptación de respaldos e integración final están implementadas en la rama 0.8.0 y la PR #57 fue fusionada.
 
-`core/database/src/main/java/com/contamovil/core/database/di/DatabaseModule.kt`
+Los workflows ejecutados sobre el commit de fusión `7e5e5613ca6f62610e1837bfe3d4342561e4416c` finalizaron correctamente:
 
-El proveedor `provideDatabase()` ejecuta primero:
+| Workflow | Run | Resultado |
+|---|---:|---|
+| ContaMovil 0.8.0 - CI | 47970548208 | Éxito |
+| ContaMovil 0.8.0 - Validación | 47970548082 | Éxito |
+| ContaMovil 0.8.0 - Pruebas instrumentadas F-07 F-14 | 47970548078 | Éxito |
 
-1. `RespaldoManager.recuperarRestauracionPendiente(context)`.
-2. `Room.databaseBuilder(...)` con las migraciones 1→2 hasta 8→9.
-3. Construye Room sin `SupportOpenHelperFactory`; el comentario TODO confirma que SQLCipher aún no está conectado.
+Estos resultados demuestran la ejecución satisfactoria de esos workflows sobre el commit de integración. No equivalen por sí solos a una prueba física completa de todos los escenarios en teléfonos.
 
-**Conclusión:** el arranque recupera una restauración CMBK pendiente antes de Room, pero no coordina todavía la recuperación de la clave SQLCipher, la identificación del formato de la base ni una conversión de cifrado.
+## 2. Estado de las fases
 
-### 1.2 Gestor de claves
+### Fase A — Coordinador aislado y pruebas
 
-`DatabaseKeyManager` protege una clave de base de datos de 256 bits mediante AES-GCM y Android Keystore. Su método `recoverInterruptedCreation(databaseFile)`:
+**Estado: implementada e integrada.**
 
-- conserva la clave/temporal ante formatos desconocidos o bases que no identifica como SQLite plaintext;
-- solo permite limpiar una creación incompleta cuando el archivo está ausente o tiene cabecera SQLite convencional;
-- no genera automáticamente una clave nueva;
-- no valida por sí mismo el esquema completo ni la integridad SQLite.
+- Coordinador de arranque independiente de la composición de Room/Hilt.
+- Estados explícitos y resultados tipados para clasificar la situación de la base.
+- Inspección conservadora de base ausente, SQLite convencional, SQLCipher, clave disponible/no disponible y formatos desconocidos.
+- Detección de artefactos y marcadores de recuperación.
+- Pruebas de estados de arranque, preservación de claves y recuperación ante interrupciones.
+- Recuperación de transacciones pendientes antes de inspeccionar/abrir Room.
 
-**Conclusión:** sus reglas de recuperación son deliberadamente conservadoras, pero el método no está integrado en el proveedor actual de Room. No debe llamarse a ciegas antes de clasificar el estado de la base.
+### Fase B — Migración transaccional
 
-### 1.3 Migrador
+**Estado: implementada e integrada.**
 
-`DatabaseEncryptionMigrator` ya implementa conversión SQLite→SQLCipher y exportación SQLCipher→SQLite. La conversión:
+- Migración SQLite → SQLCipher a un archivo de staging.
+- Validación del origen y destino, versión Room, integridad y claves foráneas.
+- Cierre de conexiones antes del intercambio de archivos.
+- Marcadores durables, swap y rollback recuperable.
+- Reintentos de recuperación después de interrupciones simuladas.
+- Compatibilidad con Room y el esquema vigente 9.
+- Copia SQLCipher → SQLCipher para el snapshot de rollback, evitando una copia temporal SQLite plaintext.
 
-- exige origen válido y destino inexistente;
-- valida cabecera, `user_version`, `integrity_check` y `foreign_key_check` del origen;
-- exporta mediante `sqlcipher_export`;
-- valida la base cifrada con la clave y la versión esperada;
-- no sustituye ni elimina el archivo original.
+### Fase C — Compatibilidad CMBK
 
-**Conclusión:** es una primitiva de conversión, no un coordinador de arranque. El llamador todavía debe controlar cierre de Room, staging, swap, marcador durable y rollback.
+**Estado: implementada e integrada.**
 
-### 1.4 Respaldo y restauración CMBK
+- Exportación e importación mediante el formato portátil CMBK v2.
+- La contraseña CMBK protege el archivo portátil; no se exporta la clave SQLCipher local del dispositivo.
+- La importación crea/utiliza una clave local del dispositivo receptor.
+- Restauración a staging cifrado, validación y sustitución controlada de la base activa.
+- Conservación de rollback cifrado y recuperación de restauraciones pendientes.
+- Validaciones de integridad antes de instalar la base restaurada.
 
-`RespaldoManager` sigue trabajando con la base activa como SQLite convencional en sus rutas principales:
+### Fase D — Integración final
 
-- `crearCopiaConsistente()` usa `VACUUM INTO` desde el helper de Room;
-- `validar()` exige cabecera SQLite y abre con Android `SQLiteDatabase`;
-- la restauración prepara una copia SQLite, reemplaza el archivo activo y valida con Room convencional.
+**Estado: integrada en la rama de desarrollo.**
 
-**Conclusión:** conectar SQLCipher directamente a Room sin adaptar primero CMBK rompería supuestos de exportación, validación y restauración. La exportación plaintext del migrador es una primitiva disponible, pero aún no está integrada en el flujo CMBK.
+- El proveedor productivo de Room carga SQLCipher y abre con `SupportOpenHelperFactory`.
+- La recuperación de rollback se ejecuta antes de abrir Room.
+- Se coordina la recuperación/creación segura de clave y la migración de instalaciones SQLite existentes.
+- Las rutas principales de `RespaldoManager` usan los componentes portátiles CMBK compatibles con SQLCipher.
+- Las pruebas instrumentadas cubren instalación nueva, migración, apertura cifrada, clave incorrecta, rollback y respaldo/restauración.
+- PR #57 fusionada en `stabilization/0.8.0`.
 
-## 2. Brecha principal
+## 3. Decisiones y garantías de seguridad
 
-Actualmente existen componentes probados por separado, pero falta una máquina de estados de arranque que coordine de forma segura:
+- Una base cifrada que no se abre con la clave disponible no debe tratarse como una base nueva.
+- No se debe regenerar una clave para reemplazar una clave perdida de una base existente.
+- Los archivos vacíos, truncados o de formato desconocido deben conservarse para diagnóstico/recuperación.
+- La recuperación de rollback precede a la apertura de Room.
+- El respaldo portátil no depende de la clave local del dispositivo de origen.
+- El snapshot de rollback de la restauración se copia directamente entre bases SQLCipher; no se genera una copia SQLite plaintext intermedia.
+- La validación debe preceder a cualquier sustitución de la base activa.
 
-1. recuperación de rollback CMBK pendiente;
-2. identificación de la base activa (ausente, SQLite plaintext, SQLCipher o desconocida);
-3. lectura/recuperación de clave sin sustituir una clave perdida;
-4. migración a un archivo de staging;
-5. validación del staging;
-6. reemplazo atómico con marcador durable y copia de rollback;
-7. apertura de Room con el factory correspondiente;
-8. validación posterior y retirada segura del rollback.
+## 4. Evidencia automatizada y pruebas físicas
 
-No debe inferirse que una base está vacía/recién creada solo porque no se pueda abrir con una clave, ni generar otra clave cuando existe una base cifrada cuya clave no está disponible.
+### Evidencia automatizada confirmada
 
-## 3. Matriz de decisiones requerida
+Los tres workflows enumerados en el resumen ejecutivo finalizaron con conclusión `success` sobre el commit de fusión. Las pruebas instrumentadas asociadas a F-07/F-14 también se ejecutaron correctamente.
 
-| Estado observado | Comportamiento seguro |
+### Validación física
+
+La validación física previa del flujo CMBK incluyó exportación, restauración, contraseña incorrecta, archivo inválido, conservación de datos y transferencia entre dos teléfonos. Esa prueba se realizó antes de la integración productiva final.
+
+**Queda por completar o registrar explícitamente una pasada física final sobre la integración ya fusionada**, que compruebe como mínimo:
+
+1. Actualización de una instalación anterior conservando los datos existentes.
+2. Apertura normal de la base cifrada tras cerrar y reiniciar la aplicación.
+3. Creación de un respaldo CMBK desde la base productiva.
+4. Restauración del respaldo en el mismo dispositivo y, si es posible, en un segundo dispositivo.
+5. Conservación de los datos y continuidad de las operaciones contables después de la restauración.
+
+No se afirma que esta pasada posterior a la fusión ya se haya completado.
+
+## 5. Historial de implementación
+
+| PR | Alcance |
 |---|---|
-| Base ausente y sin artefactos de clave | Permitir inicialización controlada; crear clave solo dentro de un flujo transaccional definido |
-| SQLite plaintext válido, sin clave previa | Mantener Room convencional, validar y preparar conversión en staging |
-| SQLCipher válido y clave disponible | Abrir con SQLCipher; no regenerar clave |
-| SQLCipher o formato cifrado con clave ausente/dañada | Detener apertura con error recuperable; conservar base, temporales y alias disponibles |
-| Archivo vacío, truncado o formato desconocido | No limpiar claves ni sustituir archivos; conservar para diagnóstico/recuperación |
-| Marcador de swap/rollback pendiente | Resolver rollback antes de abrir cualquier instancia Room |
+| #42–46 | Arquitectura de arranque, inspección, transacción y orquestador |
+| #47–48 | Integración experimental Room/SQLCipher y migración integral |
+| #49–52 | Recuperación transaccional, preservación de claves y detección de rollback |
+| #53–56 | Integración progresiva de recuperación, claves y guardia de arranque |
+| #57 | Integración productiva SQLCipher + CMBK y snapshot de rollback cifrado |
 
-Esta matriz es un requisito de diseño; no describe un comportamiento ya implementado.
+## 6. Criterios de cierre
 
-## 4. Secuencia recomendada antes de activar SQLCipher
+La implementación técnica de las fases A–D está completada y fusionada. Para cerrar también la validación operativa de esta auditoría:
 
-### Fase A — coordinador aislado y pruebas
+- [x] Integración productiva SQLCipher + Room.
+- [x] Integración CMBK con clave local independiente.
+- [x] Workflows de CI, validación y pruebas instrumentadas verdes sobre el commit de fusión.
+- [ ] Pasada física final de actualización y apertura cifrada en dispositivo.
+- [ ] Pasada física final de exportación/restauración CMBK sobre la integración productiva.
+- [ ] Registrar los resultados físicos y cerrar formalmente la auditoría.
 
-- Diseñar un coordinador de arranque independiente de Hilt/Room.
-- Definir estados explícitos y resultados tipados; evitar decisiones basadas únicamente en excepciones genéricas.
-- Probar estados de archivo ausente, SQLite válido, SQLCipher válido, clave ausente, clave corrupta, archivo vacío y formato desconocido.
-- Probar interrupciones simuladas en cada transición de staging/swap/rollback.
-- Verificar que los bytes de la base original y los artefactos de clave permanecen intactos ante estados no reconocidos.
+## 7. Próximo paso
 
-### Fase B — migración transaccional
-
-- Ejecutar migraciones Room necesarias sobre plaintext antes de cifrar.
-- Cerrar todos los handles SQLite/Room antes de convertir.
-- Convertir a staging en el mismo volumen/directorio privado que permita un reemplazo atómico.
-- Validar staging con SQLCipher, versión 9, integridad y claves foráneas.
-- Persistir el marcador y la copia previa antes del swap.
-- Reabrir y validar con Room+SQLCipher antes de retirar rollback.
-
-### Fase C — compatibilidad CMBK
-
-Antes de conectar el factory SQLCipher a Room, adaptar exportación/restauración CMBK para que el formato portátil siga siendo independiente de la clave local del dispositivo:
-
-- exportar la base cifrada a SQLite plaintext temporal privado;
-- validar y cifrar ese temporal con la contraseña CMBK;
-- al restaurar, descifrar y validar el CMBK, convertirlo a SQLCipher con la clave local vigente y solo entonces instalarlo;
-- mantener rollback cifrado y limpiar sidecars WAL/SHM/journal de forma segura.
-
-### Fase D — integración final
-
-Solo después de completar A–C, conectar `SupportOpenHelperFactory` en `DatabaseModule`, con pruebas de instalación nueva, actualización desde plaintext, apertura cifrada, clave incorrecta/ausente, CMBK y recuperación tras interrupciones.
-
-## 5. Límites de esta auditoría
-
-- Inspección estática de los archivos indicados; no equivale a ejecución en dispositivo.
-- No se modificó código de producción.
-- No se conectó SQLCipher a Room.
-- No se alteró la base activa ni el formato CMBK.
-- No se repite la prueba física CMBK ya completada.
-
-## 6. Próximo bloque propuesto
-
-Implementar únicamente la **Fase A**: un coordinador de estados aislado y pruebas instrumentadas, sin conectarlo todavía al arranque real. Tras revisar esas pruebas y los resultados de CI, abordar la transacción de migración y luego CMBK.
+No se propone otra PR de implementación SQLCipher/CMBK. El siguiente trabajo de esta auditoría es exclusivamente validar físicamente el flujo productivo y registrar los resultados. Si las pruebas son correctas, se cierra esta auditoría y el desarrollo puede concentrarse en la siguiente prioridad funcional de ContaMovil.
