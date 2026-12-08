@@ -357,8 +357,10 @@ abstract class MovimientoInventarioDao {
                         .multiply(BigInteger.valueOf(actual.costoPromedioCentavos))
                     val valorEntrada = BigInteger.valueOf(linea.cantidadMilli)
                         .multiply(BigInteger.valueOf(linea.costoUnitarioCentavos))
+                    val divisor = BigInteger.valueOf(nuevaCantidad)
                     valorAnterior.add(valorEntrada)
-                        .divide(BigInteger.valueOf(nuevaCantidad))
+                        .add(divisor.divide(BigInteger.valueOf(2L)))
+                        .divide(divisor)
                         .longValueExact()
                 }
                 check(guardarExistencia(
