@@ -34,6 +34,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -142,7 +144,7 @@ fun InformesScreen(vm: InformesViewModel = hiltViewModel()) {
         )
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Informes") }) }) { padding ->
+    Scaffold(topBar = { TopAppBar(title = { Text("Informes", modifier = Modifier.semantics { heading() }) }) }) { padding ->
         Column(
             Modifier.padding(padding).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
