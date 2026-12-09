@@ -236,7 +236,13 @@ private fun FilaCuentaItem(
                 modifier = Modifier.padding(start = 10.dp).clickable(
                     enabled = fila.tieneHijas,
                     onClick = onAlternar
-                ),
+                ).semantics {
+                    stateDescription = when {
+                        !fila.tieneHijas -> "Sin subcuentas"
+                        fila.expandida -> "Expandida"
+                        else -> "Contraída"
+                    }
+                },
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
                 shape = MaterialTheme.shapes.small
             ) {
