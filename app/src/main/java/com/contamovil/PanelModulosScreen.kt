@@ -22,12 +22,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.contamovil.feature.contabilidad.data.formatCentavos
 import com.contamovil.feature.contabilidad.ui.ComprobantesViewModel
@@ -87,12 +89,22 @@ fun PanelModulosScreen(
                                 )
                             }
                         }
-                        Text(
-                            "ContaMovil",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+                            Text(
+                                "CONTA",
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF24C6D9),
+                                letterSpacing = 0.6.sp
+                            )
+                            Text(
+                                "MOVIL",
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF7867F5),
+                                letterSpacing = 0.6.sp
+                            )
+                        }
                     }
                     Text(
                         "Gestión y control",
