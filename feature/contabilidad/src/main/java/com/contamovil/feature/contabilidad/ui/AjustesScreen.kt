@@ -666,6 +666,7 @@ private fun AjustesCategoriaScreen(
             }
         }
     }
+    }
 
     if (ui.trabajando) {
         AlertDialog(
