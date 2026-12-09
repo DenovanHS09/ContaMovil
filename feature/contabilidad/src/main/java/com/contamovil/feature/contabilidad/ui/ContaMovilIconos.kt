@@ -31,6 +31,7 @@ internal fun tokenContaMovilIcon(name: String): IconToken = when (name) {
     "invoice" -> IconToken("file-invoice")
     "factory" -> IconToken("building-factory")
     "company" -> IconToken("building")
+    "warehouse" -> IconToken("building-warehouse")
     "assets" -> IconToken("briefcase")
     "analytics" -> IconToken("chart-bar")
     "palette" -> RikkaIcons.Sliders
