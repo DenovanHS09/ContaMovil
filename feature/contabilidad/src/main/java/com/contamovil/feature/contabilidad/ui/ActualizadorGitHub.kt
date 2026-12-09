@@ -69,6 +69,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import com.contamovil.feature.contabilidad.data.DiagnosticoLocal
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URL
@@ -1145,6 +1146,11 @@ fun ActualizadorGitHub() {
         } catch (cancelada: CancellationException) {
             throw cancelada
         } catch (e: Exception) {
+            if (e is UnknownHostException || e is SocketTimeoutException || e is java.net.ConnectException) {
+                DiagnosticoLocal.registrar(context, DiagnosticoLocal.Evento.NETWORK_UNAVAILABLE, "actualizador")
+            } else {
+                DiagnosticoLocal.registrar(context, DiagnosticoLocal.Evento.NETWORK_REQUEST_FAILED, "actualizador")
+            }
             estado = EstadoActualizador.ErrorConsulta(
                 "No se pudo consultar GitHub: ${descripcionError(e)}"
             )

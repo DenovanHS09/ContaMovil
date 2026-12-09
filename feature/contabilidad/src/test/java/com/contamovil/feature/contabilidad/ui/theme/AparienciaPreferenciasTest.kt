@@ -24,5 +24,37 @@ class AparienciaPreferenciasTest {
         assertEquals(TEMA_SISTEMA, config.tema)
         assertEquals(TEXTO_SISTEMA, config.escalaTexto)
         assertEquals(FUENTE_MANROPE, config.familiaFuente)
+        assertEquals(PERFIL_PROFESIONAL, config.perfil)
+        assertEquals(DENSIDAD_COMODA, config.densidad)
+    }
+
+    @Test
+    fun professionalProfileRestoresCoherentDefaults() {
+        val inicial = AparienciaConfig(
+            tema = TEMA_OSCURO, escalaTexto = "grande", familiaFuente = FUENTE_INTER,
+            paleta = PALETA_VIOLETA, densidad = DENSIDAD_COMPACTA,
+            perfil = PERFIL_PERSONALIZADO
+        )
+        val resultado = configuracionParaPerfil(inicial, PERFIL_PROFESIONAL)
+        assertEquals(AparienciaConfig(), resultado)
+    }
+
+    @Test
+    fun highContrastProfileEnablesReadablePreset() {
+        val resultado = configuracionParaPerfil(AparienciaConfig(), PERFIL_ALTO_CONTRASTE)
+        assertEquals(PERFIL_ALTO_CONTRASTE, resultado.perfil)
+        assertEquals("grande", resultado.escalaTexto)
+        assertEquals(PALETA_AZUL, resultado.paleta)
+        assertEquals(DENSIDAD_COMODA, resultado.densidad)
+    }
+
+    @Test
+    fun customProfileDoesNotOverwriteIndividualChoices() {
+        val inicial = AparienciaConfig(
+            tema = TEMA_OSCURO, escalaTexto = "muy_grande", familiaFuente = FUENTE_INTER,
+            paleta = PALETA_VIOLETA, densidad = DENSIDAD_COMPACTA
+        )
+        val resultado = configuracionParaPerfil(inicial, PERFIL_PERSONALIZADO)
+        assertEquals(inicial.copy(perfil = PERFIL_PERSONALIZADO), resultado)
     }
 }

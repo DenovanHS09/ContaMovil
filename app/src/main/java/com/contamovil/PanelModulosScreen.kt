@@ -1,7 +1,6 @@
 package com.contamovil
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,6 +28,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -117,7 +118,7 @@ fun PanelModulosScreen(
         }
         Spacer(Modifier.height(12.dp))
         LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
+            columns = GridCells.Adaptive(minSize = 160.dp),
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -138,7 +139,11 @@ fun PanelModulosScreen(
 @Composable
 private fun ModuloCard(modulo: ModuloPanel, onClick: (() -> Unit)?) {
     Card(
-        modifier = Modifier.fillMaxWidth().animateContentSize().clickable(enabled = modulo.disponible) { onClick?.invoke() },
+        onClick = { onClick?.invoke() },
+        enabled = modulo.disponible,
+        modifier = Modifier.fillMaxWidth().animateContentSize().semantics {
+            stateDescription = if (modulo.disponible) "Disponible" else "Próximamente, no disponible"
+        },
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (modulo.disponible) MaterialTheme.colorScheme.surface

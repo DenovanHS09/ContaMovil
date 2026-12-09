@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.contamovil.feature.contabilidad.data.nombreVisible
+import com.contamovil.feature.contabilidad.data.DiagnosticoLocal
 import com.contamovil.feature.contabilidad.export.PDF_CLASICA
 import com.contamovil.feature.contabilidad.export.PDF_COMPACTA
 import com.contamovil.feature.contabilidad.export.PDF_INSTITUCIONAL
@@ -77,6 +78,11 @@ import com.contamovil.feature.contabilidad.ui.theme.PALETA_TURQUESA
 import com.contamovil.feature.contabilidad.ui.theme.PALETA_AZUL
 import com.contamovil.feature.contabilidad.ui.theme.PALETA_VIOLETA
 import com.contamovil.feature.contabilidad.ui.theme.PALETA_VERDE
+import com.contamovil.feature.contabilidad.ui.theme.PERFIL_PROFESIONAL
+import com.contamovil.feature.contabilidad.ui.theme.PERFIL_ALTO_CONTRASTE
+import com.contamovil.feature.contabilidad.ui.theme.PERFIL_PERSONALIZADO
+import com.contamovil.feature.contabilidad.ui.theme.DENSIDAD_COMODA
+import com.contamovil.feature.contabilidad.ui.theme.DENSIDAD_COMPACTA
 import com.contamovil.feature.contabilidad.ui.theme.fuentePrevisualizacion
 import android.net.Uri
 import android.content.Context
@@ -146,6 +152,21 @@ private fun AjustesCategoriaScreen(
     var mostrarSelectorNomenclador by rememberSaveable { mutableStateOf(false) }
     val perfil by vm.perfilCompleto.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resumenDiagnostico = remember(categoria) {
+        if (categoria == ACERCA) DiagnosticoLocal.resumen(context) else ""
+    }
+    val exportarDiagnostico = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        if (uri != null) {
+            val correcto = DiagnosticoLocal.exportar(context, uri)
+            Toast.makeText(
+                context,
+                if (correcto) "Registro técnico exportado." else "No se pudo exportar el registro técnico.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
     val apariencia = AparienciaPreferencias.config
     var destinoRespaldo by remember { mutableStateOf<Uri?>(null) }
     var mostrarClaveExportacion by remember { mutableStateOf(false) }
@@ -202,6 +223,47 @@ private fun AjustesCategoriaScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Perfil visual", style = MaterialTheme.typography.titleMedium)
+                        Text("Elige una configuración inicial o personaliza cada opción por separado.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        listOf(
+                            PERFIL_PROFESIONAL to ("Profesional" to "Quantum, Manrope y densidad cómoda"),
+                            PERFIL_ALTO_CONTRASTE to ("Alto contraste" to "Texto y controles con contraste reforzado"),
+                            PERFIL_PERSONALIZADO to ("Personalizado" to "Conserva tus elecciones individuales")
+                        ).forEach { (valor, detalle) ->
+                            Row(Modifier.fillMaxWidth().clickable { AparienciaPreferencias.guardarPerfil(context, valor) }
+                                .padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selected = apariencia.perfil == valor,
+                                    onClick = { AparienciaPreferencias.guardarPerfil(context, valor) })
+                                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Text(detalle.first, style = MaterialTheme.typography.bodyMedium)
+                                    Text(detalle.second, style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Text("Densidad de interfaz", style = MaterialTheme.typography.titleSmall)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(DENSIDAD_COMODA to "Cómoda", DENSIDAD_COMPACTA to "Compacta").forEach { (valor, etiqueta) ->
+                                OutlinedButton(
+                                    onClick = { AparienciaPreferencias.guardarDensidad(context, valor) },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(if (apariencia.densidad == valor) "✓ $etiqueta" else etiqueta)
+                                }
+                            }
+                        }
+                        Text("La densidad compacta reduce ligeramente el espacio ocupado por los controles; no modifica los datos ni el tamaño de letra elegido.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = { AparienciaPreferencias.restaurarPredeterminados(context) },
+                            modifier = Modifier.align(Alignment.End)) {
+                            Text("Restaurar apariencia predeterminada")
+                        }
+                    }
+                }
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Tema", style = MaterialTheme.typography.titleMedium)
@@ -617,6 +679,18 @@ private fun AjustesCategoriaScreen(
                                     ContaMovilIcon("chevron-right", Modifier.size(22.dp), MaterialTheme.colorScheme.onSurfaceVariant,
                                     contentDescription = "Abrir licencias")
                                 }
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                Text("Diagnóstico técnico", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    "Registro local de eventos técnicos para ayudar a resolver problemas. No contiene datos contables ni contraseñas.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(resumenDiagnostico, style = MaterialTheme.typography.bodySmall)
+                                OutlinedButton(
+                                    onClick = { exportarDiagnostico.launch("contamovil-diagnostico.txt") },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text("Exportar registro técnico") }
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                                 Text(
                                     "Repositorio: github.com/DenovanHS09/ContaMovil",
