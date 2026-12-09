@@ -102,6 +102,7 @@ Se corrigieron colisiones entre conceptos funcionales distintos en el catálogo 
 - Contabilidad: calculadora (calculator).
 - Comprobantes/facturas: documento de factura (file-invoice).
 - Empresa: edificio (building).
+- Almacenes: edificio de almacén (building-warehouse).
 - Fábrica: edificio industrial (building-factory).
 - Activos: maletín (briefcase).
 - Documentos: archivo de texto (file-text).
