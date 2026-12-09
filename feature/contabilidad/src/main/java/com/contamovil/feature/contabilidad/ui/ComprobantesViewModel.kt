@@ -1,5 +1,6 @@
 package com.contamovil.feature.contabilidad.ui
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.contamovil.core.database.dao.ComprobanteResumen
@@ -7,12 +8,14 @@ import com.contamovil.core.database.dao.LineaDetalle
 import com.contamovil.core.database.dao.NuevoAsiento
 import com.contamovil.core.database.entity.CuentaEntity
 import com.contamovil.feature.contabilidad.data.ComprobanteRepository
+import com.contamovil.feature.contabilidad.data.DiagnosticoLocal
 import com.contamovil.feature.contabilidad.data.CuentaRepository
 import com.contamovil.feature.contabilidad.data.FORMATO_FECHA
 import com.contamovil.feature.contabilidad.data.centavosATexto
 import com.contamovil.feature.contabilidad.data.formatCentavos
 import com.contamovil.feature.contabilidad.data.parseCentavos
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -63,7 +66,8 @@ data class FormState(
 @HiltViewModel
 class ComprobantesViewModel @Inject constructor(
     private val repo: ComprobanteRepository,
-    cuentasRepo: CuentaRepository
+    cuentasRepo: CuentaRepository,
+    @ApplicationContext private val appContext: Context
 ) : ViewModel() {
 
     val comprobantes: StateFlow<List<ComprobanteResumen>> = repo.resumenes
@@ -204,6 +208,7 @@ class ComprobantesViewModel @Inject constructor(
             } catch (e: IllegalArgumentException) {
                 setError(e.message?.takeIf { it.isNotBlank() } ?: "Los datos del comprobante no son válidos")
             } catch (e: Exception) {
+                DiagnosticoLocal.registrar(appContext, DiagnosticoLocal.Evento.STORAGE_WRITE_FAILED, "comprobante_guardar")
                 setError("No se pudo guardar el comprobante por un error de almacenamiento. Inténtalo de nuevo.")
             } finally {
                 guardadoEnCurso.set(false)
@@ -220,7 +225,8 @@ class ComprobantesViewModel @Inject constructor(
                 val ok = repo.anular(id, motivo)
                 onTerminado(ok, if (ok) null else "El comprobante ya fue anulado o no existe")
             } catch (e: Exception) {
-                onTerminado(false, e.message ?: "No se pudo anular el comprobante")
+                DiagnosticoLocal.registrar(appContext, DiagnosticoLocal.Evento.STORAGE_WRITE_FAILED, "comprobante_anular")
+                onTerminado(false, "No se pudo anular el comprobante. Inténtalo de nuevo.")
             }
         }
     }
