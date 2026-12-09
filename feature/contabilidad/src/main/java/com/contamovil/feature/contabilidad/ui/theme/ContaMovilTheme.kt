@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import com.contamovil.feature.contabilidad.ui.LocalContaMovilSpacingScale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.Font
@@ -249,7 +250,8 @@ fun ContaMovilTheme(content: @Composable () -> Unit) {
         }
     }
     CompositionLocalProvider(
-        LocalDensity provides Density(density.density * densidadDp, density.fontScale * escala)
+        LocalDensity provides Density(density.density, density.fontScale * escala),
+        LocalContaMovilSpacingScale provides escalaEspaciado
     ) {
         MaterialTheme(
             colorScheme = if (oscuro) coloresOscuros else coloresClaros,
