@@ -22,6 +22,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.contamovil.core.database.entity.TitularidadEntidad
@@ -50,7 +54,7 @@ fun PerfilInicialScreen(vm: PerfilInicialViewModel = hiltViewModel()) {
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Configuremos tu negocio", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
+                Text("Configuremos tu negocio", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
                 Text(
                     "Estos datos identifican la entidad y permiten preparar la configuración contable. Las asignaciones normativas que aún requieren comprobación quedarán pendientes.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -62,10 +66,12 @@ fun PerfilInicialScreen(vm: PerfilInicialViewModel = hiltViewModel()) {
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Identidad", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                    Text("Identidad", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                     OutlinedTextField(
                         value = s.nombre, onValueChange = vm::nombre,
                         label = { Text("Nombre o razón social *") }, modifier = Modifier.fillMaxWidth(),
+                        isError = s.nombre.isBlank() && s.error != null,
+                        supportingText = if (s.nombre.isBlank() && s.error != null) {{ Text("Escribe el nombre del negocio.") }} else null,
                         singleLine = true
                     )
                     OutlinedTextField(
@@ -79,7 +85,7 @@ fun PerfilInicialScreen(vm: PerfilInicialViewModel = hiltViewModel()) {
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text("Titularidad", style = MaterialTheme.typography.titleMedium)
+                    Text("Titularidad", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                     titulares.forEach { (valor, etiqueta) ->
                         Row(
                             Modifier.fillMaxWidth().clickable { vm.titularidad(valor) }.padding(vertical = 2.dp),
@@ -96,7 +102,7 @@ fun PerfilInicialScreen(vm: PerfilInicialViewModel = hiltViewModel()) {
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text("Forma jurídica o categoría", style = MaterialTheme.typography.titleMedium)
+                    Text("Forma jurídica o categoría", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                     opciones.forEach { (valor, etiqueta) ->
                         Row(
                             Modifier.fillMaxWidth().clickable { vm.forma(valor) }.padding(vertical = 2.dp),
@@ -135,7 +141,7 @@ fun PerfilInicialScreen(vm: PerfilInicialViewModel = hiltViewModel()) {
                     )
                 }
             }
-            s.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            s.error?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error) }
             Button(
                 onClick = { vm.guardar { } },
                 enabled = !s.guardando && s.nombre.isNotBlank(),
