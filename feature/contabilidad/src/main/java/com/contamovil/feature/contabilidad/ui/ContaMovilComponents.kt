@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -19,14 +20,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-/** Encabezado reutilizable para las pantallas principales y sus subsecciones. */
+val LocalContaMovilSpacingScale = staticCompositionLocalOf { 1f }\n\n/** Encabezado reutilizable para las pantallas principales y sus subsecciones. */
 @Composable
 fun ContaMovilScreenHeader(
     title: String,
     subtitle: String? = null,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier.semantics { heading() }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val spacingScale = LocalContaMovilSpacingScale.current\n    Column(modifier = modifier.semantics { heading() }, verticalArrangement = Arrangement.spacedBy(4.dp * spacingScale)) {
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
@@ -54,7 +55,7 @@ fun ContaMovilSectionHeader(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Column(Modifier.semantics { heading() }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.semantics { heading() }, verticalArrangement = Arrangement.spacedBy(2.dp * spacingScale)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
@@ -84,7 +85,7 @@ fun ContaMovilInfoCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(16.dp * spacingScale), verticalArrangement = Arrangement.spacedBy(6.dp * spacingScale)) {
             content()
         }
     }
@@ -105,7 +106,7 @@ fun ContaMovilStatusLabel(
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = 10.dp * spacingScale, vertical = 5.dp * spacingScale),
             style = MaterialTheme.typography.labelMedium,
             color = if (emphasized) MaterialTheme.colorScheme.onPrimaryContainer
             else MaterialTheme.colorScheme.onSurfaceVariant,
