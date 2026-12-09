@@ -12,10 +12,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+
+val LocalContaMovilSpacingScale = staticCompositionLocalOf { 1f }
 
 /** Encabezado reutilizable para las pantallas principales y sus subsecciones. */
 @Composable
@@ -24,7 +29,8 @@ fun ContaMovilScreenHeader(
     subtitle: String? = null,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val spacingScale = LocalContaMovilSpacingScale.current
+    Column(modifier = modifier.semantics { heading() }, verticalArrangement = Arrangement.spacedBy(4.dp * spacingScale)) {
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
@@ -48,11 +54,12 @@ fun ContaMovilSectionHeader(
     supportingText: String? = null,
     modifier: Modifier = Modifier
 ) {
+    val spacingScale = LocalContaMovilSpacingScale.current
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.semantics { heading() }, verticalArrangement = Arrangement.spacedBy(2.dp * spacingScale)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
@@ -76,13 +83,14 @@ fun ContaMovilInfoCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    val spacingScale = LocalContaMovilSpacingScale.current
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(16.dp * spacingScale), verticalArrangement = Arrangement.spacedBy(6.dp * spacingScale)) {
             content()
         }
     }
@@ -95,6 +103,7 @@ fun ContaMovilStatusLabel(
     modifier: Modifier = Modifier,
     emphasized: Boolean = false
 ) {
+    val spacingScale = LocalContaMovilSpacingScale.current
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(50),
@@ -103,7 +112,7 @@ fun ContaMovilStatusLabel(
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = 10.dp * spacingScale, vertical = 5.dp * spacingScale),
             style = MaterialTheme.typography.labelMedium,
             color = if (emphasized) MaterialTheme.colorScheme.onPrimaryContainer
             else MaterialTheme.colorScheme.onSurfaceVariant,

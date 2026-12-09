@@ -6,8 +6,8 @@ Este documento define la base visual que deben reutilizar las pantallas y las nu
 
 - Estilo: profesional moderno, sobrio y orientado al trabajo contable.
 - Apariencia: tema claro y oscuro, siguiendo inicialmente la preferencia del sistema Android.
-- Navegación principal: barra inferior de cinco secciones.
-- Densidad: equilibrada, priorizando legibilidad de cifras, formularios y tablas.
+- Navegación principal: barra inferior persistente de cuatro secciones: Inicio, Contabilidad, Inventarios y Más.
+- Densidad: cómoda o compacta. La opción compacta reduce espaciados de componentes adaptados sin escalar la densidad física ni reducir objetivos táctiles.
 - Plataforma: Android, con especial atención a teléfonos de pantalla y recursos modestos.
 
 ## Implementación
@@ -58,7 +58,7 @@ Las nuevas pantallas deben priorizar estos componentes o ampliar esta biblioteca
 
 ## Navegación
 
-La navegación principal conserva cinco destinos: Inicio, Cuentas, Comprobantes, Informes y Ajustes. La barra inferior usa colores derivados del tema, tanto en claro como en oscuro. Las vistas secundarias, como Normativa, se abren desde Ajustes y conservan su navegación de retorno.
+La navegación principal conserva cuatro destinos: Inicio, Contabilidad, Inventarios y Más. La barra inferior usa colores derivados del tema, tanto en claro como en oscuro; se oculta en flujos internos y cada sección conserva razonablemente su estado al cambiar de destino. Las vistas secundarias se abren desde el módulo correspondiente y conservan su navegación de retorno.
 
 ## Reglas para futuras novedades
 

@@ -29,6 +29,12 @@ class AparienciaPreferenciasTest {
     }
 
     @Test
+    fun compactDensityUsesSpacingScaleWithoutChangingPhysicalDisplayDensity() {
+        assertEquals(1f, escalaEspaciadoParaDensidad(DENSIDAD_COMODA), 0f)
+        assertEquals(0.94f, escalaEspaciadoParaDensidad(DENSIDAD_COMPACTA), 0f)
+    }
+
+    @Test
     fun professionalProfileRestoresCoherentDefaults() {
         val inicial = AparienciaConfig(
             tema = TEMA_OSCURO, escalaTexto = "grande", familiaFuente = FUENTE_INTER,

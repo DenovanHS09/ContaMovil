@@ -6,7 +6,8 @@ Mantener una iconografía reconocible, centrada y legible en todos los tamaños 
 ## Implementación
 - Los iconos se dibujan como vectores Compose sobre una cuadrícula lógica de 24 × 24.
 - Los trazos utilizan extremos y uniones redondeados para mantener una apariencia uniforme.
-- El color se recibe del tema Material 3; no se fijan colores independientes para cada icono.
+- El tratamiento duotono combina el color principal del estado con el color secundario del tema.
+- Ambos tonos se reciben de `MaterialTheme.colorScheme`; no se fijan colores independientes para cada icono.
 - Los contenedores de iconos principales utilizan dimensiones explícitas y alineación central.
 - Las acciones importantes incorporan descripciones accesibles.
 - No se incorpora una biblioteca externa de iconos ni se depende de glifos Unicode del dispositivo.

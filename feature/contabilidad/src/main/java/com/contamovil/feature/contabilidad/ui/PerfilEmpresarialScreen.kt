@@ -30,6 +30,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.Image
 import androidx.compose.ui.platform.LocalContext
@@ -92,7 +96,7 @@ fun PerfilEmpresarialScreen(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
         ) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Perfil empresarial", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text("Perfil empresarial", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 Text(
                     "Configura la identidad de tu entidad. Estos datos podrán utilizarse en documentos, informes y funciones comerciales de ContaMovil.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -100,8 +104,8 @@ fun PerfilEmpresarialScreen(
                 )
             }
         }
-        Text("Identidad de la empresa", style = MaterialTheme.typography.titleMedium)
-        OutlinedTextField(s.nombre, vm::nombre, label = { Text("Nombre o razón social *") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        Text("Identidad de la empresa", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+        OutlinedTextField(s.nombre, vm::nombre, label = { Text("Nombre o razón social *") }, modifier = Modifier.fillMaxWidth(), isError = s.nombre.isBlank() && s.error != null, supportingText = if (s.nombre.isBlank() && s.error != null) {{ Text("El nombre o razón social es obligatorio.") }} else null, singleLine = true)
         OutlinedTextField(s.direccion, vm::direccion, label = { Text("Dirección") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(s.actividad, vm::actividad, label = { Text("Actividad económica principal") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(s.tamano, vm::tamano, label = { Text("Tamaño o escala (si aplica)") }, modifier = Modifier.fillMaxWidth())
@@ -114,7 +118,7 @@ fun PerfilEmpresarialScreen(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Identidad visual", style = MaterialTheme.typography.titleMedium)
+                Text("Identidad visual", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                 Text("Logotipo de la empresa", style = MaterialTheme.typography.labelLarge)
                 val logoBitmap = s.logo?.let { bytes ->
                     remember(bytes) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }
@@ -156,7 +160,7 @@ fun PerfilEmpresarialScreen(
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Clasificación de la entidad", style = MaterialTheme.typography.titleMedium)
+                Text("Clasificación de la entidad", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                 if (s.clasificacionBloqueada) {
                     Text("Bloqueada porque ya existen operaciones contables. Puedes modificar el nombre, dirección, actividad, organismo y logotipo, pero no la clasificación ni el nomenclador.", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
                 } else {
@@ -175,7 +179,7 @@ fun PerfilEmpresarialScreen(
                         Text(etiqueta)
                     }
                 }
-                Text("Forma jurídica o categoría", style = MaterialTheme.typography.titleSmall)
+                Text("Forma jurídica o categoría", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
                 opciones.forEach { (valor, etiqueta) ->
                     Row(Modifier.fillMaxWidth().clickable(enabled = !s.clasificacionBloqueada) { vm.forma(valor) }, verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = s.forma == valor, onClick = { vm.forma(valor) }, enabled = !s.clasificacionBloqueada)
@@ -185,7 +189,7 @@ fun PerfilEmpresarialScreen(
             }
         }
 
-        s.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        s.error?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error) }
         s.mensaje?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
         Button(onClick = { vm.guardar(onVolver) }, enabled = !s.guardando && s.nombre.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
             Text(if (s.guardando) "Guardando…" else "Guardar cambios")

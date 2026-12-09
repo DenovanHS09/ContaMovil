@@ -38,6 +38,9 @@ const val DENSIDAD_COMODA = "comoda"
 const val DENSIDAD_COMPACTA = "compacta"
 
 /** Cambios de perfil predecibles; Personalizado conserva los ajustes elegidos. */
+fun escalaEspaciadoParaDensidad(densidad: String): Float =
+    if (densidad == DENSIDAD_COMPACTA) 0.94f else 1f
+
 fun configuracionParaPerfil(actual: AparienciaConfig, perfil: String): AparienciaConfig = when (perfil) {
     PERFIL_PROFESIONAL -> actual.copy(
         perfil = PERFIL_PROFESIONAL, tema = TEMA_SISTEMA, escalaTexto = TEXTO_SISTEMA,

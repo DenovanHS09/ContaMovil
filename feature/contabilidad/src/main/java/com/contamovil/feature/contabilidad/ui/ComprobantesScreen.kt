@@ -41,6 +41,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -238,7 +240,7 @@ fun NuevoComprobanteScreen(vm: ComprobantesViewModel, onTerminar: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(form.numero?.let { "Editar comprobante N.º $it" } ?: "Nuevo comprobante") },
+                title = { Text(form.numero?.let { "Editar comprobante N.º $it" } ?: "Nuevo comprobante", modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = onTerminar, enabled = !form.guardando) {
                         Icon(Icons.Default.Close, contentDescription = "Cancelar")
@@ -301,7 +303,7 @@ fun NuevoComprobanteScreen(vm: ComprobantesViewModel, onTerminar: () -> Unit) {
                         Text("Cuadra ✓")
                     }
                     form.error?.let {
-                        Text(it, color = MaterialTheme.colorScheme.error)
+                        Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
