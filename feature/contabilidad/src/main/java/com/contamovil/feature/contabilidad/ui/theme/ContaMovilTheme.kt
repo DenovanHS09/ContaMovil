@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
-import com.contamovil.feature.contabilidad.ui.LocalContaMovilSpacingScale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.Font
@@ -238,12 +237,13 @@ fun ContaMovilTheme(content: @Composable () -> Unit) {
     }
     val density = LocalDensity.current
     val escalaEspaciado = escalaEspaciadoParaDensidad(config.densidad)
+    val esquemaColores = if (oscuro) coloresOscuros else coloresClaros
     val view = LocalView.current
     SideEffect {
         val activity = view.context.buscarActivity()
         activity?.window?.let { window ->
-            window.statusBarColor = (if (oscuro) ContaMovilDarkColors.background else ContaMovilLightColors.background).toArgb()
-            window.navigationBarColor = (if (oscuro) ContaMovilDarkColors.surface else ContaMovilLightColors.surface).toArgb()
+            window.statusBarColor = esquemaColores.background.toArgb()
+            window.navigationBarColor = esquemaColores.surface.toArgb()
             window.decorView.systemUiVisibility = if (oscuro) 0 else (
                 View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
             )
@@ -254,7 +254,7 @@ fun ContaMovilTheme(content: @Composable () -> Unit) {
         LocalContaMovilSpacingScale provides escalaEspaciado
     ) {
         MaterialTheme(
-            colorScheme = if (oscuro) coloresOscuros else coloresClaros,
+            colorScheme = esquemaColores,
             typography = ContaMovilTypography.conFuente(fuente),
             shapes = ContaMovilShapes,
             content = content
