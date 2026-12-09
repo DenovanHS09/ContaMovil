@@ -200,6 +200,24 @@ fun ContaMovilTheme(content: @Composable () -> Unit) {
         onPrimaryContainer = acentoOscuro.third,
         surfaceTint = acentoOscuro.first
     )
+    val coloresClaros = if (config.perfil == PERFIL_ALTO_CONTRASTE) {
+        paletaClara.copy(
+            primary = Color(0xFF003B50), onPrimary = Color.White,
+            primaryContainer = Color(0xFFD6F4FF), onPrimaryContainer = Color(0xFF001D2A),
+            secondary = Color(0xFF332477), onSecondary = Color.White,
+            onSurface = Color(0xFF000000), onSurfaceVariant = Color(0xFF202020),
+            outline = Color(0xFF303030), outlineVariant = Color(0xFF555555)
+        )
+    } else paletaClara
+    val coloresOscuros = if (config.perfil == PERFIL_ALTO_CONTRASTE) {
+        paletaOscura.copy(
+            primary = Color(0xFF9BEAFF), onPrimary = Color(0xFF00131B),
+            primaryContainer = Color(0xFF164B60), onPrimaryContainer = Color(0xFFFFFFFF),
+            secondary = Color(0xFFD0C6FF), onSecondary = Color(0xFF17102F),
+            onSurface = Color(0xFFFFFFFF), onSurfaceVariant = Color(0xFFE5E5E5),
+            outline = Color(0xFFE0E0E0), outlineVariant = Color(0xFFBDBDBD)
+        )
+    } else paletaOscura
     val fuente = when (config.familiaFuente) {
         FUENTE_MANROPE -> Manrope
         FUENTE_GOOGLE_SANS_FLEX -> GoogleSansFlex
@@ -217,6 +235,7 @@ fun ContaMovilTheme(content: @Composable () -> Unit) {
         else -> 1.0f
     }
     val density = LocalDensity.current
+    val densidadDp = if (config.densidad == DENSIDAD_COMPACTA) 0.94f else 1f
     val view = LocalView.current
     SideEffect {
         val activity = view.context.buscarActivity()
@@ -229,10 +248,10 @@ fun ContaMovilTheme(content: @Composable () -> Unit) {
         }
     }
     CompositionLocalProvider(
-        LocalDensity provides Density(density.density, density.fontScale * escala)
+        LocalDensity provides Density(density.density * densidadDp, density.fontScale * escala)
     ) {
         MaterialTheme(
-            colorScheme = if (oscuro) paletaOscura else paletaClara,
+            colorScheme = if (oscuro) coloresOscuros else coloresClaros,
             typography = ContaMovilTypography.conFuente(fuente),
             shapes = ContaMovilShapes,
             content = content
