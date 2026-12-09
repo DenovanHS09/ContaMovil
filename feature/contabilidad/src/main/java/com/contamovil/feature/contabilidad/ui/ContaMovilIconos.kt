@@ -154,6 +154,19 @@ fun ContaMovilIcon(
                     accentLine(8f, 10.5f, 10f, 13.5f)
                     accentLine(16f, 13.5f, 18f, 10.5f)
                 }
+                "add" -> {
+                    circle(12f, 12f, 8.5f); line(12f, 7f, 12f, 17f); line(7f, 12f, 17f, 12f)
+                    accentLine(12f, 7f, 12f, 12f)
+                }
+                "delete" -> {
+                    rect(5f, 7f, 19f, 21f, 1.5f); line(3f, 5f, 21f, 5f)
+                    line(9f, 3f, 15f, 3f); line(9f, 10f, 9f, 18f); line(15f, 10f, 15f, 18f)
+                    accentLine(9f, 10f, 9f, 18f)
+                }
+                "close" -> {
+                    circle(12f, 12f, 9f); line(8f, 8f, 16f, 16f); line(16f, 8f, 8f, 16f)
+                    accentLine(8f, 8f, 12f, 12f)
+                }
                 "back" -> {
                     path(14f,5f,7f,12f,14f,19f); line(7.5f,12f,21f,12f); accentPath(14f,5f,7f,12f,14f,19f)
                 }

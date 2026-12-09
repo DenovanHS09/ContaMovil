@@ -13,17 +13,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -83,7 +78,7 @@ fun ComprobantesScreen(
         topBar = { TopAppBar(title = { Text("Comprobantes", modifier = Modifier.semantics { heading() }) }) },
         floatingActionButton = {
             FloatingActionButton(onClick = onNuevo) {
-                Icon(Icons.Default.Add, contentDescription = "Nuevo comprobante")
+                ContaMovilIcon("add", tint = MaterialTheme.colorScheme.onPrimary, secondaryTint = MaterialTheme.colorScheme.secondary, contentDescription = "Nuevo comprobante")
             }
         }
     ) { padding ->
@@ -243,7 +238,7 @@ fun NuevoComprobanteScreen(vm: ComprobantesViewModel, onTerminar: () -> Unit) {
                 title = { Text(form.numero?.let { "Editar comprobante N.º $it" } ?: "Nuevo comprobante", modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = onTerminar, enabled = !form.guardando) {
-                        Icon(Icons.Default.Close, contentDescription = "Cancelar")
+                        ContaMovilIcon("close", tint = MaterialTheme.colorScheme.onSurface, contentDescription = "Cancelar")
                     }
                 },
                 actions = {
@@ -340,7 +335,7 @@ private fun LineaEditor(
                 }
                 if (puedeQuitar) {
                     IconButton(onClick = onQuitar, enabled = !bloqueada) {
-                        Icon(Icons.Default.Delete, contentDescription = "Quitar línea")
+                        ContaMovilIcon("delete", tint = MaterialTheme.colorScheme.error, contentDescription = "Quitar línea")
                     }
                 }
             }
