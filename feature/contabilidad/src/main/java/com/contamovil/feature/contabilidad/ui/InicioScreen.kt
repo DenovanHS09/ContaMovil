@@ -40,7 +40,8 @@ fun InicioScreen(
     onNuevo: () -> Unit,
     onInformes: () -> Unit
 ) {
-    val comprobantes by vm.comprobantes.collectAsStateWithLifecycle()\n    val spacingScale = LocalContaMovilSpacingScale.current
+    val comprobantes by vm.comprobantes.collectAsStateWithLifecycle()
+    val spacingScale = LocalContaMovilSpacingScale.current
     val fecha = LocalDate.now().format(
         DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale("es"))
     ).replaceFirstChar { it.uppercase(Locale("es")) }
