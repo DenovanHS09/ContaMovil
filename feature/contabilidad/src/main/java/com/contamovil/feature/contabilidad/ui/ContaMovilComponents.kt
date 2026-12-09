@@ -20,14 +20,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-val LocalContaMovilSpacingScale = staticCompositionLocalOf { 1f }\n\n/** Encabezado reutilizable para las pantallas principales y sus subsecciones. */
+val LocalContaMovilSpacingScale = staticCompositionLocalOf { 1f }
+
+/** Encabezado reutilizable para las pantallas principales y sus subsecciones. */
 @Composable
 fun ContaMovilScreenHeader(
     title: String,
     subtitle: String? = null,
     modifier: Modifier = Modifier
 ) {
-    val spacingScale = LocalContaMovilSpacingScale.current\n    Column(modifier = modifier.semantics { heading() }, verticalArrangement = Arrangement.spacedBy(4.dp * spacingScale)) {
+    val spacingScale = LocalContaMovilSpacingScale.current
+    Column(modifier = modifier.semantics { heading() }, verticalArrangement = Arrangement.spacedBy(4.dp * spacingScale)) {
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
