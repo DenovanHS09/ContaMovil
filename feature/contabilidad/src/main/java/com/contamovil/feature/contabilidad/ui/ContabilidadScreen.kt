@@ -89,13 +89,24 @@ fun ContabilidadScreen(
                             }
                         }
                     }
-                    ScrollableTabRow(selectedTabIndex = pestana) {
+                    ScrollableTabRow(
+                        selectedTabIndex = pestana,
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.primary,
+                        edgePadding = 16.dp
+                    ) {
                         listOf("Inicio", "Cuentas", "Comprobantes", "Informes", "Ajustes")
                             .forEachIndexed { index, titulo ->
                                 Tab(
                                     selected = pestana == index,
                                     onClick = { pestana = index },
-                                    text = { Text(titulo) }
+                                    text = {
+                                        Text(
+                                            titulo,
+                                            fontWeight = if (pestana == index) FontWeight.Bold else FontWeight.Medium,
+                                            style = MaterialTheme.typography.labelLarge
+                                        )
+                                    }
                                 )
                             }
                     }
