@@ -114,6 +114,18 @@ private val ContaMovilTypography = Typography().copy(
     titleMedium = Typography().titleMedium.copy(fontSize = 17.sp, lineHeight = 23.sp)
 )
 
+private val Manrope = FontFamily(
+    Font(R.font.manrope_variable, FontWeight.Thin),
+    Font(R.font.manrope_variable, FontWeight.ExtraLight),
+    Font(R.font.manrope_variable, FontWeight.Light),
+    Font(R.font.manrope_variable, FontWeight.Normal),
+    Font(R.font.manrope_variable, FontWeight.Medium),
+    Font(R.font.manrope_variable, FontWeight.SemiBold),
+    Font(R.font.manrope_variable, FontWeight.Bold),
+    Font(R.font.manrope_variable, FontWeight.ExtraBold),
+    Font(R.font.manrope_variable, FontWeight.Black)
+)
+
 private val Inter = FontFamily(
     Font(R.font.inter_regular, FontWeight.Normal),
     Font(R.font.inter_medium, FontWeight.Medium),
@@ -189,6 +201,7 @@ fun ContaMovilTheme(content: @Composable () -> Unit) {
         surfaceTint = acentoOscuro.first
     )
     val fuente = when (config.familiaFuente) {
+        FUENTE_MANROPE -> Manrope
         FUENTE_GOOGLE_SANS_FLEX -> GoogleSansFlex
         FUENTE_INTER -> Inter
         FUENTE_SOURCE_SANS_PRO -> SourceSansPro
@@ -230,6 +243,7 @@ fun ContaMovilTheme(content: @Composable () -> Unit) {
 
 /** Familia tipográfica compartida con las muestras de la pantalla de Apariencia. */
 fun fuentePrevisualizacion(id: String): FontFamily = when (id) {
+    FUENTE_MANROPE -> Manrope
     FUENTE_GOOGLE_SANS_FLEX -> GoogleSansFlex
     FUENTE_INTER -> Inter
     FUENTE_SOURCE_SANS_PRO -> SourceSansPro

@@ -23,6 +23,6 @@ class AparienciaPreferenciasTest {
         val config = AparienciaConfig()
         assertEquals(TEMA_SISTEMA, config.tema)
         assertEquals(TEXTO_SISTEMA, config.escalaTexto)
-        assertEquals(FUENTE_ROBOTO, config.familiaFuente)
+        assertEquals(FUENTE_MANROPE, config.familiaFuente)
     }
 }

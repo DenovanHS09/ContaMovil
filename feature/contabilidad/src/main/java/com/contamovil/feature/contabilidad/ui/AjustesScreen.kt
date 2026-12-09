@@ -66,6 +66,7 @@ import com.contamovil.feature.contabilidad.ui.theme.TEMA_CLARO
 import com.contamovil.feature.contabilidad.ui.theme.TEMA_OSCURO
 import com.contamovil.feature.contabilidad.ui.theme.TEXTO_SISTEMA
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_ROBOTO
+import com.contamovil.feature.contabilidad.ui.theme.FUENTE_MANROPE
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_GOOGLE_SANS_FLEX
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_INTER
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_SOURCE_SANS_PRO
@@ -308,6 +309,7 @@ private fun AjustesCategoriaScreen(
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.primary)
                         listOf(
+                            FUENTE_MANROPE to "Manrope",
                             FUENTE_ROBOTO to "Roboto",
                             FUENTE_GOOGLE_SANS_FLEX to "Google Sans Flex",
                             FUENTE_INTER to "Inter",
@@ -886,13 +888,17 @@ private fun rememberVersionApp(): String {
 @Composable
 fun AjustesScreen(
     onVerBienvenida: () -> Unit = {},
-    abrirRespaldosInicial: Boolean = false
+    abrirRespaldosInicial: Boolean = false,
+    onMostrarNavegacionPrincipal: (Boolean) -> Unit = {}
 ) {
     var categoria by rememberSaveable { mutableStateOf<String?>(if (abrirRespaldosInicial) RESPALDOS else null) }
     var verNormativa by rememberSaveable { mutableStateOf(false) }
     var editarPerfil by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = categoria != null || verNormativa || editarPerfil) {
         when { verNormativa -> verNormativa = false; editarPerfil -> editarPerfil = false; else -> categoria = null }
+    }
+    LaunchedEffect(categoria, verNormativa, editarPerfil) {
+        onMostrarNavegacionPrincipal(categoria == null && !verNormativa && !editarPerfil)
     }
     when {
         editarPerfil -> PerfilEmpresarialScreen(onVolver = { editarPerfil = false })

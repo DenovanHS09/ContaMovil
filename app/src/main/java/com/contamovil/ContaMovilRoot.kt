@@ -3,14 +3,22 @@ package com.contamovil
 import android.app.Activity
 import android.content.Context
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -20,26 +28,33 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.contamovil.InventariosScreen
 import com.contamovil.feature.contabilidad.ui.AjustesScreen
 import com.contamovil.feature.contabilidad.ui.ContabilidadScreen
 import com.contamovil.feature.contabilidad.ui.PerfilInicialScreen
 import com.contamovil.feature.contabilidad.ui.PerfilInicialViewModel
+import com.contamovil.feature.contabilidad.ui.debeMostrarNavegacionPrincipal
 
 private const val PREFS_BIENVENIDA = "contamovil_inicio"
 private const val KEY_BIENVENIDA_VISTA = "bienvenida_vista"
+private const val SECCION_INICIO = "inicio"
+private const val SECCION_CONTABILIDAD = "contabilidad"
+private const val SECCION_INVENTARIOS = "inventarios"
+private const val SECCION_MAS = "mas"
 
 @Composable
 fun ContaMovilRoot() {
-    var moduloSeleccionado by rememberSaveable { mutableStateOf<String?>(null) }
-    var ajustesAbiertos by rememberSaveable { mutableStateOf(false) }
+    var seccionSeleccionada by rememberSaveable { mutableStateOf(SECCION_INICIO) }
     var abrirRespaldos by rememberSaveable { mutableStateOf(false) }
     var confirmarSalida by rememberSaveable { mutableStateOf(false) }
+    var mostrarBarraPrincipal by rememberSaveable { mutableStateOf(true) }
+    val saveableStateHolder = rememberSaveableStateHolder()
     val context = LocalContext.current
     val perfilVm: PerfilInicialViewModel = hiltViewModel()
     val perfil by perfilVm.perfil.collectAsState()
@@ -52,10 +67,17 @@ fun ContaMovilRoot() {
     }
     var mostrarEleccionInicio by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(mostrarBienvenida, perfilCargado, perfil, ajustesAbiertos) {
-        if (!mostrarBienvenida && perfilCargado && perfil == null && !ajustesAbiertos) {
+    LaunchedEffect(mostrarBienvenida, perfilCargado, perfil, seccionSeleccionada) {
+        if (!mostrarBienvenida && perfilCargado && perfil == null &&
+            seccionSeleccionada != SECCION_MAS
+        ) {
             mostrarEleccionInicio = true
         }
+    }
+
+    fun seleccionarSeccion(seccion: String) {
+        seccionSeleccionada = seccion
+        mostrarBarraPrincipal = true
     }
 
     fun cerrarBienvenida() {
@@ -65,48 +87,106 @@ fun ContaMovilRoot() {
     }
 
     BackHandler(
-        enabled = mostrarBienvenida || mostrarEleccionInicio || ajustesAbiertos ||
-            moduloSeleccionado != null || !confirmarSalida
+        enabled = mostrarBienvenida || mostrarEleccionInicio ||
+            seccionSeleccionada != SECCION_INICIO || !confirmarSalida
     ) {
         when {
             mostrarBienvenida -> cerrarBienvenida()
             mostrarEleccionInicio -> mostrarEleccionInicio = false
             confirmarSalida -> confirmarSalida = false
-            ajustesAbiertos -> {
-                ajustesAbiertos = false
-                abrirRespaldos = false
-            }
-            moduloSeleccionado != null -> moduloSeleccionado = null
+            seccionSeleccionada != SECCION_INICIO -> seleccionarSeccion(SECCION_INICIO)
             else -> confirmarSalida = true
         }
     }
 
+    val barraPrincipalVisible = debeMostrarNavegacionPrincipal(
+        perfilCargado = perfilCargado,
+        perfilConfigurado = perfil != null,
+        bienvenidaVisible = mostrarBienvenida,
+        eleccionInicioVisible = mostrarEleccionInicio,
+        pantallaInterna = !mostrarBarraPrincipal
+    )
+
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        when {
-            !perfilCargado -> {
-                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-                    CircularProgressIndicator()
+        Scaffold(
+            bottomBar = {
+                if (barraPrincipalVisible) {
+                    val colores = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        tonalElevation = 3.dp
+                    ) {
+                        NavigationBarItem(
+                            selected = seccionSeleccionada == SECCION_INICIO,
+                            onClick = { seleccionarSeccion(SECCION_INICIO) },
+                            icon = { Icon(Icons.Default.Home, contentDescription = null) },
+                            label = { Text("Inicio") },
+                            colors = colores
+                        )
+                        NavigationBarItem(
+                            selected = seccionSeleccionada == SECCION_CONTABILIDAD,
+                            onClick = { seleccionarSeccion(SECCION_CONTABILIDAD) },
+                            icon = { Icon(Icons.Default.Menu, contentDescription = null) },
+                            label = { Text("Contabilidad") },
+                            colors = colores
+                        )
+                        NavigationBarItem(
+                            selected = seccionSeleccionada == SECCION_INVENTARIOS,
+                            onClick = { seleccionarSeccion(SECCION_INVENTARIOS) },
+                            icon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                            label = { Text("Inventarios") },
+                            colors = colores
+                        )
+                        NavigationBarItem(
+                            selected = seccionSeleccionada == SECCION_MAS,
+                            onClick = { seleccionarSeccion(SECCION_MAS) },
+                            icon = { Icon(Icons.Default.Settings, contentDescription = null) },
+                            label = { Text("Más") },
+                            colors = colores
+                        )
+                    }
                 }
             }
-            mostrarBienvenida || mostrarEleccionInicio -> {
-                // No mostrar el asistente empresarial detrás de los diálogos iniciales.
+        ) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                when {
+                    !perfilCargado -> Box(
+                        Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) { CircularProgressIndicator() }
+                    mostrarBienvenida || mostrarEleccionInicio -> Unit
+                    seccionSeleccionada == SECCION_MAS -> {
+                        saveableStateHolder.SaveableStateProvider(SECCION_MAS) {
+                            AjustesScreen(
+                                onVerBienvenida = { mostrarBienvenida = true },
+                                abrirRespaldosInicial = abrirRespaldos,
+                                onMostrarNavegacionPrincipal = { mostrarBarraPrincipal = it }
+                            )
+                        }
+                    }
+                    perfil == null -> PerfilInicialScreen(vm = perfilVm)
+                    else -> saveableStateHolder.SaveableStateProvider(seccionSeleccionada) {
+                        when (seccionSeleccionada) {
+                            SECCION_CONTABILIDAD -> ContabilidadScreen(
+                                onMostrarNavegacionPrincipal = { mostrarBarraPrincipal = it }
+                            )
+                            SECCION_INVENTARIOS -> InventariosScreen()
+                            else -> PanelModulosScreen(
+                                onAbrirContabilidad = { seleccionarSeccion(SECCION_CONTABILIDAD) },
+                                onAbrirInventarios = { seleccionarSeccion(SECCION_INVENTARIOS) },
+                                onAbrirAjustes = { seleccionarSeccion(SECCION_MAS) }
+                            )
+                        }
+                    }
+                }
             }
-            ajustesAbiertos -> AjustesScreen(
-                onVerBienvenida = { mostrarBienvenida = true },
-                abrirRespaldosInicial = abrirRespaldos
-            )
-            perfil == null -> PerfilInicialScreen(vm = perfilVm)
-            moduloSeleccionado == "contabilidad" -> ContabilidadScreen(
-                onVolverPanel = { moduloSeleccionado = null }
-            )
-            moduloSeleccionado == "inventarios" -> InventariosScreen(
-                onVolverPanel = { moduloSeleccionado = null }
-            )
-            else -> PanelModulosScreen(
-                onAbrirContabilidad = { moduloSeleccionado = "contabilidad" },
-                onAbrirInventarios = { moduloSeleccionado = "inventarios" },
-                onAbrirAjustes = { ajustesAbiertos = true }
-            )
         }
     }
 
@@ -119,7 +199,7 @@ fun ContaMovilRoot() {
             onDismissRequest = { },
             title = { Text("¿Cómo deseas comenzar?") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.foundation.layout.Column {
                     Text("Puedes configurar una entidad nueva o recuperar la información de un respaldo CMBK.")
                     Text(
                         "Si eliges restaurar, podrás seleccionar el archivo y continuar con la validación y contraseña.",
@@ -137,7 +217,8 @@ fun ContaMovilRoot() {
                 TextButton(onClick = {
                     mostrarEleccionInicio = false
                     abrirRespaldos = true
-                    ajustesAbiertos = true
+                    seleccionarSeccion(SECCION_MAS)
+                    mostrarBarraPrincipal = false
                 }) {
                     Text("Tengo un respaldo")
                 }
@@ -145,7 +226,7 @@ fun ContaMovilRoot() {
         )
     }
 
-    if ( (mostrarBienvenida || mostrarEleccionInicio).not() && confirmarSalida) {
+    if (!mostrarBienvenida && !mostrarEleccionInicio && confirmarSalida) {
         AlertDialog(
             onDismissRequest = { confirmarSalida = false },
             title = { Text("¿Deseas salir de ContaMovil?") },
@@ -168,7 +249,7 @@ private fun BienvenidaContaMovil(onContinuar: () -> Unit) {
     AlertDialog(
         onDismissRequest = onContinuar,
         title = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            androidx.compose.foundation.layout.Column {
                 Text("Bienvenido a ContaMovil", style = MaterialTheme.typography.headlineSmall)
                 Text(
                     "Tu información contable, organizada y protegida",
@@ -178,16 +259,13 @@ private fun BienvenidaContaMovil(onContinuar: () -> Unit) {
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    "ContaMovil te ayuda a organizar la información contable de tu entidad desde el teléfono."
-                )
+            androidx.compose.foundation.layout.Column {
+                Text("ContaMovil te ayuda a organizar la información contable de tu entidad desde el teléfono.")
                 Text("Desde sus módulos podrás:")
                 Text("• Configurar los datos de tu negocio.")
                 Text("• Administrar cuentas y registrar comprobantes.")
                 Text("• Consultar diarios, mayores, balances e informes.")
                 Text("• Crear copias cifradas para proteger y trasladar tus datos.")
-                Spacer(Modifier.height(2.dp))
                 Text(
                     "Al continuar, elegirás si vas a configurar una entidad por primera vez o recuperar una copia de seguridad.",
                     style = MaterialTheme.typography.bodySmall,
@@ -195,8 +273,6 @@ private fun BienvenidaContaMovil(onContinuar: () -> Unit) {
                 )
             }
         },
-        confirmButton = {
-            TextButton(onClick = onContinuar) { Text("Continuar") }
-        }
+        confirmButton = { TextButton(onClick = onContinuar) { Text("Continuar") } }
     )
 }
