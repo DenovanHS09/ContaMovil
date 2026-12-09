@@ -71,6 +71,7 @@ import com.contamovil.feature.contabilidad.ui.theme.FUENTE_INTER
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_SOURCE_SANS_PRO
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_SERIF
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_MONO
+import com.contamovil.feature.contabilidad.ui.theme.PALETA_QUANTUM
 import com.contamovil.feature.contabilidad.ui.theme.PALETA_TURQUESA
 import com.contamovil.feature.contabilidad.ui.theme.PALETA_AZUL
 import com.contamovil.feature.contabilidad.ui.theme.PALETA_VIOLETA
@@ -257,6 +258,7 @@ private fun AjustesCategoriaScreen(
                         Text("Paleta de color", style = MaterialTheme.typography.titleMedium)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(
+                                PALETA_QUANTUM to ("Quantum" to androidx.compose.ui.graphics.Color(0xFF24C6D9)),
                                 PALETA_TURQUESA to ("Turquesa" to androidx.compose.ui.graphics.Color(0xFF087F7B)),
                                 PALETA_AZUL to ("Azul" to androidx.compose.ui.graphics.Color(0xFF2864B4)),
                                 PALETA_VIOLETA to ("Violeta" to androidx.compose.ui.graphics.Color(0xFF7250A8)),
