@@ -1,0 +1,37 @@
+package com.contamovil.feature.contabilidad.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DiagnosticoLocalTest {
+    @Test
+    fun entradaContieneSoloTimestampCodigoYComponenteSaneado() {
+        val linea = DiagnosticoLocal.entrada(
+            1234L,
+            DiagnosticoLocal.Evento.STORAGE_WRITE_FAILED,
+            "Comprobantes/Guardar usuario@example.com"
+        )
+        assertEquals("1234\tstorage_write_failed\tcomprobantesguardarusuarioexamplecom\n", linea)
+        assertFalse(linea.contains("@"))
+        assertFalse(linea.contains("/"))
+    }
+
+    @Test
+    fun componenteVacioUsaCategoriaGeneral() {
+        assertTrue(
+            DiagnosticoLocal.entrada(1L, DiagnosticoLocal.Evento.APP_UNCAUGHT, " !!! ")
+                .endsWith("\tgeneral\n")
+        )
+    }
+
+    @Test
+    fun eventosSonCodigosCerradosSinMensajesLibres() {
+        assertEquals(
+            setOf("app_uncaught", "storage_write_failed", "storage_cancelled", "restore_failed",
+                "network_unavailable", "network_request_failed"),
+            DiagnosticoLocal.Evento.entries.map { it.code }.toSet()
+        )
+    }
+}
