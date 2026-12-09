@@ -214,8 +214,9 @@ private fun AjustesCategoriaScreen(
         }
     }
     val desactualizado = ui.ultimoRespaldo == 0L || System.currentTimeMillis() - ui.ultimoRespaldo > SIETE_DIAS_MS
+    val escalaEspaciado = LocalContaMovilSpacingScale.current
 
-    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp * escalaEspaciado), verticalArrangement = Arrangement.spacedBy(12.dp * escalaEspaciado)) {
         when (categoria) {
             APARIENCIA -> {
                 Text(
@@ -256,7 +257,7 @@ private fun AjustesCategoriaScreen(
                                 }
                             }
                         }
-                        Text("La densidad compacta reduce ligeramente el espacio ocupado por los controles; no modifica los datos ni el tamaño de letra elegido.",
+                        Text("La densidad compacta reduce ligeramente los espacios de las vistas adaptadas sin reducir los objetivos táctiles ni el tamaño de letra elegido.",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         TextButton(onClick = { AparienciaPreferencias.restaurarPredeterminados(context) },
                             modifier = Modifier.align(Alignment.End)) {
