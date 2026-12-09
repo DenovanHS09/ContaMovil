@@ -991,7 +991,15 @@ fun AjustesScreen(
                         color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         ContaMovilIcon(
-                            if (categoria == null) "settings" else "settings",
+                            when (categoria) {
+                                null -> "settings"
+                                EMPRESA -> "company"
+                                APARIENCIA -> "palette"
+                                ACTUALIZACIONES -> "refresh"
+                                RESPALDOS -> "backup"
+                                ACERCA -> "info"
+                                else -> "settings"
+                            },
                             modifier = Modifier.padding(8.dp).size(22.dp),
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             secondaryTint = MaterialTheme.colorScheme.secondary,
@@ -1018,11 +1026,11 @@ fun AjustesScreen(
                 Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Organiza y personaliza ContaMovil desde estas categorías.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     categoriasAjustes.forEach { item ->
-                        Card(modifier = Modifier.fillMaxWidth().animateContentSize().clickable { if (item.titulo == EMPRESA) editarPerfil = true else categoria = item.titulo }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Card(modifier = Modifier.fillMaxWidth().animateContentSize().clickable { if (item.titulo == EMPRESA) editarPerfil = true else categoria = item.titulo }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Box(Modifier.size(48.dp).clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                                    .background(MaterialTheme.colorScheme.primaryContainer),
                                     contentAlignment = Alignment.Center) {
                                     ContaMovilIcon(item.icono, Modifier.size(25.dp),
                                         MaterialTheme.colorScheme.onSecondaryContainer,
