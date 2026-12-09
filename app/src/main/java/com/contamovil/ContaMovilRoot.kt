@@ -6,11 +6,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -35,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.contamovil.feature.contabilidad.ui.ContaMovilIcon
 import com.contamovil.feature.contabilidad.ui.AjustesScreen
 import com.contamovil.feature.contabilidad.ui.ContabilidadScreen
 import com.contamovil.feature.contabilidad.ui.PerfilInicialScreen
@@ -126,28 +122,28 @@ fun ContaMovilRoot() {
                         NavigationBarItem(
                             selected = seccionSeleccionada == SECCION_INICIO,
                             onClick = { seleccionarSeccion(SECCION_INICIO) },
-                            icon = { Icon(Icons.Default.Home, contentDescription = null) },
+                            icon = { ContaMovilIcon("analytics", tint = if (seccionSeleccionada == SECCION_INICIO) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
                             label = { Text("Inicio") },
                             colors = colores
                         )
                         NavigationBarItem(
                             selected = seccionSeleccionada == SECCION_CONTABILIDAD,
                             onClick = { seleccionarSeccion(SECCION_CONTABILIDAD) },
-                            icon = { Icon(Icons.Default.Menu, contentDescription = null) },
+                            icon = { ContaMovilIcon("accounting", tint = if (seccionSeleccionada == SECCION_CONTABILIDAD) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
                             label = { Text("Contabilidad") },
                             colors = colores
                         )
                         NavigationBarItem(
                             selected = seccionSeleccionada == SECCION_INVENTARIOS,
                             onClick = { seleccionarSeccion(SECCION_INVENTARIOS) },
-                            icon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                            icon = { ContaMovilIcon("inventory", tint = if (seccionSeleccionada == SECCION_INVENTARIOS) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
                             label = { Text("Inventarios") },
                             colors = colores
                         )
                         NavigationBarItem(
                             selected = seccionSeleccionada == SECCION_MAS,
                             onClick = { seleccionarSeccion(SECCION_MAS) },
-                            icon = { Icon(Icons.Default.Settings, contentDescription = null) },
+                            icon = { ContaMovilIcon("settings", tint = if (seccionSeleccionada == SECCION_MAS) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
                             label = { Text("Más") },
                             colors = colores
                         )
