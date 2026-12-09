@@ -147,7 +147,9 @@ private fun AjustesCategoriaScreen(
     var mostrarSelectorNomenclador by rememberSaveable { mutableStateOf(false) }
     val perfil by vm.perfilCompleto.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val resumenDiagnostico = remember { DiagnosticoLocal.resumen(context) }
+    val resumenDiagnostico = remember(categoria) {
+        if (categoria == ACERCA) DiagnosticoLocal.resumen(context) else ""
+    }
     val exportarDiagnostico = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/plain")
     ) { uri ->
@@ -631,7 +633,6 @@ private fun AjustesCategoriaScreen(
                                     ContaMovilIcon("chevron-right", Modifier.size(22.dp), MaterialTheme.colorScheme.onSurfaceVariant,
                                     contentDescription = "Abrir licencias")
                                 }
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                                 Text("Diagnóstico técnico", style = MaterialTheme.typography.titleSmall)
                                 Text(
