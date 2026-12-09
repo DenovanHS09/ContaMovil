@@ -146,3 +146,10 @@ Se incorpora `ContaMovilDialog` como fachada común de Material 3 para aplicar g
 Se adapta la consulta de normativa y el editor de partidas de comprobantes: en anchuras de teléfono los campos se apilan para conservar espacio de lectura; en anchuras amplias mantienen disposición horizontal. Los valores, callbacks, reglas de débito/crédito y validaciones permanecen intactos. También se armoniza la barra de Ajustes de Contabilidad con la identidad Quantum.
 
 **Pendiente de validación:** compilación y pruebas del nuevo head; revisión visual de diálogos y formularios con escalas de texto grandes, TalkBack y temas claro/oscuro. La política global de movimiento reducido, contraste automatizado completo, privacidad visual y rendimiento físico siguen abiertos.
+
+
+### Verificación automatizada de contraste de paletas — 9 de diciembre de 2026
+
+Se centralizan los acentos de las cinco paletas y los esquemas de alto contraste para que la aplicación y las pruebas consuman exactamente los mismos valores. Se añade una prueba WCAG que comprueba las parejas de texto/superficie de los temas claro y oscuro, los acentos de cada paleta y los esquemas de alto contraste. El umbral de texto normal es 4.5:1.
+
+Esta prueba automatizada cubre los colores semánticos definidos por el tema; no sustituye la revisión visual de estados deshabilitados, transparencias, gráficos ni combinaciones introducidas por componentes externos.
