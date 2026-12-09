@@ -82,3 +82,14 @@ La prueba también detectó que el rediseño de interfaz todavía no cubre toda 
 La migración debe realizarse por bloques funcionales completos y conservar el comportamiento actual. No se deben reemplazar componentes de forma mecánica ni alterar ViewModels, repositorios, reglas contables, Room, SQLCipher o respaldos por motivos puramente visuales.
 
 Cada bloque debe incluir revisión de estados vacíos, carga, error y éxito; accesibilidad y escalas de texto; tema claro/oscuro y paletas configurables; y pruebas de regresión pertinentes. La etapa solo se considerará cerrada cuando todas las áreas de la aplicación hayan sido revisadas, no únicamente Inicio y los iconos.
+
+
+### Implementación posterior a la prueba física — Inventarios e Informes
+
+En la rama de la PR #69 se ha ampliado la migración visual:
+
+- **Inventarios:** cabecera con símbolo Tabler, jerarquía tipográfica Quantum, pestañas con selección reforzada, tarjeta principal con acción de alto contraste e indicadores con superficies, bordes y acentos semánticos. Se conservan las siete vistas y todos sus flujos existentes.
+- **Informes:** cabecera con iconografía Quantum y descripción contextual; filtros de vista, período y acciones de consulta/exportación agrupados en una superficie coherente con el tema y los colores semánticos.
+- **Lógica protegida:** no se modificaron ViewModels, DAOs, cálculos de valoración, reglas contables, exportadores ni persistencia.
+
+Estado de esta ampliación: código actualizado en la PR; **compilación/CI y prueba física de estas dos áreas pendientes**. La migración global continúa abierta; los formularios, diálogos, Ajustes y perfiles todavía necesitan revisión y adaptación.
