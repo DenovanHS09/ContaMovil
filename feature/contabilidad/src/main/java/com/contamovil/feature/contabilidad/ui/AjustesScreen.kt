@@ -989,7 +989,7 @@ fun AjustesScreen(
                         color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         ContaMovilIcon(
-                            if (categoria == null) "settings" else "sliders",
+                            if (categoria == null) "settings" else "settings",
                             modifier = Modifier.padding(8.dp).size(22.dp),
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             secondaryTint = MaterialTheme.colorScheme.secondary,
