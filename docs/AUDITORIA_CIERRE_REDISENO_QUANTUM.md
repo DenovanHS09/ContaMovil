@@ -123,3 +123,17 @@ Se amplía la implementación en la misma PR:
 - **Integridad funcional:** se mantienen callbacks, ViewModels, validaciones, persistencia y operaciones existentes. No se modifica lógica contable ni el formato CMBK.
 
 La implementación visual pendiente de esta etapa se considera cubierta en código dentro de esta PR. La aceptación técnica queda condicionada a los nuevos checks del head actualizado; la aceptación visual final requiere validar en dispositivo los flujos de Ajustes, perfiles, formularios, diálogos, escalas de texto, TalkBack y máscaras del launcher. No se declara validación física de pantallas que no se hayan probado.
+
+
+### Consolidación de estados vacíos Quantum — 9 de diciembre de 2026
+
+Se incorpora el componente compartido `ContaMovilEmptyState`, con superficie delineada, iconografía semántica, jerarquía tipográfica y encabezado accesible. Se aplica a:
+
+- Comprobantes y plan de cuentas, incluidos resultados de búsqueda sin coincidencias.
+- Normativa: disposiciones, versiones consultadas y revisiones.
+- Informes: libro diario, libro mayor, balance y consultas de saldos sin datos.
+- Inventarios: productos, almacenes, existencias, clientes, listas de precios e historial de movimientos.
+
+El cambio es exclusivamente de presentación. No modifica consultas, estados de ViewModel, reglas contables, persistencia ni operaciones de inventario.
+
+**Pendiente de validación:** CI de este nuevo head y revisión visual de los estados vacíos en claro/oscuro, densidad compacta y escalas de texto. La auditoría global continúa abierta: quedan la normalización de formularios y diálogos secundarios, accesibilidad/contraste de todas las combinaciones, movimiento reducido, privacidad visual y pruebas responsive y de rendimiento en dispositivo.

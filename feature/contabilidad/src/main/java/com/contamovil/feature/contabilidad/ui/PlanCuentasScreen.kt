@@ -158,24 +158,18 @@ fun PlanCuentasScreen(vm: PlanCuentasViewModel = hiltViewModel()) {
             when {
                 lista == null -> Unit
                 lista.isEmpty() && busqueda.isBlank() -> {
-                    Card(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                    ) {
-                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Todavía no hay cuentas", style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                "Carga el nomenclador desde Ajustes, en Configuración contable, o crea una cuenta con el botón +.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                    ContaMovilEmptyState(
+                        title = "Todavía no hay cuentas",
+                        description = "Carga el nomenclador desde Ajustes, en Configuración contable, o crea una cuenta con el botón +.",
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        icon = "accounting"
+                    )
                 }
-                lista.isEmpty() -> Text(
-                    "No encontramos cuentas que coincidan con la búsqueda.",
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                lista.isEmpty() -> ContaMovilEmptyState(
+                    title = "Sin coincidencias",
+                    description = "No encontramos cuentas que coincidan con la búsqueda. Prueba con otro código o nombre.",
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    icon = "search"
                 )
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
