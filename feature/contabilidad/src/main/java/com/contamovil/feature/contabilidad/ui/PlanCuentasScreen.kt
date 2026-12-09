@@ -256,7 +256,11 @@ private fun FilaCuentaItem(
                     enabled = fila.tieneHijas,
                     onClick = onAlternar
                 ).semantics {
-                    stateDescription = if (fila.expandida) "Expandida" else "Contraída"
+                    stateDescription = when {
+                        !fila.tieneHijas -> "Sin subcuentas"
+                        fila.expandida -> "Expandida"
+                        else -> "Contraída"
+                    }
                 }.padding(horizontal = 10.dp, vertical = 11.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
