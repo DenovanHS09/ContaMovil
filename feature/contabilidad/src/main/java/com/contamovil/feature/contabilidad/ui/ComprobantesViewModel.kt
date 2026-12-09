@@ -224,6 +224,8 @@ class ComprobantesViewModel @Inject constructor(
             try {
                 val ok = repo.anular(id, motivo)
                 onTerminado(ok, if (ok) null else "El comprobante ya fue anulado o no existe")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 DiagnosticoLocal.registrar(appContext, DiagnosticoLocal.Evento.STORAGE_WRITE_FAILED, "comprobante_anular")
                 onTerminado(false, "No se pudo anular el comprobante. Inténtalo de nuevo.")
