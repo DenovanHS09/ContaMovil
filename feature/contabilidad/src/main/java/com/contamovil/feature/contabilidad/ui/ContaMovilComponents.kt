@@ -54,6 +54,7 @@ fun ContaMovilSectionHeader(
     supportingText: String? = null,
     modifier: Modifier = Modifier
 ) {
+    val spacingScale = LocalContaMovilSpacingScale.current
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
@@ -82,6 +83,7 @@ fun ContaMovilInfoCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    val spacingScale = LocalContaMovilSpacingScale.current
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
@@ -101,6 +103,7 @@ fun ContaMovilStatusLabel(
     modifier: Modifier = Modifier,
     emphasized: Boolean = false
 ) {
+    val spacingScale = LocalContaMovilSpacingScale.current
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(50),
