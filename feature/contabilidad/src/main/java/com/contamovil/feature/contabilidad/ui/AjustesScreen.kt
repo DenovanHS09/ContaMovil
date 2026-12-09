@@ -138,10 +138,7 @@ private fun AjustesCategoriaScreen(
     vm: AjustesViewModel = hiltViewModel()
 ) {
     var verLicencias by rememberSaveable { mutableStateOf(false) }
-    var verDiagnostico by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = verLicencias || verDiagnostico) {
-        if (verLicencias) verLicencias = false else verDiagnostico = false
-    }
+    BackHandler(enabled = verLicencias) { verLicencias = false }
     val ui by vm.ui.collectAsStateWithLifecycle()
     BackHandler(enabled = ui.trabajando) { }
     val tipo by vm.tipoEntidad.collectAsStateWithLifecycle()
@@ -150,6 +147,7 @@ private fun AjustesCategoriaScreen(
     var mostrarSelectorNomenclador by rememberSaveable { mutableStateOf(false) }
     val perfil by vm.perfilCompleto.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resumenDiagnostico = remember { DiagnosticoLocal.resumen(context) }
     val exportarDiagnostico = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/plain")
     ) { uri ->
@@ -550,13 +548,9 @@ private fun AjustesCategoriaScreen(
                 }
             }
             ACERCA -> {
-                when {
-                    verLicencias -> LicenciasCodigoAbiertoScreen(onVolver = { verLicencias = false })
-                    verDiagnostico -> DiagnosticoScreen(
-                        onVolver = { verDiagnostico = false },
-                        onExportar = { exportarDiagnostico.launch("contamovil-diagnostico.txt") }
-                    )
-                    else -> {
+                if (verLicencias) {
+                    LicenciasCodigoAbiertoScreen(onVolver = { verLicencias = false })
+                } else {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Card(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
@@ -638,21 +632,18 @@ private fun AjustesCategoriaScreen(
                                     contentDescription = "Abrir licencias")
                                 }
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                Row(
-                                    Modifier.fillMaxWidth().clickable { verDiagnostico = true }.padding(vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Text("Diagnóstico técnico", style = MaterialTheme.typography.titleSmall)
-                                        Text(
-                                            "Información técnica para ayudar a resolver problemas, con exportación voluntaria.",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    ContaMovilIcon("chevron-right", Modifier.size(22.dp), MaterialTheme.colorScheme.onSurfaceVariant,
-                                        contentDescription = "Abrir diagnóstico técnico")
-                                }
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                Text("Diagnóstico técnico", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    "Registro local de eventos técnicos para ayudar a resolver problemas. No contiene datos contables ni contraseñas.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(resumenDiagnostico, style = MaterialTheme.typography.bodySmall)
+                                OutlinedButton(
+                                    onClick = { exportarDiagnostico.launch("contamovil-diagnostico.txt") },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text("Exportar registro técnico") }
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                                 Text(
                                     "Repositorio: github.com/DenovanHS09/ContaMovil",
@@ -809,47 +800,6 @@ private fun AjustesCategoriaScreen(
                 mostrarSelectorNomenclador = false
             },
             onCerrar = { mostrarSelectorNomenclador = false }
-        )
-    }
-}
-
-
-@Composable
-private fun DiagnosticoScreen(onVolver: () -> Unit, onExportar: () -> Unit) {
-    val context = LocalContext.current
-    var resumen by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(Unit) { resumen = DiagnosticoLocal.resumen(context) }
-    Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BotonVolverCircular(onClick = onVolver)
-            Text("Diagnóstico técnico", style = MaterialTheme.typography.titleLarge)
-        }
-        Card {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Registro técnico local", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "ContaMovil registra únicamente códigos de eventos y componentes. No incluye importes, comprobantes, nombres, contraseñas, claves ni mensajes privados.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(resumen, style = MaterialTheme.typography.bodySmall)
-                OutlinedButton(
-                    onClick = { resumen = DiagnosticoLocal.resumen(context) },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Actualizar estado") }
-                Button(
-                    onClick = onExportar,
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Exportar registro técnico") }
-            }
-        }
-        Text(
-            "El registro se conserva dentro del almacenamiento privado de la aplicación, no se incluye en los respaldos CMBK y se limita automáticamente para evitar crecer sin control. La exportación solo ocurre cuando la solicitas.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
