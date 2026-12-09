@@ -116,7 +116,6 @@ private const val INFORMES = "Informes y documentos"
 private const val ACTUALIZACIONES = "Actualizaciones"
 private const val RESPALDOS = "Datos y respaldos"
 private const val ACERCA = "Acerca de ContaMovil"
-private const val DIAGNOSTICO = "Diagnóstico"
 
 private data class CategoriaAjustes(val titulo: String, val descripcion: String, val icono: String)
 private val categoriasAjustes = listOf(
@@ -124,8 +123,7 @@ private val categoriasAjustes = listOf(
     CategoriaAjustes(APARIENCIA, "Tema, tamaño de texto y tipografía", "palette"),
     CategoriaAjustes(ACTUALIZACIONES, "Versiones estables, preliminares y novedades", "refresh"),
     CategoriaAjustes(RESPALDOS, "Crear y restaurar copias de seguridad", "backup"),
-    CategoriaAjustes(ACERCA, "Información de la aplicación y del proyecto", "info"),
-    CategoriaAjustes(DIAGNOSTICO, "Consultar y exportar eventos técnicos sin datos contables", "info")
+    CategoriaAjustes(ACERCA, "Información de la aplicación y del proyecto", "info")
 )
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -140,7 +138,10 @@ private fun AjustesCategoriaScreen(
     vm: AjustesViewModel = hiltViewModel()
 ) {
     var verLicencias by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = verLicencias) { verLicencias = false }
+    var verDiagnostico by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = verLicencias || verDiagnostico) {
+        if (verLicencias) verLicencias = false else verDiagnostico = false
+    }
     val ui by vm.ui.collectAsStateWithLifecycle()
     BackHandler(enabled = ui.trabajando) { }
     val tipo by vm.tipoEntidad.collectAsStateWithLifecycle()
@@ -438,7 +439,6 @@ private fun AjustesCategoriaScreen(
                 }
             }
             ACTUALIZACIONES -> ActualizadorGitHub()
-            DIAGNOSTICO -> DiagnosticoScreen()
             RESPALDOS -> {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
@@ -538,9 +538,10 @@ private fun AjustesCategoriaScreen(
                 }
             }
             ACERCA -> {
-                if (verLicencias) {
-                    LicenciasCodigoAbiertoScreen(onVolver = { verLicencias = false })
-                } else {
+                when {
+                    verLicencias -> LicenciasCodigoAbiertoScreen(onVolver = { verLicencias = false })
+                    verDiagnostico -> DiagnosticoScreen(onVolver = { verDiagnostico = false })
+                    else -> {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Card(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
@@ -620,6 +621,22 @@ private fun AjustesCategoriaScreen(
                                     }
                                     ContaMovilIcon("chevron-right", Modifier.size(22.dp), MaterialTheme.colorScheme.onSurfaceVariant,
                                     contentDescription = "Abrir licencias")
+                                }
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                Row(
+                                    Modifier.fillMaxWidth().clickable { verDiagnostico = true }.padding(vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text("Diagnóstico técnico", style = MaterialTheme.typography.titleSmall)
+                                        Text(
+                                            "Información técnica para ayudar a resolver problemas, con exportación voluntaria.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    ContaMovilIcon("chevron-right", Modifier.size(22.dp), MaterialTheme.colorScheme.onSurfaceVariant,
+                                        contentDescription = "Abrir diagnóstico técnico")
                                 }
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                                 Text(
@@ -782,9 +799,10 @@ private fun AjustesCategoriaScreen(
 
 
 @Composable
-private fun DiagnosticoScreen() {
+private fun DiagnosticoScreen(onVolver: () -> Unit) {
     val context = LocalContext.current
-    var resumen by remember { mutableStateOf(DiagnosticoLocal.resumen(context)) }
+    var resumen by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(Unit) { resumen = DiagnosticoLocal.resumen(context) }
     val exportar = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/plain")
     ) { uri ->
@@ -801,9 +819,13 @@ private fun DiagnosticoScreen() {
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BotonVolverCircular(onClick = onVolver)
+            Text("Diagnóstico técnico", style = MaterialTheme.typography.titleLarge)
+        }
         Card {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Diagnóstico técnico", style = MaterialTheme.typography.titleMedium)
+                Text("Registro técnico local", style = MaterialTheme.typography.titleMedium)
                 Text(
                     "ContaMovil registra únicamente códigos de eventos y componentes. No incluye importes, comprobantes, nombres, contraseñas, claves ni mensajes privados.",
                     style = MaterialTheme.typography.bodyMedium,
