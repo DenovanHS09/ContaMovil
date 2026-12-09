@@ -13,7 +13,8 @@ class DiagnosticoLocalTest {
             DiagnosticoLocal.Evento.STORAGE_WRITE_FAILED,
             "Comprobantes/Guardar usuario@example.com"
         )
-        assertEquals("1234\tstorage_write_failed\tcomprobantesguardarusuarioexamplecom\n", linea)
+        assertEquals("1234\tstorage_write_failed\tcomprobantesguardarusuarioexampl\n", linea)
+        assertEquals(32, linea.substringAfterLast('\t').trim().length)
         assertFalse(linea.contains("@"))
         assertFalse(linea.contains("/"))
     }
