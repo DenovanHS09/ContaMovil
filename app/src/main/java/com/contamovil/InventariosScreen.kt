@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.contamovil.feature.contabilidad.ui.ContaMovilIcon
+import com.contamovil.feature.contabilidad.ui.LocalContaMovilSpacingScale
 import com.contamovil.core.database.dao.AlmacenInventarioDao
 import com.contamovil.core.database.dao.ClienteInventarioDao
 import com.contamovil.core.database.dao.ExistenciaInventarioDao
@@ -331,18 +333,46 @@ fun InventariosScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
-                        Text("Inventarios", modifier = Modifier.semantics { heading() })
-                        Text(
-                            "Productos, almacenes y control de existencias",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    Row(
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        androidx.compose.material3.Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            ContaMovilIcon(
+                                "inventory",
+                                modifier = Modifier.padding(9.dp).size(24.dp),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                secondaryTint = MaterialTheme.colorScheme.secondary,
+                                contentDescription = "Inventarios"
+                            )
+                        }
+                        Column {
+                            Text(
+                                "Inventarios",
+                                modifier = Modifier.semantics { heading() },
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "Control de existencias",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 },
                 navigationIcon = {
                     onVolverPanel?.let { volver ->
-                        TextButton(onClick = volver) { Text("Volver") }
+                        TextButton(onClick = volver) {
+                            ContaMovilIcon(
+                                "back",
+                                modifier = Modifier.size(19.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Text("Volver")
+                        }
                     }
                 }
             )
@@ -350,12 +380,22 @@ fun InventariosScreen(
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             val pestanas = listOf("Resumen", "Productos", "Almacenes", "Existencias", "Movimientos", "Clientes", "Precios")
-            ScrollableTabRow(selectedTabIndex = pestanas.indexOf(pestana)) {
+            ScrollableTabRow(
+                selectedTabIndex = pestanas.indexOf(pestana),
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.primary,
+                edgePadding = 16.dp
+            ) {
                 pestanas.forEach { item ->
                     Tab(
                         selected = pestana == item,
                         onClick = { pestana = item },
-                        text = { Text(item) }
+                        text = {
+                            Text(
+                                item,
+                                fontWeight = if (pestana == item) FontWeight.Bold else FontWeight.Medium
+                            )
+                        }
                     )
                 }
             }
@@ -481,16 +521,57 @@ private fun ResumenInventario(
     ) {
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                shape = RoundedCornerShape(20.dp)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
+                shape = RoundedCornerShape(22.dp)
             ) {
-                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Control de inventario", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    Text("Consulta existencias, registra operaciones y detecta faltantes.",
-                        color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    Button(onClick = onMovimiento, modifier = Modifier.fillMaxWidth()) {
-                        Text("Registrar movimiento")
+                Column(
+                    Modifier.fillMaxWidth().padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        ContaMovilIcon(
+                            "inventory",
+                            modifier = Modifier.size(28.dp),
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            secondaryTint = MaterialTheme.colorScheme.secondary
+                        )
+                        Text(
+                            "CONTROL DE INVENTARIO",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.88f)
+                        )
+                    }
+                    Text(
+                        "Todo bajo control.",
+                        modifier = Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                    Text(
+                        "Consulta existencias, registra operaciones y detecta faltantes.",
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.88f),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    androidx.compose.material3.Button(
+                        onClick = onMovimiento,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.onPrimary,
+                            contentColor = MaterialTheme.colorScheme.primary
+                        )
+                    ) {
+                        ContaMovilIcon(
+                            "add",
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.size(8.dp))
+                        Text("Registrar movimiento", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -548,18 +629,41 @@ private fun IndicadorInventario(
 ) {
     Card(
         modifier = modifier,
+        shape = RoundedCornerShape(17.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (alerta) MaterialTheme.colorScheme.errorContainer
-                else MaterialTheme.colorScheme.surfaceVariant
+                else MaterialTheme.colorScheme.surface
+        ),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            if (alerta) MaterialTheme.colorScheme.error.copy(alpha = 0.28f)
+            else MaterialTheme.colorScheme.outlineVariant
         )
     ) {
-        Column(Modifier.fillMaxWidth().padding(14.dp)) {
-            Text(titulo, style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(valor, style = MaterialTheme.typography.headlineMedium,
+        Column(
+            Modifier.fillMaxWidth().padding(15.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                titulo.uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = if (alerta) MaterialTheme.colorScheme.onErrorContainer
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                valor,
+                style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = if (alerta) MaterialTheme.colorScheme.onErrorContainer
-                    else MaterialTheme.colorScheme.onSurface)
+                    else MaterialTheme.colorScheme.onSurface
+            )
+            androidx.compose.material3.Surface(
+                modifier = Modifier.fillMaxWidth().height(3.dp),
+                color = if (alerta) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                shape = RoundedCornerShape(50)
+            ) {}
         }
     }
 }
