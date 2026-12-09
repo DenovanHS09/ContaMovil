@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#073C55" android:alpha="0.9" android:pathData="M58,27 L62,31 L62,42 L39,42 L35,46 L35,69 L39,73 L62,73 L62,89 L32,89 L20,77 L20,37 L32,25 L58,25 Z"/>
-    <path android:fillColor="#24C6D9" android:pathData="M55,24 L59,28 L59,39 L36,39 L32,43 L32,66 L36,70 L59,70 L59,86 L29,86 L17,74 L17,34 L29,22 L55,22 Z"/>
-    <path android:fillColor="#B6FCFF" android:alpha="0.25" android:pathData="M17,34 L29,22 L55,22 L55,28 L31,28 L23,36 L23,72 L31,80 L55,80 L55,86 L29,86 L17,74 Z"/>
-    <path android:fillColor="#342B82" android:alpha="0.9" android:pathData="M51,88 L51,25 L65,25 L78,47 L91,25 L103,25 L103,91 L86,91 L86,55 L78,70 L66,55 L66,91 Z"/>
-    <path android:fillColor="#7867F5" android:pathData="M49,86 L49,23 L63,23 L76,45 L89,23 L101,23 L101,89 L84,89 L84,53 L76,68 L64,53 L64,89 Z"/>
-    <path android:fillColor="#E1D9FF" android:alpha="0.2" android:pathData="M49,23 L63,23 L76,45 L89,23 L101,23 L94,31 L89,31 L76,54 L63,32 L57,32 L57,86 L49,86 Z"/>
-    <path android:fillColor="#00000000" android:strokeColor="#A8FAFF" android:strokeWidth="1.2" android:pathData="M25,34 L31,28 L52,28 M25,74 L31,80 L52,80"/>
-    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeAlpha="0.35" android:strokeWidth="1" android:pathData="M56,30 L56,79 M93,31 L93,80"/>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- El arte Quantum Fusion completo se aplica en la capa de fondo para conservar su composición original. -->
+    <path android:fillColor="#00000000" android:pathData="M0,0h108v108h-108z" />
 </vector>
