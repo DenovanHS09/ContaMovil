@@ -1,6 +1,6 @@
-# Auditoría de cierre del rediseño Quantum — PR #68
+# Auditoría de cierre del rediseño Quantum — seguimiento PR #68 y PR #69
 
-Base auditada: `stabilization/0.8.0` en `6b45da98f56dfa8feb530f8c1e2997b090b5e370` (integración de PR #67).
+Base auditada: `stabilization/0.8.0` tras la integración de PR #68 (`3b3eb0652fa044450f2bac5d73d7e0781132e0f3`). La PR #69 incorpora la identidad vectorial Quantum y conecta el icono adaptativo Android.
 
 Este documento separa implementación comprobable en código de validación visual/manual. La compilación no acredita por sí sola contraste real, lectura con TalkBack ni comportamiento físico de los objetivos táctiles.
 
@@ -23,21 +23,33 @@ Este documento separa implementación comprobable en código de validación visu
 | Privacidad visual | Parcial | Hay protección de datos y diagnóstico local seguro; falta recorrer pantallas sensibles para comprobar ocultación y exposición en capturas/vistas previas. |
 | Movimiento reducido | Pendiente | No se ha verificado todavía una política global que respete la preferencia del sistema para reducir animaciones; requiere revisión específica y prueba en dispositivo. |
 | Adaptación responsive | Parcial | Panel de módulos usa cuadrícula adaptativa; formularios/listados aún requieren revisión con anchuras y escalas grandes. |
-| Identidad gráfica / launcher | Implementado, verificación visual pendiente | Existen recursos de launcher y un recurso de marca en `branding/`; confirmar coherencia y legibilidad en dispositivo, sin regenerar el símbolo innecesariamente. |
+| Identidad gráfica / launcher | Vectorial implementado en PR #69; verificación física pendiente | Se incorporan `branding/contamovil-symbol.svg`, `branding/contamovil-logo.svg` y el foreground VectorDrawable del launcher. El icono adaptativo usa Cyan `#24C6D9` + Violet `#7867F5`, con módulos dentro de la zona segura. Se elimina el PNG `drawable-nodpi` que podía ocultar el vector. |
 | PDF e informes | Funcionalidad existente | Plantillas Clásica, Institucional y Compacta, papel y orientación ya configurables. No ampliar personalización PDF en este bloque. |
 | Rendimiento en dispositivo modesto | Pendiente de prueba física | CI comprueba pruebas unitarias y compilación; la fluidez final debe verificarse en el Redmi A2 Plus. |
 
-## Alcance de esta PR
+## Trabajo incorporado
+
+### PR #68 — consolidación de interfaz y accesibilidad
 
 - Consolidar iconografía duotono y eliminar glifos de sistema en accesos rápidos.
 - Mantener la densidad física Android y aplicar densidad compacta mediante espaciado.
 - Mejorar semántica de encabezados y anuncios de errores en formularios principales.
 - Sincronizar la documentación con la navegación y el sistema visual reales.
-- Mantener intactos Room, SQLCipher, claves, CMBK, migraciones y reglas contables.
+
+### PR #69 — identidad Quantum y launcher
+
+- Incorporar símbolo maestro y logotipo horizontal en SVG, con Cyan `#24C6D9` y Violet `#7867F5`.
+- Sustituir el foreground del icono de instalación por un VectorDrawable nativo.
+- Mantener el icono adaptativo separado en fondo y primer plano para respetar las máscaras de Android.
+- Centrar el símbolo en la zona segura del launcher y evitar que un PNG `drawable-nodpi` antiguo prevalezca sobre el vector.
+- Ajustar el script auxiliar para verificar recursos vectoriales sin regenerar un foreground PNG obsoleto.
+- Documentar reglas de uso, proporciones y alcance de la identidad.
+
+Se mantienen intactos Room, SQLCipher, claves, CMBK, migraciones y reglas contables.
 
 ## Validación pendiente
 
 - CI completo: pruebas unitarias, compilación Debug y verificación del esquema Room.
 - APK Release firmado mediante el workflow manual de validación.
-- Dispositivo: cuatro destinos, perfiles y paletas, formularios, TalkBack, escalas de texto, contraste, iconografía, modo compacto y operaciones normales.
+- Dispositivo: cuatro destinos, perfiles y paletas, formularios, TalkBack, escalas de texto, contraste, iconografía, modo compacto, revisión de máscara del launcher (circular, cuadrada y squircle) y operaciones normales.
 - No considerar finalizado el rediseño hasta cerrar los puntos pendientes de la matriz y la validación manual.
