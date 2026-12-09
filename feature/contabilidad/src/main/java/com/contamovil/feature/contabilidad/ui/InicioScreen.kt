@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -76,9 +77,9 @@ fun InicioScreen(
             Text("Accesos rápidos", modifier = Modifier.semantics { heading() }, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                QuickAction("Plan de\ncuentas", Modifier.weight(1f), onCuentas)
-                QuickAction("Nuevo\ncomprobante", Modifier.weight(1f), onNuevo)
-                QuickAction("Informes", Modifier.weight(1f), onInformes)
+                QuickAction("Plan de\ncuentas", "accounting", Modifier.weight(1f), onCuentas)
+                QuickAction("Nuevo\ncomprobante", "invoice", Modifier.weight(1f), onNuevo)
+                QuickAction("Informes", "analytics", Modifier.weight(1f), onInformes)
             }
         }
         item {
@@ -119,7 +120,7 @@ fun InicioScreen(
 }
 
 @Composable
-private fun QuickAction(label: String, modifier: Modifier, onClick: () -> Unit) {
+private fun QuickAction(label: String, iconName: String, modifier: Modifier, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         modifier = modifier,
@@ -128,7 +129,7 @@ private fun QuickAction(label: String, modifier: Modifier, onClick: () -> Unit) 
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(Modifier.fillMaxWidth().heightIn(min = 112.dp).padding(vertical = 16.dp, horizontal = 9.dp), verticalArrangement = Arrangement.Center) {
-            Text("↗", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            ContaMovilIcon(iconName, modifier = Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary, secondaryTint = MaterialTheme.colorScheme.secondary)
             Spacer(Modifier.height(8.dp))
             Text(label, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
         }
