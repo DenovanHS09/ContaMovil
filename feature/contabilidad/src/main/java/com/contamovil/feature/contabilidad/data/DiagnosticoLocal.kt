@@ -13,6 +13,7 @@ object DiagnosticoLocal {
 
     enum class Evento(val code: String) {
         APP_UNCAUGHT("app_uncaught"),
+        APP_STARTUP_FAILED("app_startup_failed"),
         STORAGE_WRITE_FAILED("storage_write_failed"),
         STORAGE_CANCELLED("storage_cancelled"),
         RESTORE_FAILED("restore_failed"),
