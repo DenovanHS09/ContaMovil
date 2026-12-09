@@ -2,6 +2,7 @@ package com.contamovil.feature.contabilidad.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,7 +14,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -173,7 +173,7 @@ private fun DetalleComprobanteDialog(
     var errorAnulacion by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(comprobante.id) { lineas = vm.detalle(comprobante.id) }
 
-    AlertDialog(
+    ContaMovilDialog(
         onDismissRequest = onCerrar,
         title = { Text("Comprobante N.º ${comprobante.numero}") },
         text = {
@@ -217,7 +217,7 @@ private fun DetalleComprobanteDialog(
     )
 
     if (confirmarAnulacion) {
-        AlertDialog(
+        ContaMovilDialog(
             onDismissRequest = { confirmarAnulacion = false },
             title = { Text("Anular comprobante N.º ${comprobante.numero}") },
             text = {
@@ -368,25 +368,50 @@ private fun LineaEditor(
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = linea.debito,
-                    onValueChange = {
-                        onCambio(linea.copy(debito = it, credito = if (it.isNotBlank()) "" else linea.credito))
-                    },
-                    label = { Text("Débito") }, singleLine = true, enabled = !bloqueada,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = linea.credito,
-                    onValueChange = {
-                        onCambio(linea.copy(credito = it, debito = if (it.isNotBlank()) "" else linea.debito))
-                    },
-                    label = { Text("Crédito") }, singleLine = true, enabled = !bloqueada,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.weight(1f)
-                )
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                if (maxWidth < 520.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = linea.debito,
+                            onValueChange = {
+                                onCambio(linea.copy(debito = it, credito = if (it.isNotBlank()) "" else linea.credito))
+                            },
+                            label = { Text("Débito") }, singleLine = true, enabled = !bloqueada,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = linea.credito,
+                            onValueChange = {
+                                onCambio(linea.copy(credito = it, debito = if (it.isNotBlank()) "" else linea.debito))
+                            },
+                            label = { Text("Crédito") }, singleLine = true, enabled = !bloqueada,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = linea.debito,
+                            onValueChange = {
+                                onCambio(linea.copy(debito = it, credito = if (it.isNotBlank()) "" else linea.credito))
+                            },
+                            label = { Text("Débito") }, singleLine = true, enabled = !bloqueada,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = linea.credito,
+                            onValueChange = {
+                                onCambio(linea.copy(credito = it, debito = if (it.isNotBlank()) "" else linea.debito))
+                            },
+                            label = { Text("Crédito") }, singleLine = true, enabled = !bloqueada,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
             }
             OutlinedTextField(
                 value = linea.descripcion,
@@ -414,7 +439,7 @@ internal fun SelectorCuentaDialog(
         }
     }
 
-    AlertDialog(
+    ContaMovilDialog(
         onDismissRequest = onCerrar,
         title = { Text(titulo) },
         text = {

@@ -2,6 +2,7 @@ package com.contamovil.feature.contabilidad.ui
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -207,17 +208,34 @@ private fun CuentaVista(vm: NormativaViewModel) {
     var fecha by remember { mutableStateOf("") }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = codigo, onValueChange = { codigo = it },
-                label = { Text("Código") }, singleLine = true,
-                modifier = Modifier.weight(1f)
-            )
-            CampoFechaCalendario(
-                value = fecha, onValueChange = { fecha = it },
-                label = "Vigente al (opcional)",
-                modifier = Modifier.weight(1f)
-            )
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (maxWidth < 520.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = codigo, onValueChange = { codigo = it },
+                        label = { Text("Código") }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    CampoFechaCalendario(
+                        value = fecha, onValueChange = { fecha = it },
+                        label = "Vigente al (opcional)",
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = codigo, onValueChange = { codigo = it },
+                        label = { Text("Código") }, singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    CampoFechaCalendario(
+                        value = fecha, onValueChange = { fecha = it },
+                        label = "Vigente al (opcional)",
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
         }
         Button(onClick = { vm.consultar(codigo, fecha) }, modifier = Modifier.fillMaxWidth()) {
             Text("Consultar (fecha dd/mm/aaaa)")

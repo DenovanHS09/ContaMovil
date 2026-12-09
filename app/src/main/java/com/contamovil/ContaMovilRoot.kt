@@ -6,10 +6,10 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import com.contamovil.feature.contabilidad.ui.ContaMovilDialog
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -191,7 +191,7 @@ fun ContaMovilRoot() {
     }
 
     if (mostrarEleccionInicio) {
-        AlertDialog(
+        ContaMovilDialog(
             onDismissRequest = { },
             title = { Text("¿Cómo deseas comenzar?") },
             text = {
@@ -223,7 +223,7 @@ fun ContaMovilRoot() {
     }
 
     if (!mostrarBienvenida && !mostrarEleccionInicio && confirmarSalida) {
-        AlertDialog(
+        ContaMovilDialog(
             onDismissRequest = { confirmarSalida = false },
             title = { Text("¿Deseas salir de ContaMovil?") },
             text = { Text("Puedes volver a abrir la aplicación cuando lo necesites.") },
@@ -242,7 +242,7 @@ fun ContaMovilRoot() {
 
 @Composable
 private fun BienvenidaContaMovil(onContinuar: () -> Unit) {
-    AlertDialog(
+    ContaMovilDialog(
         onDismissRequest = onContinuar,
         title = {
             androidx.compose.foundation.layout.Column {

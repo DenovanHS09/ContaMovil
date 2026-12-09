@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -1502,7 +1501,7 @@ fun ActualizadorGitHub() {
     if (confirmarDescarga) {
         val release = oferta
 
-        AlertDialog(
+        ContaMovilDialog(
             onDismissRequest = { confirmarDescarga = false },
             title = { Text("Descargar actualización") },
             text = {
@@ -1532,7 +1531,7 @@ fun ActualizadorGitHub() {
     }
 
     detalleVersion?.let { version ->
-        AlertDialog(
+        ContaMovilDialog(
             onDismissRequest = { detalleVersion = null },
             title = { Text("Novedades de ${versionVisible(version.tag)}") },
             text = {

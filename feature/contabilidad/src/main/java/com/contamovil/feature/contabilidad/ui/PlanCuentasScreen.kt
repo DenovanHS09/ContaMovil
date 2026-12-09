@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -206,7 +205,7 @@ fun PlanCuentasScreen(vm: PlanCuentasViewModel = hiltViewModel()) {
 
     val mensaje = error
     if (mensaje != null && !mostrarDialogo) {
-        AlertDialog(
+        ContaMovilDialog(
             onDismissRequest = { vm.limpiarError() },
             text = { Text(mensaje) },
             confirmButton = { TextButton(onClick = { vm.limpiarError() }) { Text("Entendido") } }
@@ -339,7 +338,7 @@ private fun NuevaCuentaDialog(
         else -> null
     }
 
-    AlertDialog(
+    ContaMovilDialog(
         onDismissRequest = onCancelar,
         title = { Text("Nueva cuenta") },
         text = {

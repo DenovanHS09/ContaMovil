@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
@@ -709,7 +708,7 @@ private fun AjustesCategoriaScreen(
     }
 
     if (ui.trabajando) {
-        AlertDialog(
+        ContaMovilDialog(
             onDismissRequest = { },
             title = { Text("Procesando respaldo") },
             text = {
@@ -723,7 +722,7 @@ private fun AjustesCategoriaScreen(
     }
 
     if (ui.pendiente != null && !mostrarClaveRestauracion) {
-        AlertDialog(onDismissRequest = { vm.cancelarRestaurar() }, title = { Text("¿Restaurar respaldo?") },
+        ContaMovilDialog(onDismissRequest = { vm.cancelarRestaurar() }, title = { Text("¿Restaurar respaldo?") },
             text = { Text("Se reemplazarán TODOS los datos actuales (cuentas y comprobantes) por los del respaldo. Antes se guardará una copia interna de tus datos actuales. Necesitarás la contraseña con la que se creó el archivo.") },
             confirmButton = { TextButton(onClick = {
                 claveRestauracion = ""
@@ -734,7 +733,7 @@ private fun AjustesCategoriaScreen(
     }
 
     if (mostrarClaveExportacion) {
-        AlertDialog(
+        ContaMovilDialog(
             onDismissRequest = { cancelarExportacion() },
             title = { Text("Proteger respaldo") },
             text = {
@@ -788,7 +787,7 @@ private fun AjustesCategoriaScreen(
     }
 
     if (mostrarClaveRestauracion) {
-        AlertDialog(
+        ContaMovilDialog(
             onDismissRequest = {
                 mostrarClaveRestauracion = false
                 claveRestauracion = ""
@@ -834,7 +833,7 @@ private fun AjustesCategoriaScreen(
         )
     }
     ui.reinicio?.let { mensaje ->
-        AlertDialog(onDismissRequest = {}, title = { Text("Reinicio necesario") }, text = { Text(mensaje) },
+        ContaMovilDialog(onDismissRequest = {}, title = { Text("Reinicio necesario") }, text = { Text(mensaje) },
             confirmButton = { TextButton(onClick = { vm.reiniciar() }) { Text("Reiniciar app") } })
     }
 
@@ -927,7 +926,7 @@ private fun LicenciasCodigoAbiertoScreen(onVolver: () -> Unit) {
                 "No se pudo cargar el texto legal incluido: ${it.message ?: "error de lectura"}"
             }
         }
-        AlertDialog(
+        ContaMovilDialog(
             onDismissRequest = { licenciaSeleccionadaId = null },
             title = { Text(licencia.nombre) },
             text = {
@@ -1070,7 +1069,35 @@ fun AjustesContabilidadScreen() {
     }
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text(categoria ?: "Ajustes de Contabilidad") },
+            title = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        ContaMovilIcon(
+                            if (categoria == INFORMES) "document" else "accounting",
+                            modifier = Modifier.padding(8.dp).size(22.dp),
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            secondaryTint = MaterialTheme.colorScheme.secondary,
+                            contentDescription = null
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(categoria ?: "Ajustes de Contabilidad", fontWeight = FontWeight.Bold)
+                        if (categoria == null) {
+                            Text(
+                                "Preferencias del módulo contable",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            },
             navigationIcon = {
                 if (categoria != null) BotonVolverCircular(onClick = { categoria = null })
             }

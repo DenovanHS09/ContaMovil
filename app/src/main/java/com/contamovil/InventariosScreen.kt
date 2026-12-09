@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -48,6 +47,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.contamovil.feature.contabilidad.ui.ContaMovilIcon
+import com.contamovil.feature.contabilidad.ui.ContaMovilDialog
 import com.contamovil.feature.contabilidad.ui.ContaMovilEmptyState
 import com.contamovil.core.database.dao.AlmacenInventarioDao
 import com.contamovil.core.database.dao.ClienteInventarioDao
@@ -498,7 +498,7 @@ fun InventariosScreen(
         )
     }
     if (mensaje != null) {
-        AlertDialog(
+        ContaMovilDialog(
             onDismissRequest = vm::limpiarMensaje,
             title = { Text("Inventarios") },
             text = { Text(mensaje.orEmpty()) },
@@ -768,7 +768,7 @@ private fun MinimoDialog(
     var valor by rememberSaveable(existencia.productoId, existencia.almacenId) {
         mutableStateOf(cantidadTexto(existencia.minimoMilli))
     }
-    AlertDialog(
+    ContaMovilDialog(
         onDismissRequest = onCerrar,
         title = { Text("Existencia mínima") },
         text = {
@@ -871,7 +871,7 @@ private fun ClienteDialog(
     var nombre by rememberSaveable { mutableStateOf("") }
     var identificacion by rememberSaveable { mutableStateOf("") }
     var telefono by rememberSaveable { mutableStateOf("") }
-    AlertDialog(
+    ContaMovilDialog(
         onDismissRequest = onCerrar,
         title = { Text("Nuevo cliente") },
         text = {
@@ -893,7 +893,7 @@ private fun ListaPrecioDialog(
 ) {
     var codigo by rememberSaveable { mutableStateOf("") }
     var nombre by rememberSaveable { mutableStateOf("") }
-    AlertDialog(
+    ContaMovilDialog(
         onDismissRequest = onCerrar,
         title = { Text("Nueva lista de precios") },
         text = {
@@ -917,7 +917,7 @@ private fun PrecioDialog(
     var listaId by rememberSaveable { mutableStateOf<Long?>(null) }
     var productoId by rememberSaveable { mutableStateOf<Long?>(null) }
     var valor by rememberSaveable { mutableStateOf("") }
-    AlertDialog(
+    ContaMovilDialog(
         onDismissRequest = onCerrar,
         title = { Text("Asignar precio") },
         text = {
@@ -1010,7 +1010,7 @@ private fun ProductoDialog(
     var nombre by rememberSaveable { mutableStateOf("") }
     var unidad by rememberSaveable { mutableStateOf("unidad") }
     var fraccion by rememberSaveable { mutableStateOf(false) }
-    AlertDialog(
+    ContaMovilDialog(
         onDismissRequest = onCerrar,
         title = { Text("Nuevo producto") },
         text = {
@@ -1038,7 +1038,7 @@ private fun AlmacenDialog(
     var codigo by rememberSaveable { mutableStateOf("") }
     var nombre by rememberSaveable { mutableStateOf("") }
     var ubicacion by rememberSaveable { mutableStateOf("") }
-    AlertDialog(
+    ContaMovilDialog(
         onDismissRequest = onCerrar,
         title = { Text("Nuevo almacén") },
         text = {
@@ -1067,7 +1067,7 @@ private fun MovimientoDialog(
         androidx.compose.runtime.mutableStateListOf(LineaMovimientoFormulario(1))
     }
     var siguienteId by remember { mutableStateOf(2) }
-    AlertDialog(
+    ContaMovilDialog(
         onDismissRequest = onCerrar,
         title = { Text("Registrar movimiento") },
         text = {

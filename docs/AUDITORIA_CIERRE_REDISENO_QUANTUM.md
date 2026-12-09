@@ -137,3 +137,12 @@ Se incorpora el componente compartido `ContaMovilEmptyState`, con superficie del
 El cambio es exclusivamente de presentación. No modifica consultas, estados de ViewModel, reglas contables, persistencia ni operaciones de inventario.
 
 **Pendiente de validación:** CI de este nuevo head y revisión visual de los estados vacíos en claro/oscuro, densidad compacta y escalas de texto. La auditoría global continúa abierta: quedan la normalización de formularios y diálogos secundarios, accesibilidad/contraste de todas las combinaciones, movimiento reducido, privacidad visual y pruebas responsive y de rendimiento en dispositivo.
+
+
+### Normalización de diálogos y formularios estrechos — 9 de diciembre de 2026
+
+Se incorpora `ContaMovilDialog` como fachada común de Material 3 para aplicar geometría Quantum, superficie y colores semánticos uniformes sin cambiar los contratos de confirmación, cancelación, descarte ni las propiedades de cada diálogo. Se migra su uso en ajustes, nomencladores, comprobantes, plan de cuentas, inventarios, actualización y bienvenida.
+
+Se adapta la consulta de normativa y el editor de partidas de comprobantes: en anchuras de teléfono los campos se apilan para conservar espacio de lectura; en anchuras amplias mantienen disposición horizontal. Los valores, callbacks, reglas de débito/crédito y validaciones permanecen intactos. También se armoniza la barra de Ajustes de Contabilidad con la identidad Quantum.
+
+**Pendiente de validación:** compilación y pruebas del nuevo head; revisión visual de diálogos y formularios con escalas de texto grandes, TalkBack y temas claro/oscuro. La política global de movimiento reducido, contraste automatizado completo, privacidad visual y rendimiento físico siguen abiertos.
