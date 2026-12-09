@@ -76,7 +76,7 @@ fun ContaMovilIcon(
                     rect(4f, 2.8f, 20f, 21.2f, 2f); line(8f, 7f, 16f, 7f)
                     line(8f, 11f, 10f, 11f); line(13f, 11f, 16f, 11f)
                     line(8f, 15f, 10f, 15f); line(13f, 15f, 16f, 15f)
-                    line(8f, 18.5f, 16f, 18.5f)
+                    line(8f, 18.5f, 16f, 18.5f); accentLine(8f, 7f, 16f, 7f)
                 }
                 "inventory" -> {
                     path(3f,8f,12f,3f,21f,8f,12f,13f,3f,8f); path(3f,8f,3f,18f,12f,23f,21f,18f,21f,8f)
