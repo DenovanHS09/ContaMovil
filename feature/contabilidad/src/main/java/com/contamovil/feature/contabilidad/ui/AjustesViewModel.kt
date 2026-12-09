@@ -1,5 +1,6 @@
 package com.contamovil.feature.contabilidad.ui
 
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -7,7 +8,9 @@ import com.contamovil.core.database.RespaldoManager
 import com.contamovil.core.database.entity.TipoEntidad
 import com.contamovil.core.database.entity.PerfilEntidadEntity
 import com.contamovil.feature.contabilidad.data.PerfilRepository
+import com.contamovil.feature.contabilidad.data.DiagnosticoLocal
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -29,7 +32,8 @@ data class AjustesUi(
 @HiltViewModel
 class AjustesViewModel @Inject constructor(
     private val manager: RespaldoManager,
-    private val perfil: PerfilRepository
+    private val perfil: PerfilRepository,
+    @ApplicationContext private val appContext: Context
 ) : ViewModel() {
 
     private val _ui = MutableStateFlow(AjustesUi(ultimoRespaldo = manager.ultimoRespaldo()))
@@ -55,7 +59,10 @@ class AjustesViewModel @Inject constructor(
                     ultimoRespaldo = manager.ultimoRespaldo(),
                     mensaje = resultado.fold(
                         onSuccess = { "Respaldo guardado correctamente." },
-                        onFailure = { e -> "No se pudo crear el respaldo: ${e.message}" }
+                        onFailure = { _ ->
+                            DiagnosticoLocal.registrar(appContext, DiagnosticoLocal.Evento.STORAGE_WRITE_FAILED, "respaldo_exportar")
+                            "No se pudo crear el respaldo. Comprueba el espacio disponible y vuelve a intentarlo."
+                        }
                     )
                 )
             }
@@ -90,15 +97,20 @@ class AjustesViewModel @Inject constructor(
                         trabajando = false,
                         reinicio = "Datos restaurados correctamente. La app se reiniciará para cargarlos."
                     )
-                    !manager.baseAbierta() -> it.copy(
-                        trabajando = false,
-                        reinicio = resultado.exceptionOrNull()?.message
-                            ?: "La base de datos quedó cerrada. Reinicia la aplicación."
-                    )
-                    else -> it.copy(
-                        trabajando = false,
-                        mensaje = "No se pudo restaurar: ${resultado.exceptionOrNull()?.message}"
-                    )
+                    !manager.baseAbierta() -> {
+                        DiagnosticoLocal.registrar(appContext, DiagnosticoLocal.Evento.RESTORE_FAILED, "respaldo_restaurar")
+                        it.copy(
+                            trabajando = false,
+                            reinicio = "La base de datos quedó cerrada durante la restauración. Reinicia la aplicación y conserva el archivo de respaldo original."
+                        )
+                    }
+                    else -> {
+                        DiagnosticoLocal.registrar(appContext, DiagnosticoLocal.Evento.RESTORE_FAILED, "respaldo_restaurar")
+                        it.copy(
+                            trabajando = false,
+                            mensaje = "No se pudo restaurar el respaldo. Los datos actuales se mantienen si la base de datos sigue abierta. Comprueba la contraseña y la integridad del archivo antes de volver a intentarlo."
+                        )
+                    }
                 }
             }
         }
