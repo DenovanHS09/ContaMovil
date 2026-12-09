@@ -14,7 +14,7 @@ import zed.rainxch.rikkaicons.core.AppIcon
 import zed.rainxch.rikkaicons.core.DecorativeAppIcon
 import zed.rainxch.rikkaicons.core.IconToken
 import zed.rainxch.rikkaicons.pack.tabler.TablerPack
-import zed.rainxch.rikkaicons.tokens.RikkaIcons
+import zed.rainxch.rikkaicons.tokens.*
 
 /**
  * Fachada semántica de iconografía ContaMovil.
