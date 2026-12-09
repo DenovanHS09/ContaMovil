@@ -71,6 +71,7 @@ import com.contamovil.feature.contabilidad.ui.theme.FUENTE_INTER
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_SOURCE_SANS_PRO
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_SERIF
 import com.contamovil.feature.contabilidad.ui.theme.FUENTE_MONO
+import com.contamovil.feature.contabilidad.ui.theme.PALETA_QUANTUM
 import com.contamovil.feature.contabilidad.ui.theme.PALETA_TURQUESA
 import com.contamovil.feature.contabilidad.ui.theme.PALETA_AZUL
 import com.contamovil.feature.contabilidad.ui.theme.PALETA_VIOLETA
@@ -255,25 +256,29 @@ private fun AjustesCategoriaScreen(
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Paleta de color", style = MaterialTheme.typography.titleMedium)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(
-                                PALETA_TURQUESA to ("Turquesa" to androidx.compose.ui.graphics.Color(0xFF087F7B)),
-                                PALETA_AZUL to ("Azul" to androidx.compose.ui.graphics.Color(0xFF2864B4)),
-                                PALETA_VIOLETA to ("Violeta" to androidx.compose.ui.graphics.Color(0xFF7250A8)),
-                                PALETA_VERDE to ("Verde" to androidx.compose.ui.graphics.Color(0xFF477A39))
-                            ).forEach { (valor, detalle) ->
-                                Column(Modifier.weight(1f).clickable { AparienciaPreferencias.guardarPaleta(context, valor) }
-                                    .padding(3.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Surface(
-                                        modifier = Modifier.fillMaxWidth().height(28.dp),
-                                        color = detalle.second,
-                                        shape = MaterialTheme.shapes.small
-                                    ) {}
-                                    RadioButton(selected = apariencia.paleta == valor,
-                                        onClick = { AparienciaPreferencias.guardarPaleta(context, valor) })
-                                    Text(detalle.first, style = MaterialTheme.typography.labelSmall)
+                        listOf(
+                            PALETA_QUANTUM to ("Quantum" to androidx.compose.ui.graphics.Color(0xFF24C6D9)),
+                            PALETA_TURQUESA to ("Turquesa" to androidx.compose.ui.graphics.Color(0xFF087F7B)),
+                            PALETA_AZUL to ("Azul" to androidx.compose.ui.graphics.Color(0xFF2864B4)),
+                            PALETA_VIOLETA to ("Violeta" to androidx.compose.ui.graphics.Color(0xFF6654E8)),
+                            PALETA_VERDE to ("Verde" to androidx.compose.ui.graphics.Color(0xFF477A39))
+                        ).chunked(3).forEach { fila ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                fila.forEach { (valor, detalle) ->
+                                    Column(Modifier.weight(1f).clickable { AparienciaPreferencias.guardarPaleta(context, valor) }
+                                        .padding(3.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Surface(
+                                            modifier = Modifier.fillMaxWidth().height(28.dp),
+                                            color = detalle.second,
+                                            shape = MaterialTheme.shapes.small
+                                        ) {}
+                                        RadioButton(selected = apariencia.paleta == valor,
+                                            onClick = { AparienciaPreferencias.guardarPaleta(context, valor) })
+                                        Text(detalle.first, style = MaterialTheme.typography.labelSmall)
+                                    }
                                 }
+                                repeat(3 - fila.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                     }

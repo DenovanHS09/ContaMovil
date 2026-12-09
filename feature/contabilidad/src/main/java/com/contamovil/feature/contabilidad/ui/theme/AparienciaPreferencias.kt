@@ -10,7 +10,7 @@ data class AparienciaConfig(
     val tema: String = TEMA_SISTEMA,
     val escalaTexto: String = TEXTO_SISTEMA,
     val familiaFuente: String = FUENTE_ROBOTO,
-    val paleta: String = PALETA_TURQUESA
+    val paleta: String = PALETA_QUANTUM
 )
 
 const val TEMA_SISTEMA = "sistema"
@@ -23,6 +23,7 @@ const val FUENTE_INTER = "inter"
 const val FUENTE_SOURCE_SANS_PRO = "source_sans_pro"
 const val FUENTE_SERIF = "serif"
 const val FUENTE_MONO = "mono"
+const val PALETA_QUANTUM = "quantum"
 const val PALETA_TURQUESA = "turquesa"
 const val PALETA_AZUL = "azul"
 const val PALETA_VIOLETA = "violeta"
@@ -44,7 +45,7 @@ object AparienciaPreferencias {
             tema = p.getString(KEY_TEMA, TEMA_SISTEMA) ?: TEMA_SISTEMA,
             escalaTexto = p.getString(KEY_TEXTO, TEXTO_SISTEMA) ?: TEXTO_SISTEMA,
             familiaFuente = p.getString(KEY_FUENTE, FUENTE_ROBOTO) ?: FUENTE_ROBOTO,
-            paleta = p.getString(KEY_PALETA, PALETA_TURQUESA) ?: PALETA_TURQUESA
+            paleta = p.getString(KEY_PALETA, PALETA_QUANTUM) ?: PALETA_QUANTUM
         )
     }
 
