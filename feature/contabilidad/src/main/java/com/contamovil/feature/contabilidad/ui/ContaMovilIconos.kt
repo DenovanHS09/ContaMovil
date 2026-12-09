@@ -120,7 +120,14 @@ fun ContaMovilIcon(
                 "info" -> {
                     circle(12f,12f,9f); circle(12f,7.2f,0.8f); line(12f,11f,12f,17f); accentLine(12f,11f,12f,17f)
                 }
-                "settings" -> { circle(12f,12f,7.5f); circle(12f,12f,3f); for (var a = 0; a < 8; a++) { val angle = a * (Math.PI / 4.0); val x1 = 12f + kotlin.math.cos(angle).toFloat() * 8f; val y1 = 12f + kotlin.math.sin(angle).toFloat() * 8f; val x2 = 12f + kotlin.math.cos(angle).toFloat() * 10.5f; val y2 = 12f + kotlin.math.sin(angle).toFloat() * 10.5f; line(x1,y1,x2,y2) } }
+                "settings" -> {
+                    circle(12f,12f,7.5f); circle(12f,12f,3f)
+                    line(12f,1f,12f,3.5f); line(12f,20.5f,12f,23f)
+                    line(1f,12f,3.5f,12f); line(20.5f,12f,23f,12f)
+                    line(4.2f,4.2f,6f,6f); line(18f,18f,19.8f,19.8f)
+                    line(19.8f,4.2f,18f,6f); line(6f,18f,4.2f,19.8f)
+                    accentCircle(12f,12f,3f)
+                }
                 "calendar" -> {
                     rect(3f,5f,21f,21f,2f); line(3f,9f,21f,9f); accentLine(3f,9f,21f,9f)
                     line(8f,3f,8f,7f); line(16f,3f,16f,7f)
