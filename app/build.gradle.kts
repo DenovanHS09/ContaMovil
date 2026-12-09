@@ -9,6 +9,12 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+// Evita el worker de agregación Hilt que falla por conflicto de JavaPoet en su classloader.
+// Hilt mantiene el procesamiento KSP sin la tarea agregadora experimental.
+hilt {
+    enableAggregatingTask = false
+}
+
 // Recuperar la nueva firma desde los secretos de GitHub Actions.
 val releaseKeystoreBase64 = System.getenv("KEYSTORE_BASE64")
 val releaseKeystorePassword = System.getenv("KEYSTORE_PASSWORD")
