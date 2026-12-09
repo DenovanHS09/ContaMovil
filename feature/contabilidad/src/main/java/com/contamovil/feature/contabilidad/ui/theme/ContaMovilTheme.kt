@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Density
+import com.contamovil.feature.contabilidad.ui.LocalContaMovilSpacingScale
 
 private tailrec fun Context.buscarActivity(): Activity? = when (this) {
     is Activity -> this
@@ -235,7 +236,7 @@ fun ContaMovilTheme(content: @Composable () -> Unit) {
         else -> 1.0f
     }
     val density = LocalDensity.current
-    val densidadDp = if (config.densidad == DENSIDAD_COMPACTA) 0.94f else 1f
+    val escalaEspaciado = escalaEspaciadoParaDensidad(config.densidad)
     val view = LocalView.current
     SideEffect {
         val activity = view.context.buscarActivity()
