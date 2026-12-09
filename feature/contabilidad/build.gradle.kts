@@ -27,6 +27,13 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation("androidx.compose.animation:animation")
     implementation(libs.androidx.compose.material3)
+
+    // Quantum UI system and semantic Tabler icon pack.
+    implementation(libs.rikkaui.foundation)
+    implementation(libs.rikkaui.components)
+    implementation(libs.rikkaicons.core)
+    implementation(libs.rikkaicons.tokens.core)
+    implementation(libs.rikkaicons.pack.tabler)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

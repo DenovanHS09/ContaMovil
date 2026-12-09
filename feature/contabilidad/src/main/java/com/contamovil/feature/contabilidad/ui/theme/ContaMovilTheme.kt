@@ -26,6 +26,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Density
 import com.contamovil.feature.contabilidad.ui.LocalContaMovilSpacingScale
+import zed.rainxch.rikkaui.foundation.RikkaColors
+import zed.rainxch.rikkaui.foundation.RikkaStylePreset
+import zed.rainxch.rikkaui.foundation.rikkaTypography
+import zed.rainxch.rikkaicons.core.ProvideIconPack
+import zed.rainxch.rikkaicons.pack.tabler.TablerPack
 
 private tailrec fun Context.buscarActivity(): Activity? = when (this) {
     is Activity -> this
@@ -253,12 +258,46 @@ fun ContaMovilTheme(content: @Composable () -> Unit) {
         LocalDensity provides Density(density.density, density.fontScale * escala),
         LocalContaMovilSpacingScale provides escalaEspaciado
     ) {
-        MaterialTheme(
-            colorScheme = esquemaColores,
-            typography = ContaMovilTypography.conFuente(fuente),
-            shapes = ContaMovilShapes,
-            content = content
+        val coloresRikka = RikkaColors(
+            background = esquemaColores.background,
+            onBackground = esquemaColores.onBackground,
+            surface = esquemaColores.surface,
+            onSurface = esquemaColores.onSurface,
+            primary = esquemaColores.primary,
+            onPrimary = esquemaColores.onPrimary,
+            secondary = esquemaColores.secondary,
+            onSecondary = esquemaColores.onSecondary,
+            muted = esquemaColores.surfaceVariant,
+            onMuted = esquemaColores.onSurfaceVariant,
+            destructive = esquemaColores.error,
+            onDestructive = esquemaColores.onError,
+            warning = esquemaColores.tertiary,
+            onWarning = esquemaColores.onTertiary,
+            success = Color(0xFF22C55E),
+            onSuccess = Color(0xFF052E16),
+            border = esquemaColores.outlineVariant,
+            ring = esquemaColores.primary,
+            inverseSurface = esquemaColores.inverseSurface,
+            onInverseSurface = esquemaColores.inverseOnSurface,
+            primaryTinted = esquemaColores.primaryContainer,
+            onPrimaryTinted = esquemaColores.onPrimaryContainer,
+            destructiveTinted = esquemaColores.errorContainer,
+            onDestructiveTinted = esquemaColores.onErrorContainer
         )
+        zed.rainxch.rikkaui.foundation.RikkaTheme(
+            colors = coloresRikka,
+            preset = RikkaStylePreset.Default,
+            typography = rikkaTypography(fontFamily = fuente)
+        ) {
+            ProvideIconPack(TablerPack.Outline) {
+                MaterialTheme(
+                    colorScheme = esquemaColores,
+                    typography = ContaMovilTypography.conFuente(fuente),
+                    shapes = ContaMovilShapes,
+                    content = content
+                )
+            }
+        }
     }
 }
 
