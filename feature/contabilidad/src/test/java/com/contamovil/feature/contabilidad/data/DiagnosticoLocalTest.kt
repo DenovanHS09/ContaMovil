@@ -29,7 +29,7 @@ class DiagnosticoLocalTest {
     @Test
     fun eventosSonCodigosCerradosSinMensajesLibres() {
         assertEquals(
-            setOf("app_uncaught", "storage_write_failed", "storage_cancelled", "restore_failed",
+            setOf("app_uncaught", "app_startup_failed", "storage_write_failed", "storage_cancelled", "restore_failed",
                 "network_unavailable", "network_request_failed"),
             DiagnosticoLocal.Evento.entries.map { it.code }.toSet()
         )
