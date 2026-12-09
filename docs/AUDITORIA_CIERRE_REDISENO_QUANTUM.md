@@ -111,3 +111,15 @@ Se corrigieron colisiones entre conceptos funcionales distintos en el catálogo 
 Inventarios conserva el paquete (package), y los iconos de acciones comunes (volver, guardar, eliminar, descargar, etc.) pueden repetirse cuando la acción es la misma. La regla no es prohibir toda repetición visual, sino impedir que conceptos distintos compartan accidentalmente el mismo token.
 
 Se amplió el test ContaMovilIconosTest para comprobar los nombres esperados y exigir unicidad entre los conceptos principales. La prueba automatizada todavía debe ejecutarse en CI para confirmar el resultado en esta rama.
+
+### Consolidación visual de Ajustes y perfiles — 9 de diciembre de 2026
+
+Se amplía la implementación en la misma PR:
+
+- **Ajustes generales:** icono contextual por categoría, tarjetas con geometría y elevación coherentes, iconografía Quantum y jerarquía tipográfica reforzada.
+- **Ajustes de Contabilidad:** accesos a configuración contable e informes con iconos semánticos, superficie y navegación coherentes.
+- **Perfil empresarial:** tarjetas y jerarquía de secciones refinadas para identidad, datos generales, logotipo y clasificación.
+- **Configuración inicial:** tarjetas de titularidad, categoría y asignación inicial armonizadas con las formas globales Quantum.
+- **Integridad funcional:** se mantienen callbacks, ViewModels, validaciones, persistencia y operaciones existentes. No se modifica lógica contable ni el formato CMBK.
+
+La implementación visual pendiente de esta etapa se considera cubierta en código dentro de esta PR. La aceptación técnica queda condicionada a los nuevos checks del head actualizado; la aceptación visual final requiere validar en dispositivo los flujos de Ajustes, perfiles, formularios, diálogos, escalas de texto, TalkBack y máscaras del launcher. No se declara validación física de pantallas que no se hayan probado.
