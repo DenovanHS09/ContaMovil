@@ -40,7 +40,7 @@ fun InicioScreen(
     onNuevo: () -> Unit,
     onInformes: () -> Unit
 ) {
-    val comprobantes by vm.comprobantes.collectAsStateWithLifecycle()
+    val comprobantes by vm.comprobantes.collectAsStateWithLifecycle()\n    val spacingScale = LocalContaMovilSpacingScale.current
     val fecha = LocalDate.now().format(
         DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale("es"))
     ).replaceFirstChar { it.uppercase(Locale("es")) }
@@ -53,9 +53,9 @@ fun InicioScreen(
         item {
             Column {
                 Text("CONTAMOVIL", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(8.dp * spacingScale))
                 Text("Tu contabilidad,\nbajo control", color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(5.dp))
+                Spacer(Modifier.height(5.dp * spacingScale))
                 Text(fecha, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
         }
@@ -65,9 +65,9 @@ fun InicioScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(Modifier.padding(20.dp)) {
+                Column(Modifier.padding(20.dp * spacingScale)) {
                     Text("COMPROBANTES REGISTRADOS", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.82f), style = MaterialTheme.typography.labelMedium)
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(6.dp * spacingScale))
                     Text(comprobantes.size.toString(), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
                     Text("Documentos contables registrados", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall)
                 }
@@ -75,7 +75,7 @@ fun InicioScreen(
         }
         item {
             Text("Accesos rápidos", modifier = Modifier.semantics { heading() }, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(10.dp * spacingScale))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 QuickAction("Plan de\ncuentas", "accounting", Modifier.weight(1f), onCuentas)
                 QuickAction("Nuevo\ncomprobante", "invoice", Modifier.weight(1f), onNuevo)
@@ -91,7 +91,7 @@ fun InicioScreen(
         if (comprobantes.isEmpty()) {
             item {
                 Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(18.dp)) {
+                    Column(Modifier.padding(18.dp * spacingScale)) {
                         Text("Todavía no hay comprobantes", color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(4.dp))
                         Text("Cuando registres uno, aparecerá aquí.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
