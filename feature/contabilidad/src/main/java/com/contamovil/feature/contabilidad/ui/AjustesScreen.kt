@@ -1092,11 +1092,32 @@ fun AjustesContabilidadScreen() {
                 ).forEach { (titulo, descripcion) ->
                     Card(
                         modifier = Modifier.fillMaxWidth().clickable { categoria = titulo },
+                        shape = RoundedCornerShape(18.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(titulo, style = MaterialTheme.typography.titleMedium)
-                            Text(descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(
+                            Modifier.fillMaxWidth().padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                ContaMovilIcon(
+                                    if (titulo == CONTABILIDAD) "accounting" else "document",
+                                    Modifier.padding(10.dp).size(23.dp),
+                                    MaterialTheme.colorScheme.onPrimaryContainer,
+                                    secondaryTint = MaterialTheme.colorScheme.secondary,
+                                    contentDescription = titulo
+                                )
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            ContaMovilIcon("chevron-right", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
