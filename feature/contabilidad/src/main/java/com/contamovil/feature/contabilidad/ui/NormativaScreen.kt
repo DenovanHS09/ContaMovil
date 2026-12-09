@@ -1,7 +1,6 @@
 package com.contamovil.feature.contabilidad.ui
 
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +32,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,7 +64,7 @@ fun NormativaScreen(onVolver: () -> Unit, vm: NormativaViewModel = hiltViewModel
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Normativa del nomenclador") },
+                title = { Text("Normativa del nomenclador", modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = onVolver) {
                         Icon(Icons.Default.Close, contentDescription = "Cerrar")
@@ -105,7 +107,10 @@ private fun NormasVista(vm: NormativaViewModel) {
                 var expandida by rememberSaveable(n.id) { mutableStateOf(false) }
                 val fuente = n.gaceta + (n.identificador?.let { " ($it)" } ?: "")
                 Card(
-                    modifier = Modifier.fillMaxWidth().clickable { expandida = !expandida },
+                    onClick = { expandida = !expandida },
+                    modifier = Modifier.fillMaxWidth().semantics {
+                        stateDescription = if (expandida) "Detalles visibles" else "Detalles ocultos"
+                    },
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {

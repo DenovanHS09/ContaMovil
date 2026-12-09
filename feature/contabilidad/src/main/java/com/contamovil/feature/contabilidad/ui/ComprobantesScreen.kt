@@ -41,6 +41,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -76,7 +78,7 @@ fun ComprobantesScreen(
     var seleccionado by remember { mutableStateOf<ComprobanteResumen?>(null) }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Comprobantes") }) },
+        topBar = { TopAppBar(title = { Text("Comprobantes", modifier = Modifier.semantics { heading() }) }) },
         floatingActionButton = {
             FloatingActionButton(onClick = onNuevo) {
                 Icon(Icons.Default.Add, contentDescription = "Nuevo comprobante")
@@ -96,7 +98,8 @@ fun ComprobantesScreen(
             ) {
                 items(lista, key = { it.id }) { c ->
                     Card(
-                        modifier = Modifier.fillMaxWidth().clickable { seleccionado = c },
+                        onClick = { seleccionado = c },
+                        modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                     ) {

@@ -40,6 +40,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -330,7 +332,7 @@ fun InventariosScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Inventarios")
+                        Text("Inventarios", modifier = Modifier.semantics { heading() })
                         Text(
                             "Productos, almacenes y control de existencias",
                             style = MaterialTheme.typography.labelSmall,
@@ -483,7 +485,7 @@ private fun ResumenInventario(
                 shape = RoundedCornerShape(20.dp)
             ) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Control de inventario", style = MaterialTheme.typography.titleLarge,
+                    Text("Control de inventario", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     Text("Consulta existencias, registra operaciones y detecta faltantes.",
                         color = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -524,7 +526,7 @@ private fun ResumenInventario(
             )
         }
         item {
-            Text("Existencias recientes", style = MaterialTheme.typography.titleMedium,
+            Text("Existencias recientes", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold)
         }
         if (existencias.isEmpty()) {
@@ -722,7 +724,7 @@ private fun PreciosScreen(
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Asignar precio a producto") }
         }
-        item { Text("Listas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+        item { Text("Listas", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
         if (listas.isEmpty()) item { TextoVacio("Todavía no hay listas de precios.") }
         else items(listas, key = { "lista-${it.id}" }) { lista ->
             Card(Modifier.fillMaxWidth()) {
@@ -734,7 +736,7 @@ private fun PreciosScreen(
             }
         }
         item { HorizontalDivider() }
-        item { Text("Historial de precios", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+        item { Text("Historial de precios", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
         if (precios.isEmpty()) item { TextoVacio("Los precios registrados se conservarán con su fecha de vigencia.") }
         else items(precios, key = { "precio-${it.id}" }) { precio ->
             val producto = productos.firstOrNull { it.id == precio.productoId }?.nombre ?: "Producto"
