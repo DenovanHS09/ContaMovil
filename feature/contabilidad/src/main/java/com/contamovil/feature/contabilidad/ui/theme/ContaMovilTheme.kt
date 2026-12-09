@@ -40,7 +40,7 @@ private tailrec fun Context.buscarActivity(): Activity? = when (this) {
 
 /** Quantum color system. Legacy user-selected palettes remain supported. */
 private val ContaMovilLightColors = lightColorScheme(
-    primary = Color(0xFF24C6D9),
+    primary = Color(0xFF087F8C),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFC9F6F8),
     onPrimaryContainer = Color(0xFF062B30),
@@ -67,7 +67,7 @@ private val ContaMovilLightColors = lightColorScheme(
     inverseSurface = Color(0xFF202C40),
     inverseOnSurface = Color(0xFFE8EEF5),
     inversePrimary = Color(0xFF24C6D9),
-    surfaceTint = Color(0xFF24C6D9)
+    surfaceTint = Color(0xFF087F8C)
 )
 
 private val ContaMovilDarkColors = darkColorScheme(
@@ -190,7 +190,7 @@ fun ContaMovilTheme(content: @Composable () -> Unit) {
         PALETA_AZUL -> Triple(Color(0xFF2864B4), Color(0xFFBFD7FF), Color(0xFF102E57))
         PALETA_VIOLETA -> Triple(Color(0xFF6654E8), Color(0xFFE6E0FF), Color(0xFF21175B))
         PALETA_VERDE -> Triple(Color(0xFF477A39), Color(0xFFD2EAC7), Color(0xFF173B12))
-        else -> Triple(Color(0xFF24C6D9), Color(0xFFC9F6F8), Color(0xFF062B30))
+        else -> Triple(Color(0xFF087F8C), Color(0xFFC9F6F8), Color(0xFF062B30))
     }
     val paletaClara = ContaMovilLightColors.copy(primary = acento.first, primaryContainer = acento.second, onPrimaryContainer = acento.third, surfaceTint = acento.first)
     val acentoOscuro = when (config.paleta) {
