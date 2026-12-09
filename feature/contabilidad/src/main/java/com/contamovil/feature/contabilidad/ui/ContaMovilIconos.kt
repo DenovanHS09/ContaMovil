@@ -42,33 +42,65 @@ fun ContaMovilIcon(
         val sw = strokeWidth.toPx() / factor
         val c = tint
         val accent = secondaryTint
-        fun accentLine(x1: Float, y1: Float, x2: Float, y2: Float) =
-            drawLine(accent, Offset(x1, y1), Offset(x2, y2), sw, cap = StrokeCap.Round)
-        fun accentCircle(x: Float, y: Float, r: Float) =
-            drawCircle(accent, r, Offset(x, y), style = Stroke(sw))
-        fun accentRect(l: Float, t: Float, r: Float, b: Float, radius: Float = 2f) =
-            drawRoundRect(accent, Offset(l, t), Size(r-l, b-t), androidx.compose.ui.geometry.CornerRadius(radius), style = Stroke(sw))
-        fun accentPath(vararg points: Float) {
-            val p = Path().apply {
-                moveTo(points[0], points[1])
-                var i = 2
-                while (i < points.size) { lineTo(points[i], points[i+1]); i += 2 }
-            }
-            drawPath(p, accent, style = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        fun accentLine(x1: Float, y1: Float, x2: Float, y2: Float) {
+            drawLine(Color(0xFF101B35).copy(alpha = 0.58f), Offset(x1 + 0.75f, y1 + 0.75f), Offset(x2 + 0.75f, y2 + 0.75f), sw + 1.0f, cap = StrokeCap.Round)
+            drawLine(accent.copy(alpha = 0.78f), Offset(x1, y1), Offset(x2, y2), sw + 0.35f, cap = StrokeCap.Round)
+            drawLine(accent, Offset(x1 - 0.18f, y1 - 0.18f), Offset(x2 - 0.18f, y2 - 0.18f), sw * 0.38f, cap = StrokeCap.Round)
         }
-        fun line(x1: Float, y1: Float, x2: Float, y2: Float) =
-            drawLine(c, Offset(x1, y1), Offset(x2, y2), sw, cap = StrokeCap.Round)
-        fun circle(x: Float, y: Float, r: Float) =
-            drawCircle(c, r, Offset(x, y), style = Stroke(sw))
-        fun rect(l: Float, t: Float, r: Float, b: Float, radius: Float = 2f) =
-            drawRoundRect(c, Offset(l, t), Size(r-l, b-t), androidx.compose.ui.geometry.CornerRadius(radius), style = Stroke(sw))
-        fun path(vararg points: Float) {
+        fun accentCircle(x: Float, y: Float, r: Float) {
+            drawCircle(Color(0xFF101B35).copy(alpha = 0.55f), r, Offset(x + 0.7f, y + 0.8f), style = Stroke(sw + 0.9f))
+            drawCircle(accent.copy(alpha = 0.78f), r, Offset(x, y), style = Stroke(sw + 0.3f))
+            drawCircle(accent, r, Offset(x - 0.15f, y - 0.15f), style = Stroke(sw * 0.42f))
+        }
+        fun accentRect(l: Float, t: Float, r: Float, b: Float, radius: Float = 2f) {
+            drawRoundRect(Color(0xFF101B35).copy(alpha = 0.55f), Offset(l + 0.7f, t + 0.8f), Size(r-l, b-t), androidx.compose.ui.geometry.CornerRadius(radius), style = Stroke(sw + 0.9f))
+            drawRoundRect(accent.copy(alpha = 0.78f), Offset(l, t), Size(r-l, b-t), androidx.compose.ui.geometry.CornerRadius(radius), style = Stroke(sw + 0.3f))
+            drawRoundRect(accent, Offset(l - 0.15f, t - 0.15f), Size(r-l, b-t), androidx.compose.ui.geometry.CornerRadius(radius), style = Stroke(sw * 0.42f))
+        }
+        fun accentPath(vararg points: Float) {
+            val shadow = Path().apply {
+                moveTo(points[0] + 0.75f, points[1] + 0.8f)
+                var i = 2
+                while (i < points.size) { lineTo(points[i] + 0.75f, points[i+1] + 0.8f); i += 2 }
+            }
             val p = Path().apply {
                 moveTo(points[0], points[1])
                 var i = 2
                 while (i < points.size) { lineTo(points[i], points[i+1]); i += 2 }
             }
-            drawPath(p, c, style = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(shadow, Color(0xFF101B35).copy(alpha = 0.58f), style = Stroke(sw + 1.0f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(p, accent.copy(alpha = 0.78f), style = Stroke(sw + 0.35f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(p, accent, style = Stroke(sw * 0.42f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+        fun line(x1: Float, y1: Float, x2: Float, y2: Float) {
+            drawLine(Color(0xFF101B35).copy(alpha = 0.58f), Offset(x1 + 0.75f, y1 + 0.8f), Offset(x2 + 0.75f, y2 + 0.8f), sw + 1.0f, cap = StrokeCap.Round)
+            drawLine(c.copy(alpha = 0.88f), Offset(x1, y1), Offset(x2, y2), sw + 0.35f, cap = StrokeCap.Round)
+            drawLine(c, Offset(x1 - 0.15f, y1 - 0.15f), Offset(x2 - 0.15f, y2 - 0.15f), sw * 0.42f, cap = StrokeCap.Round)
+        }
+        fun circle(x: Float, y: Float, r: Float) {
+            drawCircle(Color(0xFF101B35).copy(alpha = 0.58f), r, Offset(x + 0.75f, y + 0.8f), style = Stroke(sw + 1.0f))
+            drawCircle(c.copy(alpha = 0.88f), r, Offset(x, y), style = Stroke(sw + 0.35f))
+            drawCircle(c, r, Offset(x - 0.15f, y - 0.15f), style = Stroke(sw * 0.42f))
+        }
+        fun rect(l: Float, t: Float, r: Float, b: Float, radius: Float = 2f) {
+            drawRoundRect(Color(0xFF101B35).copy(alpha = 0.58f), Offset(l + 0.75f, t + 0.8f), Size(r-l, b-t), androidx.compose.ui.geometry.CornerRadius(radius), style = Stroke(sw + 1.0f))
+            drawRoundRect(c.copy(alpha = 0.88f), Offset(l, t), Size(r-l, b-t), androidx.compose.ui.geometry.CornerRadius(radius), style = Stroke(sw + 0.35f))
+            drawRoundRect(c, Offset(l - 0.15f, t - 0.15f), Size(r-l, b-t), androidx.compose.ui.geometry.CornerRadius(radius), style = Stroke(sw * 0.42f))
+        }
+        fun path(vararg points: Float) {
+            val shadow = Path().apply {
+                moveTo(points[0] + 0.75f, points[1] + 0.8f)
+                var i = 2
+                while (i < points.size) { lineTo(points[i] + 0.75f, points[i+1] + 0.8f); i += 2 }
+            }
+            val p = Path().apply {
+                moveTo(points[0], points[1])
+                var i = 2
+                while (i < points.size) { lineTo(points[i], points[i+1]); i += 2 }
+            }
+            drawPath(shadow, Color(0xFF101B35).copy(alpha = 0.58f), style = Stroke(sw + 1.0f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(p, c.copy(alpha = 0.88f), style = Stroke(sw + 0.35f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(p, c, style = Stroke(sw * 0.42f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
         fun cube(cx: Float, cy: Float, r: Float) {
             val top = Path().apply { moveTo(cx,cy-r); lineTo(cx+r,cy-r/2); lineTo(cx,cy); lineTo(cx-r,cy-r/2); close() }
