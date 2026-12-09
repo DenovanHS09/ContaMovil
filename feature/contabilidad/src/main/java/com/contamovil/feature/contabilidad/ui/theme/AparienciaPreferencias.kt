@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 data class AparienciaConfig(
     val tema: String = TEMA_SISTEMA,
     val escalaTexto: String = TEXTO_SISTEMA,
-    val familiaFuente: String = FUENTE_ROBOTO,
+    val familiaFuente: String = FUENTE_MANROPE,
     val paleta: String = PALETA_QUANTUM
 )
 
@@ -18,6 +18,7 @@ const val TEMA_CLARO = "claro"
 const val TEMA_OSCURO = "oscuro"
 const val TEXTO_SISTEMA = "sistema"
 const val FUENTE_ROBOTO = "roboto"
+const val FUENTE_MANROPE = "manrope"
 const val FUENTE_GOOGLE_SANS_FLEX = "google_sans_flex"
 const val FUENTE_INTER = "inter"
 const val FUENTE_SOURCE_SANS_PRO = "source_sans_pro"
@@ -44,7 +45,7 @@ object AparienciaPreferencias {
         config = AparienciaConfig(
             tema = p.getString(KEY_TEMA, TEMA_SISTEMA) ?: TEMA_SISTEMA,
             escalaTexto = p.getString(KEY_TEXTO, TEXTO_SISTEMA) ?: TEXTO_SISTEMA,
-            familiaFuente = p.getString(KEY_FUENTE, FUENTE_ROBOTO) ?: FUENTE_ROBOTO,
+            familiaFuente = p.getString(KEY_FUENTE, FUENTE_MANROPE) ?: FUENTE_MANROPE,
             paleta = p.getString(KEY_PALETA, PALETA_QUANTUM) ?: PALETA_QUANTUM
         )
     }

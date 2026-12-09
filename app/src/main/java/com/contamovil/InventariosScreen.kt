@@ -304,7 +304,7 @@ class InventariosViewModel @Inject constructor(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InventariosScreen(
-    onVolverPanel: () -> Unit,
+    onVolverPanel: (() -> Unit)? = null,
     vm: InventariosViewModel = hiltViewModel()
 ) {
     val productos by vm.productos.collectAsState()
@@ -339,7 +339,9 @@ fun InventariosScreen(
                     }
                 },
                 navigationIcon = {
-                    TextButton(onClick = onVolverPanel) { Text("Volver") }
+                    onVolverPanel?.let { volver ->
+                        TextButton(onClick = volver) { Text("Volver") }
+                    }
                 }
             )
         }
