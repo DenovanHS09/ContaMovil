@@ -14,6 +14,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -40,6 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.contamovil.feature.contabilidad.data.FORMATO_FECHA
@@ -144,42 +147,116 @@ fun InformesScreen(vm: InformesViewModel = hiltViewModel()) {
         )
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Informes", modifier = Modifier.semantics { heading() }) }) }) { padding ->
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        androidx.compose.material3.Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            ContaMovilIcon(
+                                "analytics",
+                                modifier = Modifier.padding(9.dp).size(24.dp),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                secondaryTint = MaterialTheme.colorScheme.secondary,
+                                contentDescription = "Informes"
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(
+                                "Informes",
+                                modifier = Modifier.semantics { heading() },
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "Análisis de la actividad contable",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            )
+        }
+    ) { padding ->
         Column(
-            Modifier.padding(padding).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            Modifier.padding(padding).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp, MaterialTheme.colorScheme.outlineVariant
+                )
             ) {
-                listOf("Diario", "Mayor", "Balance", "Saldos").forEachIndexed { i, titulo ->
-                    FilterChip(
-                        selected = vista == i,
-                        onClick = { vista = i },
-                        label = { Text(titulo) }
+                Column(
+                    Modifier.fillMaxWidth().padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        "Período y consulta",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("Diario", "Mayor", "Balance", "Saldos").forEachIndexed { i, titulo ->
+                            FilterChip(
+                                selected = vista == i,
+                                onClick = { vista = i },
+                                label = { Text(titulo) }
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CampoFechaCalendario(
+                            value = desde, onValueChange = vm::setDesde,
+                            label = "Desde",
+                            modifier = Modifier.weight(1f)
+                        )
+                        CampoFechaCalendario(
+                            value = hasta, onValueChange = vm::setHasta,
+                            label = "Hasta",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { vm.actualizar(vista) },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Consultar") }
+                        OutlinedButton(
+                            onClick = { mostrarExportar = true },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            ContaMovilIcon(
+                                "download",
+                                modifier = Modifier.size(17.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Text("Exportar")
+                        }
+                    }
+                    error?.let {
+                        Text(
+                            it,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CampoFechaCalendario(
-                    value = desde, onValueChange = vm::setDesde,
-                    label = "Desde",
-                    modifier = Modifier.weight(1f)
-                )
-                CampoFechaCalendario(
-                    value = hasta, onValueChange = vm::setHasta,
-                    label = "Hasta",
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { vm.actualizar(vista) }, modifier = Modifier.weight(1f)) { Text("Consultar") }
-                OutlinedButton(onClick = { mostrarExportar = true }, modifier = Modifier.weight(1f)) {
-                    Text("Exportar")
-                }
-            }
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
             when (vista) {
                 0 -> DiarioVista(vm)
