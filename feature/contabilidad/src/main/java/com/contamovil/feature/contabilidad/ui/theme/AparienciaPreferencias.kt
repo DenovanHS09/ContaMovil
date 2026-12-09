@@ -10,7 +10,9 @@ data class AparienciaConfig(
     val tema: String = TEMA_SISTEMA,
     val escalaTexto: String = TEXTO_SISTEMA,
     val familiaFuente: String = FUENTE_MANROPE,
-    val paleta: String = PALETA_QUANTUM
+    val paleta: String = PALETA_QUANTUM,
+    val perfil: String = PERFIL_PROFESIONAL,
+    val densidad: String = DENSIDAD_COMODA
 )
 
 const val TEMA_SISTEMA = "sistema"
@@ -29,6 +31,24 @@ const val PALETA_TURQUESA = "turquesa"
 const val PALETA_AZUL = "azul"
 const val PALETA_VIOLETA = "violeta"
 const val PALETA_VERDE = "verde"
+const val PERFIL_PROFESIONAL = "profesional"
+const val PERFIL_ALTO_CONTRASTE = "alto_contraste"
+const val PERFIL_PERSONALIZADO = "personalizado"
+const val DENSIDAD_COMODA = "comoda"
+const val DENSIDAD_COMPACTA = "compacta"
+
+/** Cambios de perfil predecibles; Personalizado conserva los ajustes elegidos. */
+fun configuracionParaPerfil(actual: AparienciaConfig, perfil: String): AparienciaConfig = when (perfil) {
+    PERFIL_PROFESIONAL -> actual.copy(
+        perfil = PERFIL_PROFESIONAL, tema = TEMA_SISTEMA, escalaTexto = TEXTO_SISTEMA,
+        familiaFuente = FUENTE_MANROPE, paleta = PALETA_QUANTUM, densidad = DENSIDAD_COMODA
+    )
+    PERFIL_ALTO_CONTRASTE -> actual.copy(
+        perfil = PERFIL_ALTO_CONTRASTE, tema = TEMA_SISTEMA, escalaTexto = "grande",
+        familiaFuente = FUENTE_MANROPE, paleta = PALETA_AZUL, densidad = DENSIDAD_COMODA
+    )
+    else -> actual.copy(perfil = PERFIL_PERSONALIZADO)
+}
 
 object AparienciaPreferencias {
     private const val PREFS = "contamovil_apariencia"
@@ -36,6 +56,8 @@ object AparienciaPreferencias {
     private const val KEY_TEXTO = "escala_texto"
     private const val KEY_FUENTE = "familia_fuente"
     private const val KEY_PALETA = "paleta"
+    private const val KEY_PERFIL = "perfil"
+    private const val KEY_DENSIDAD = "densidad"
 
     var config by mutableStateOf(AparienciaConfig())
         private set
@@ -46,7 +68,9 @@ object AparienciaPreferencias {
             tema = p.getString(KEY_TEMA, TEMA_SISTEMA) ?: TEMA_SISTEMA,
             escalaTexto = p.getString(KEY_TEXTO, TEXTO_SISTEMA) ?: TEXTO_SISTEMA,
             familiaFuente = p.getString(KEY_FUENTE, FUENTE_MANROPE) ?: FUENTE_MANROPE,
-            paleta = p.getString(KEY_PALETA, PALETA_QUANTUM) ?: PALETA_QUANTUM
+            paleta = p.getString(KEY_PALETA, PALETA_QUANTUM) ?: PALETA_QUANTUM,
+            perfil = p.getString(KEY_PERFIL, PERFIL_PROFESIONAL) ?: PERFIL_PROFESIONAL,
+            densidad = p.getString(KEY_DENSIDAD, DENSIDAD_COMODA) ?: DENSIDAD_COMODA
         )
     }
 
@@ -54,10 +78,32 @@ object AparienciaPreferencias {
     fun guardarTexto(context: Context, valor: String) = actualizar(context, config.copy(escalaTexto = valor), KEY_TEXTO, valor)
     fun guardarFuente(context: Context, valor: String) = actualizar(context, config.copy(familiaFuente = valor), KEY_FUENTE, valor)
     fun guardarPaleta(context: Context, valor: String) = actualizar(context, config.copy(paleta = valor), KEY_PALETA, valor)
+    fun guardarDensidad(context: Context, valor: String) = actualizar(context, config.copy(densidad = valor), KEY_DENSIDAD, valor)
+
+    fun guardarPerfil(context: Context, valor: String) {
+        val nuevo = configuracionParaPerfil(config, valor)
+        guardarCompleto(context, nuevo)
+    }
+
+    fun restaurarPredeterminados(context: Context) {
+        guardarCompleto(context, AparienciaConfig())
+    }
+
+    private fun guardarCompleto(context: Context, nuevo: AparienciaConfig) {
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(KEY_TEMA, nuevo.tema)
+            .putString(KEY_TEXTO, nuevo.escalaTexto)
+            .putString(KEY_FUENTE, nuevo.familiaFuente)
+            .putString(KEY_PALETA, nuevo.paleta)
+            .putString(KEY_PERFIL, nuevo.perfil)
+            .putString(KEY_DENSIDAD, nuevo.densidad)
+            .apply()
+        config = nuevo
+    }
 
     private fun actualizar(context: Context, nuevo: AparienciaConfig, clave: String, valor: String) {
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putString(clave, valor).apply()
-        config = nuevo
+            .edit().putString(clave, valor).putString(KEY_PERFIL, PERFIL_PERSONALIZADO).apply()
+        config = nuevo.copy(perfil = PERFIL_PERSONALIZADO)
     }
 }
