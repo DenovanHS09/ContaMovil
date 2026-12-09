@@ -48,7 +48,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.contamovil.feature.contabilidad.ui.ContaMovilIcon
-import com.contamovil.feature.contabilidad.ui.LocalContaMovilSpacingScale
 import com.contamovil.core.database.dao.AlmacenInventarioDao
 import com.contamovil.core.database.dao.ClienteInventarioDao
 import com.contamovil.core.database.dao.ExistenciaInventarioDao
