@@ -93,3 +93,20 @@ En la rama de la PR #69 se ha ampliado la migración visual:
 - **Lógica protegida:** no se modificaron ViewModels, DAOs, cálculos de valoración, reglas contables, exportadores ni persistencia.
 
 Estado de esta ampliación: código actualizado en la PR; **compilación/CI y prueba física de estas dos áreas pendientes**. La migración global continúa abierta; los formularios, diálogos, Ajustes y perfiles todavía necesitan revisión y adaptación.
+
+
+### Auditoría de unicidad semántica de iconos — 9 de diciembre de 2026
+
+Se corrigieron colisiones entre conceptos funcionales distintos en el catálogo semántico de Tabler:
+
+- Contabilidad: calculadora (calculator).
+- Comprobantes/facturas: documento de factura (file-invoice).
+- Empresa: edificio (building).
+- Fábrica: edificio industrial (building-factory).
+- Activos: maletín (briefcase).
+- Documentos: archivo de texto (file-text).
+- Analítica: gráfico de barras (chart-bar).
+
+Inventarios conserva el paquete (package), y los iconos de acciones comunes (volver, guardar, eliminar, descargar, etc.) pueden repetirse cuando la acción es la misma. La regla no es prohibir toda repetición visual, sino impedir que conceptos distintos compartan accidentalmente el mismo token.
+
+Se amplió el test ContaMovilIconosTest para comprobar los nombres esperados y exigir unicidad entre los conceptos principales. La prueba automatizada todavía debe ejecutarse en CI para confirmar el resultado en esta rama.
