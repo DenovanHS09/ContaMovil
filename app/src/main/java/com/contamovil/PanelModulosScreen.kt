@@ -147,7 +147,7 @@ fun PanelModulosScreen(
                         MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer, Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    IndicadorInicio("ALMACENES", almacenes.size.toString(), "Configurados", "company",
+                    IndicadorInicio("ALMACENES", almacenes.size.toString(), "Configurados", "warehouse",
                         MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer, Modifier.weight(1f))
                     IndicadorInicio("BAJO MÍNIMO", bajoMinimo.size.toString(), "Alertas de existencias", "analytics",
                         MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant, Modifier.weight(1f))
