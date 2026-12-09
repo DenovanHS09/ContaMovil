@@ -979,7 +979,35 @@ fun AjustesScreen(
         editarPerfil -> PerfilEmpresarialScreen(onVolver = { editarPerfil = false })
         verNormativa -> NormativaScreen(onVolver = { verNormativa = false })
         else -> Scaffold(topBar = {
-            TopAppBar(title = { Text(categoria ?: "Configuración") }, navigationIcon = {
+            TopAppBar(title = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    androidx.compose.material3.Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        ContaMovilIcon(
+                            if (categoria == null) "settings" else "sliders",
+                            modifier = Modifier.padding(8.dp).size(22.dp),
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            secondaryTint = MaterialTheme.colorScheme.secondary,
+                            contentDescription = null
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(categoria ?: "Configuración", fontWeight = FontWeight.Bold)
+                        if (categoria == null) {
+                            Text(
+                                "Personaliza y administra tu aplicación",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }, navigationIcon = {
                 if (categoria != null) BotonVolverCircular(onClick = { categoria = null })
             })
         }) { padding ->

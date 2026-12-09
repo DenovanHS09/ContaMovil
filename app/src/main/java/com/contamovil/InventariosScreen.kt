@@ -377,7 +377,10 @@ fun InventariosScreen(
             )
         }
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        Column(
+            Modifier.fillMaxSize().padding(padding),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
             val pestanas = listOf("Resumen", "Productos", "Almacenes", "Existencias", "Movimientos", "Clientes", "Precios")
             ScrollableTabRow(
                 selectedTabIndex = pestanas.indexOf(pestana),
@@ -678,8 +681,12 @@ private fun CatalogoProductos(
         if (productos.isEmpty()) TextoVacio("Registra el catálogo de productos para comenzar.")
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(productos, key = { it.id }) { producto ->
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(producto.nombre, style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold)
                         Text("${producto.codigo} · ${producto.unidadMedida}",
