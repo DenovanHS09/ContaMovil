@@ -21,6 +21,8 @@ class ContaMovilIconosTest {
             "accounting" to "calculator",
             "invoice" to "file-invoice",
             "inventory" to "package",
+            "warehouse" to "building-warehouse",
+            "receipt" to "receipt",
             "company" to "building",
             "factory" to "building-factory",
             "assets" to "briefcase",
