@@ -155,9 +155,6 @@ fun PanelModulosScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     AccesoInicio("Contabilidad", "accounting", onAbrirContabilidad, Modifier.weight(1f))
                     AccesoInicio("Inventarios", "inventory", onAbrirInventarios, Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    AccesoInicio("Informes", "analytics", onAbrirContabilidad, Modifier.weight(1f))
                     AccesoInicio("Configuración", "settings", onAbrirAjustes, Modifier.weight(1f))
                 }
             }
