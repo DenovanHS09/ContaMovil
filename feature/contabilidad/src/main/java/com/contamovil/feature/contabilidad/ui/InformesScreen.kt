@@ -279,7 +279,7 @@ fun InformesScreen(vm: InformesViewModel = hiltViewModel()) {
 private fun DiarioVista(vm: InformesViewModel) {
     val lineas by vm.diario.collectAsStateWithLifecycle()
     if (lineas.isEmpty()) {
-        Text("No hay movimientos en el período.")
+        ContaMovilEmptyState("Sin movimientos en el período", "Prueba otro intervalo de fechas o registra comprobantes para consultar el libro diario.", icon = "analytics")
     } else {
         val grupos = remember(lineas) { lineas.groupBy { it.comprobanteId }.values.toList() }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -329,7 +329,7 @@ private fun MayorVista(vm: InformesViewModel) {
         }
         val m = mayor
         if (m == null) {
-            Text("Elige una cuenta para ver su libro mayor.")
+            ContaMovilEmptyState("Selecciona una cuenta", "Elige una cuenta para consultar sus movimientos y saldos en el libro mayor.", icon = "accounting")
         } else {
             Text("Saldo anterior: ${formatSaldo(m.saldoAnterior)}   (D = deudor, A = acreedor)")
             LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -377,7 +377,7 @@ private fun MayorVista(vm: InformesViewModel) {
 private fun BalanceVista(vm: InformesViewModel) {
     val filas by vm.balance.collectAsStateWithLifecycle()
     if (filas.isEmpty()) {
-        Text("No hay movimientos hasta esa fecha.")
+        ContaMovilEmptyState("Sin movimientos hasta esa fecha", "Selecciona otra fecha de corte o registra comprobantes para generar el balance.", icon = "analytics")
     } else {
         val saldoFinal = { f: com.contamovil.core.database.dao.FilaBalance ->
             f.saldoInicial + f.debitos - f.creditos
@@ -433,11 +433,11 @@ private fun SaldosVista(
 
     val d = datos
     if (d == null) {
-        Text("Pulsa Consultar para calcular los saldos.")
+        ContaMovilEmptyState("Consulta pendiente", "Pulsa Consultar para calcular los saldos del período seleccionado.", icon = "analytics")
         return
     }
     if (d.nodos.isEmpty()) {
-        Text("El plan de cuentas está vacío.")
+        ContaMovilEmptyState("Plan de cuentas vacío", "Carga o crea las cuentas contables antes de consultar los saldos.", icon = "accounting")
         return
     }
 

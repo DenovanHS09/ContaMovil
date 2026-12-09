@@ -48,6 +48,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.contamovil.feature.contabilidad.ui.ContaMovilIcon
+import com.contamovil.feature.contabilidad.ui.ContaMovilEmptyState
 import com.contamovil.core.database.dao.AlmacenInventarioDao
 import com.contamovil.core.database.dao.ClienteInventarioDao
 import com.contamovil.core.database.dao.ExistenciaInventarioDao
@@ -993,11 +994,11 @@ private fun ExistenciaCard(fila: com.contamovil.core.database.dao.ExistenciaResu
 
 @Composable
 private fun TextoVacio(texto: String) {
-    Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Sin registros", style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold)
-        Text(texto, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    ContaMovilEmptyState(
+        title = "Sin registros",
+        description = texto,
+        icon = "inventory"
+    )
 }
 
 @Composable

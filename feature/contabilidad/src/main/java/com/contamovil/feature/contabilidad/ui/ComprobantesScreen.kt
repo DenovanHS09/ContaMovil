@@ -109,10 +109,13 @@ fun ComprobantesScreen(
         }
     ) { padding ->
         if (lista.isEmpty()) {
-            Text(
-                "Aún no hay comprobantes. Toca + para registrar el primero.",
-                modifier = Modifier.padding(padding).padding(16.dp)
-            )
+            Column(Modifier.padding(padding).padding(16.dp)) {
+                ContaMovilEmptyState(
+                    title = "Todavía no hay comprobantes",
+                    description = "Toca + para registrar el primero y comenzar el historial contable.",
+                    icon = "receipt"
+                )
+            }
         } else {
             LazyColumn(
                 Modifier.padding(padding),

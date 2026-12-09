@@ -128,7 +128,7 @@ fun NormativaScreen(onVolver: () -> Unit, vm: NormativaViewModel = hiltViewModel
 private fun NormasVista(vm: NormativaViewModel) {
     val normas by vm.normas.collectAsStateWithLifecycle()
     if (normas.isEmpty()) {
-        Text("No hay disposiciones cargadas o todavía se están consultando.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ContaMovilEmptyState("Sin disposiciones disponibles", "No hay disposiciones cargadas o todavía se están consultando.", icon = "document")
     } else {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(normas, key = { it.id }) { n ->
@@ -226,7 +226,7 @@ private fun CuentaVista(vm: NormativaViewModel) {
 
         val lista = versiones
         if (lista != null && lista.isEmpty()) {
-            Text("No hay versiones registradas para esa cuenta en esa fecha.")
+            ContaMovilEmptyState("Sin versiones para esta consulta", "No hay versiones normativas registradas para esa cuenta en la fecha seleccionada.", icon = "search")
         } else if (lista != null) {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(lista, key = { it.id }) { v ->
@@ -268,7 +268,7 @@ private fun CuentaVista(vm: NormativaViewModel) {
 private fun RevisionesVista(vm: NormativaViewModel) {
     val revisiones by vm.revisiones.collectAsStateWithLifecycle()
     if (revisiones.isEmpty()) {
-        Text("Aún no hay revisiones registradas. Cada corrección de datos normativos queda anotada aquí, con su valor anterior.")
+        ContaMovilEmptyState("Sin revisiones registradas", "Cada corrección de datos normativos quedará anotada aquí junto con su valor anterior.", icon = "document")
     } else {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(revisiones, key = { it.id }) { r ->
