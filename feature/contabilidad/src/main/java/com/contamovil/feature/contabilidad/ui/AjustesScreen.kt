@@ -150,6 +150,18 @@ private fun AjustesCategoriaScreen(
     var mostrarSelectorNomenclador by rememberSaveable { mutableStateOf(false) }
     val perfil by vm.perfilCompleto.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val exportarDiagnostico = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        if (uri != null) {
+            val correcto = DiagnosticoLocal.exportar(context, uri)
+            Toast.makeText(
+                context,
+                if (correcto) "Registro técnico exportado." else "No se pudo exportar el registro técnico.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
     val apariencia = AparienciaPreferencias.config
     var destinoRespaldo by remember { mutableStateOf<Uri?>(null) }
     var mostrarClaveExportacion by remember { mutableStateOf(false) }
@@ -540,7 +552,10 @@ private fun AjustesCategoriaScreen(
             ACERCA -> {
                 when {
                     verLicencias -> LicenciasCodigoAbiertoScreen(onVolver = { verLicencias = false })
-                    verDiagnostico -> DiagnosticoScreen(onVolver = { verDiagnostico = false })
+                    verDiagnostico -> DiagnosticoScreen(
+                        onVolver = { verDiagnostico = false },
+                        onExportar = { exportarDiagnostico.launch("contamovil-diagnostico.txt") }
+                    )
                     else -> {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Card(
@@ -799,22 +814,10 @@ private fun AjustesCategoriaScreen(
 
 
 @Composable
-private fun DiagnosticoScreen(onVolver: () -> Unit) {
+private fun DiagnosticoScreen(onVolver: () -> Unit, onExportar: () -> Unit) {
     val context = LocalContext.current
     var resumen by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(Unit) { resumen = DiagnosticoLocal.resumen(context) }
-    val exportar = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("text/plain")
-    ) { uri ->
-        if (uri != null) {
-            val correcto = DiagnosticoLocal.exportar(context, uri)
-            Toast.makeText(
-                context,
-                if (correcto) "Registro técnico exportado." else "No se pudo exportar el registro técnico.",
-                Toast.LENGTH_LONG
-            ).show()
-        }
-    }
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -837,7 +840,7 @@ private fun DiagnosticoScreen(onVolver: () -> Unit) {
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Actualizar estado") }
                 Button(
-                    onClick = { exportar.launch("contamovil-diagnostico.txt") },
+                    onClick = onExportar,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Exportar registro técnico") }
             }
