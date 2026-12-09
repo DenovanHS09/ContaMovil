@@ -17,7 +17,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import com.contamovil.feature.contabilidad.ui.ContaMovilIcon\nimport com.contamovil.feature.contabilidad.ui.LocalContaMovilSpacingScale
+import com.contamovil.feature.contabilidad.ui.ContaMovilIcon
+import com.contamovil.feature.contabilidad.ui.LocalContaMovilSpacingScale
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,7 +59,8 @@ fun PanelModulosScreen(
     onAbrirInventarios: () -> Unit,
     onAbrirAjustes: () -> Unit
 ) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+    val spacingScale = LocalContaMovilSpacingScale.current
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp * spacingScale)) {
         Spacer(Modifier.height(12.dp * spacingScale))
         Row(
             Modifier.fillMaxWidth(),
