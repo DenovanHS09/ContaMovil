@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.contamovil.feature.contabilidad.data.nombreVisible
+import com.contamovil.feature.contabilidad.data.DiagnosticoLocal
 import com.contamovil.feature.contabilidad.export.PDF_CLASICA
 import com.contamovil.feature.contabilidad.export.PDF_COMPACTA
 import com.contamovil.feature.contabilidad.export.PDF_INSTITUCIONAL
@@ -115,6 +116,7 @@ private const val INFORMES = "Informes y documentos"
 private const val ACTUALIZACIONES = "Actualizaciones"
 private const val RESPALDOS = "Datos y respaldos"
 private const val ACERCA = "Acerca de ContaMovil"
+private const val DIAGNOSTICO = "Diagnóstico"
 
 private data class CategoriaAjustes(val titulo: String, val descripcion: String, val icono: String)
 private val categoriasAjustes = listOf(
@@ -122,7 +124,8 @@ private val categoriasAjustes = listOf(
     CategoriaAjustes(APARIENCIA, "Tema, tamaño de texto y tipografía", "palette"),
     CategoriaAjustes(ACTUALIZACIONES, "Versiones estables, preliminares y novedades", "refresh"),
     CategoriaAjustes(RESPALDOS, "Crear y restaurar copias de seguridad", "backup"),
-    CategoriaAjustes(ACERCA, "Información de la aplicación y del proyecto", "info")
+    CategoriaAjustes(ACERCA, "Información de la aplicación y del proyecto", "info"),
+    CategoriaAjustes(DIAGNOSTICO, "Consultar y exportar eventos técnicos sin datos contables", "info")
 )
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -435,6 +438,7 @@ private fun AjustesCategoriaScreen(
                 }
             }
             ACTUALIZACIONES -> ActualizadorGitHub()
+            DIAGNOSTICO -> DiagnosticoScreen()
             RESPALDOS -> {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
@@ -772,6 +776,54 @@ private fun AjustesCategoriaScreen(
                 mostrarSelectorNomenclador = false
             },
             onCerrar = { mostrarSelectorNomenclador = false }
+        )
+    }
+}
+
+
+@Composable
+private fun DiagnosticoScreen() {
+    val context = LocalContext.current
+    var resumen by remember { mutableStateOf(DiagnosticoLocal.resumen(context)) }
+    val exportar = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        if (uri != null) {
+            val correcto = DiagnosticoLocal.exportar(context, uri)
+            Toast.makeText(
+                context,
+                if (correcto) "Registro técnico exportado." else "No se pudo exportar el registro técnico.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Card {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Diagnóstico técnico", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "ContaMovil registra únicamente códigos de eventos y componentes. No incluye importes, comprobantes, nombres, contraseñas, claves ni mensajes privados.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(resumen, style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(
+                    onClick = { resumen = DiagnosticoLocal.resumen(context) },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Actualizar estado") }
+                Button(
+                    onClick = { exportar.launch("contamovil-diagnostico.txt") },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Exportar registro técnico") }
+            }
+        }
+        Text(
+            "El registro se conserva dentro del almacenamiento privado de la aplicación, no se incluye en los respaldos CMBK y se limita automáticamente para evitar crecer sin control. La exportación solo ocurre cuando la solicitas.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
