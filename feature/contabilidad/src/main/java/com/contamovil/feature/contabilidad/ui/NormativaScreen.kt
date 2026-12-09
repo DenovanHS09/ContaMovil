@@ -61,7 +61,29 @@ fun NormativaScreen(onVolver: () -> Unit, vm: NormativaViewModel = hiltViewModel
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Normativa del nomenclador", modifier = Modifier.semantics { heading() }) },
+                title = {
+                    Row(
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        androidx.compose.material3.Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            ContaMovilIcon(
+                                "document",
+                                modifier = Modifier.padding(8.dp),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                secondaryTint = MaterialTheme.colorScheme.secondary,
+                                contentDescription = null
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text("Normativa", modifier = Modifier.semantics { heading() }, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                            Text("Nomenclador y revisiones", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onVolver) {
                         ContaMovilIcon("close", tint = MaterialTheme.colorScheme.onSurface, contentDescription = "Cerrar")
@@ -79,7 +101,16 @@ fun NormativaScreen(onVolver: () -> Unit, vm: NormativaViewModel = hiltViewModel
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 listOf("Normas", "Cambios", "Cuenta", "Revisiones", "Auditoría").forEachIndexed { i, titulo ->
-                    FilterChip(selected = vista == i, onClick = { vista = i }, label = { Text(titulo) })
+                    FilterChip(
+                        selected = vista == i,
+                        onClick = { vista = i },
+                        label = {
+                            Text(
+                                titulo,
+                                fontWeight = if (vista == i) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium
+                            )
+                        }
+                    )
                 }
             }
             when (vista) {

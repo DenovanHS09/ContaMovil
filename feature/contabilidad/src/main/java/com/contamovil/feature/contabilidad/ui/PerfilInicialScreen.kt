@@ -53,7 +53,11 @@ fun PerfilInicialScreen(vm: PerfilInicialViewModel = hiltViewModel()) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ContaMovilIcon("company", modifier = Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary, secondaryTint = MaterialTheme.colorScheme.secondary)
+                    Text("CONFIGURACIÓN INICIAL", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                }
                 Text("Configuremos tu negocio", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
                 Text(
                     "Estos datos identifican la entidad y permiten preparar la configuración contable. Las asignaciones normativas que aún requieren comprobación quedarán pendientes.",
