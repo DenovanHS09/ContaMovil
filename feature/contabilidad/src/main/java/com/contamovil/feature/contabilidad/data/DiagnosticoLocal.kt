@@ -25,11 +25,13 @@ object DiagnosticoLocal {
 
     fun registrar(context: Context, evento: Evento, componente: String) {
         synchronized(lock) {
-            runCatching {
+            try {
                 val file = File(context.noBackupFilesDir, FILE_NAME)
                 file.parentFile?.mkdirs()
                 file.appendText(entrada(System.currentTimeMillis(), evento, componente))
                 limitarTamano(file)
+            } catch (_: Exception) {
+                // Un fallo del diagnóstico nunca debe afectar a la operación principal.
             }
         }
     }
@@ -44,7 +46,7 @@ object DiagnosticoLocal {
             true
         } catch (_: IOException) {
             false
-        } catch (_: SecurityException) {
+        } catch (_: Exception) {
             false
         }
     }
