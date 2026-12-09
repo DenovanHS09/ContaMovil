@@ -80,7 +80,7 @@ fun PanelModulosScreen(
                         ) {
                             androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
                                 ContaMovilIcon(
-                                    "company",
+                                    "quantum",
                                     modifier = Modifier.size(25.dp),
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     secondaryTint = MaterialTheme.colorScheme.secondary
