@@ -20,7 +20,12 @@ class ContaMovilApp : Application() {
         val manejadorAnterior = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             DiagnosticoLocal.registrar(this, DiagnosticoLocal.Evento.APP_UNCAUGHT, "app")
-            manejadorAnterior?.uncaughtException(thread, error)
+            if (manejadorAnterior != null) {
+                manejadorAnterior.uncaughtException(thread, error)
+            } else {
+                android.os.Process.killProcess(android.os.Process.myPid())
+                kotlin.system.exitProcess(10)
+            }
         }
         // Carga la normativa y completa las cuentas de la Res. 407/2019 (solo añade; es idempotente)
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
