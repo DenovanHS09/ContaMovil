@@ -146,6 +146,14 @@ fun ContaMovilIcon(
                     circle(8f,17f,0.7f); circle(12f,17f,0.7f)
                 }
                 "chevron-right" -> { path(9f,5f,16f,12f,9f,19f); accentPath(9f,5f,16f,12f,9f,19f) }
+                "quantum" -> {
+                    rect(2.5f, 2.5f, 10.5f, 10.5f, 2f)
+                    accentRect(13.5f, 2.5f, 21.5f, 10.5f, 2f)
+                    rect(8f, 13.5f, 16f, 21.5f, 2f)
+                    line(10.5f, 6.5f, 13.5f, 6.5f)
+                    accentLine(8f, 10.5f, 10f, 13.5f)
+                    accentLine(16f, 13.5f, 18f, 10.5f)
+                }
                 "back" -> {
                     path(14f,5f,7f,12f,14f,19f); line(7.5f,12f,21f,12f); accentPath(14f,5f,7f,12f,14f,19f)
                 }
