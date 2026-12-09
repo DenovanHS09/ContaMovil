@@ -56,3 +56,29 @@ Se mantienen intactos Room, SQLCipher, claves, CMBK, migraciones y reglas contab
 - APK Release firmado mediante el workflow manual de validación.
 - Dispositivo: cuatro destinos, perfiles y paletas, formularios, TalkBack, escalas de texto, contraste, iconografía, modo compacto, revisión de máscara del launcher (circular, cuadrada y squircle) y operaciones normales.
 - No considerar finalizado el rediseño hasta cerrar los puntos pendientes de la matriz y la validación manual.
+
+
+## Actualización tras la prueba física de PR #69 — 9 de diciembre de 2026
+
+El usuario instaló y probó la APK generada desde la rama de la PR #69 y confirmó que la nueva iconografía Quantum se visualiza correctamente en el dispositivo. Esto cierra la comprobación física de iconos para esa compilación, sin extender el resultado a pantallas que no se han revisado visualmente.
+
+La prueba también detectó que el rediseño de interfaz todavía no cubre toda la aplicación. Por tanto, el estado de cierre de la etapa permanece **incompleto**.
+
+### Cobertura de interfaz que debe migrarse
+
+| Área / pantalla | Situación observada en el código de la rama | Trabajo pendiente |
+|---|---|---|
+| Inicio / panel principal | Rediseñado en `PanelModulosScreen.kt`; la APK confirma la iconografía | Validar el diseño completo en claro/oscuro y escalas de texto. |
+| Navegación principal | Cuatro destinos y persistencia de estado ya implementados | Revisar coherencia visual y comportamiento en todas las secciones. |
+| Contabilidad | Existen componentes Quantum compartidos; varias vistas mantienen estructuras Material 3 anteriores | Migrar de forma coherente listados, formularios, cabeceras, acciones y estados. |
+| Inventarios | Pantalla funcional con estructura visual propia y componentes Material 3 | Aplicar el sistema Quantum a productos, almacenes, existencias, movimientos, precios y formularios sin alterar operaciones. |
+| Informes | Pantalla funcional con pestañas, filtros, fechas, resultados y exportación | Unificar cabecera, filtros, tarjetas, tablas/listados, vacíos, errores y acciones de exportación. |
+| Ajustes | Secciones funcionales para empresa, apariencia, actualizaciones, respaldos y acerca de | Unificar categorías, navegación interna, formularios, diálogos y estados de procesos. |
+| Perfil empresarial e inicial | Formularios funcionales con componentes Material 3 | Migrar jerarquía visual, campos, selección de opciones, carga de logotipo y validación. |
+| Diálogos y flujos internos | Conviven patrones de distintas etapas del proyecto | Normalizar confirmaciones, errores, progreso, selectores y acciones destructivas. |
+
+### Criterio para la siguiente implementación
+
+La migración debe realizarse por bloques funcionales completos y conservar el comportamiento actual. No se deben reemplazar componentes de forma mecánica ni alterar ViewModels, repositorios, reglas contables, Room, SQLCipher o respaldos por motivos puramente visuales.
+
+Cada bloque debe incluir revisión de estados vacíos, carga, error y éxito; accesibilidad y escalas de texto; tema claro/oscuro y paletas configurables; y pruebas de regresión pertinentes. La etapa solo se considerará cerrada cuando todas las áreas de la aplicación hayan sido revisadas, no únicamente Inicio y los iconos.
