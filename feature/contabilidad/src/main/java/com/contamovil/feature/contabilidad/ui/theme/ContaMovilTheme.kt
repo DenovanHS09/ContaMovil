@@ -32,67 +32,67 @@ private tailrec fun Context.buscarActivity(): Activity? = when (this) {
     else -> null
 }
 
-/** Paleta oficial de ContaMovil. Mantener los colores de producto centralizados aquí. */
+/** Quantum color system. Legacy user-selected palettes remain supported. */
 private val ContaMovilLightColors = lightColorScheme(
-    primary = Color(0xFF087F7B),
+    primary = Color(0xFF087F8C),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFC6F1ED),
-    onPrimaryContainer = Color(0xFF00201E),
-    secondary = Color(0xFF183653),
+    primaryContainer = Color(0xFFC9F6F8),
+    onPrimaryContainer = Color(0xFF062B30),
+    secondary = Color(0xFF6654E8),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFD7E7F8),
-    onSecondaryContainer = Color(0xFF102A43),
-    tertiary = Color(0xFF9A6500),
+    secondaryContainer = Color(0xFFE6E0FF),
+    onSecondaryContainer = Color(0xFF21175B),
+    tertiary = Color(0xFF8A5700),
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFFFDEA6),
-    onTertiaryContainer = Color(0xFF2D1B00),
+    tertiaryContainer = Color(0xFFFFE2B5),
+    onTertiaryContainer = Color(0xFF2B1900),
     error = Color(0xFFBA1A1A),
     onError = Color.White,
     errorContainer = Color(0xFFFFDAD6),
     onErrorContainer = Color(0xFF410002),
-    background = Color(0xFFF4F7F8),
-    onBackground = Color(0xFF17232D),
-    surface = Color(0xFFFFFEFF),
-    onSurface = Color(0xFF17232D),
-    surfaceVariant = Color(0xFFE6ECEF),
-    onSurfaceVariant = Color(0xFF4B5D68),
-    outline = Color(0xFF7B8B94),
-    outlineVariant = Color(0xFFC5D0D5),
-    inverseSurface = Color(0xFF29343B),
-    inverseOnSurface = Color(0xFFECF1F3),
-    inversePrimary = Color(0xFF80D5CE),
-    surfaceTint = Color(0xFF087F7B)
+    background = Color(0xFFE8EEF5),
+    onBackground = Color(0xFF111827),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF111827),
+    surfaceVariant = Color(0xFFDCE4EF),
+    onSurfaceVariant = Color(0xFF3D4B61),
+    outline = Color(0xFF68778D),
+    outlineVariant = Color(0xFFB8C4D4),
+    inverseSurface = Color(0xFF202C40),
+    inverseOnSurface = Color(0xFFE8EEF5),
+    inversePrimary = Color(0xFF24C6D9),
+    surfaceTint = Color(0xFF087F8C)
 )
 
 private val ContaMovilDarkColors = darkColorScheme(
-    primary = Color(0xFF80D5CE),
-    onPrimary = Color(0xFF003735),
-    primaryContainer = Color(0xFF00504C),
-    onPrimaryContainer = Color(0xFF9CF2E9),
-    secondary = Color(0xFFB7CBE0),
-    onSecondary = Color(0xFF21384F),
-    secondaryContainer = Color(0xFF354D65),
-    onSecondaryContainer = Color(0xFFD7E7F8),
-    tertiary = Color(0xFFFFB95C),
-    onTertiary = Color(0xFF4F2E00),
-    tertiaryContainer = Color(0xFF704400),
-    onTertiaryContainer = Color(0xFFFFDEA6),
+    primary = Color(0xFF24C6D9),
+    onPrimary = Color(0xFF111827),
+    primaryContainer = Color(0xFF164B58),
+    onPrimaryContainer = Color(0xFFC7F7FA),
+    secondary = Color(0xFFB7AAFF),
+    onSecondary = Color(0xFF17152C),
+    secondaryContainer = Color(0xFF40366F),
+    onSecondaryContainer = Color(0xFFE9E3FF),
+    tertiary = Color(0xFFFFC477),
+    onTertiary = Color(0xFF2B1900),
+    tertiaryContainer = Color(0xFF684000),
+    onTertiaryContainer = Color(0xFFFFE2B5),
     error = Color(0xFFFFB4AB),
     onError = Color(0xFF690005),
     errorContainer = Color(0xFF93000A),
     onErrorContainer = Color(0xFFFFDAD6),
-    background = Color(0xFF10191F),
-    onBackground = Color(0xFFE0E8EC),
-    surface = Color(0xFF172229),
-    onSurface = Color(0xFFE0E8EC),
-    surfaceVariant = Color(0xFF34434B),
-    onSurfaceVariant = Color(0xFFC0CDD3),
-    outline = Color(0xFF8999A1),
-    outlineVariant = Color(0xFF45545C),
-    inverseSurface = Color(0xFFE0E8EC),
-    inverseOnSurface = Color(0xFF29343B),
-    inversePrimary = Color(0xFF006A66),
-    surfaceTint = Color(0xFF80D5CE)
+    background = Color(0xFF111827),
+    onBackground = Color(0xFFE8EEF5),
+    surface = Color(0xFF202C40),
+    onSurface = Color(0xFFE8EEF5),
+    surfaceVariant = Color(0xFF34445D),
+    onSurfaceVariant = Color(0xFFC3CDDC),
+    outline = Color(0xFF8796AC),
+    outlineVariant = Color(0xFF4B5A70),
+    inverseSurface = Color(0xFFE8EEF5),
+    inverseOnSurface = Color(0xFF202C40),
+    inversePrimary = Color(0xFF087F8C),
+    surfaceTint = Color(0xFF24C6D9)
 )
 
 private val ContaMovilShapes = Shapes(
@@ -168,17 +168,19 @@ fun ContaMovilTheme(content: @Composable () -> Unit) {
         else -> isSystemInDarkTheme()
     }
     val acento = when (config.paleta) {
+        PALETA_TURQUESA -> Triple(Color(0xFF087F7B), Color(0xFFC6F1ED), Color(0xFF00201E))
         PALETA_AZUL -> Triple(Color(0xFF2864B4), Color(0xFFBFD7FF), Color(0xFF102E57))
-        PALETA_VIOLETA -> Triple(Color(0xFF7250A8), Color(0xFFE5D5FF), Color(0xFF32165C))
+        PALETA_VIOLETA -> Triple(Color(0xFF6654E8), Color(0xFFE6E0FF), Color(0xFF21175B))
         PALETA_VERDE -> Triple(Color(0xFF477A39), Color(0xFFD2EAC7), Color(0xFF173B12))
-        else -> Triple(Color(0xFF087F7B), Color(0xFFC6F1ED), Color(0xFF00201E))
+        else -> Triple(Color(0xFF087F8C), Color(0xFFC9F6F8), Color(0xFF062B30))
     }
     val paletaClara = ContaMovilLightColors.copy(primary = acento.first, primaryContainer = acento.second, onPrimaryContainer = acento.third, surfaceTint = acento.first)
     val acentoOscuro = when (config.paleta) {
+        PALETA_TURQUESA -> Triple(Color(0xFF80D5CE), Color(0xFF00504C), Color(0xFF9CF2E9))
         PALETA_AZUL -> Triple(Color(0xFF9FC5FF), Color(0xFF244A78), Color(0xFFD7E7FF))
-        PALETA_VIOLETA -> Triple(Color(0xFFD0B7FF), Color(0xFF503A73), Color(0xFFF0E7FF))
+        PALETA_VIOLETA -> Triple(Color(0xFFD0C6FF), Color(0xFF40366F), Color(0xFFE9E3FF))
         PALETA_VERDE -> Triple(Color(0xFFB0D99F), Color(0xFF31542A), Color(0xFFE0F3D7))
-        else -> Triple(Color(0xFF80D5CE), Color(0xFF00504C), Color(0xFF9CF2E9))
+        else -> Triple(Color(0xFF24C6D9), Color(0xFF164B58), Color(0xFFC7F7FA))
     }
     val paletaOscura = ContaMovilDarkColors.copy(
         primary = acentoOscuro.first,
