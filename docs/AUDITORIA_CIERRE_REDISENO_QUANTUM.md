@@ -21,7 +21,7 @@ Este documento separa implementación comprobable en código de validación visu
 | Semántica accesible | Parcial | PR #67 añadió encabezados y estados en Inicio, módulos, comprobantes, cuentas, normativa e inventarios. Esta PR amplía encabezados y regiones de error en perfiles e informes. |
 | Contraste WCAG | Pendiente de auditoría completa | El perfil Alto contraste modifica colores principales y superficies de texto, pero no hay aún una prueba automatizada que recorra todas las parejas de texto/superficie y estados. |
 | Privacidad visual | Parcial | Hay protección de datos y diagnóstico local seguro; falta recorrer pantallas sensibles para comprobar ocultación y exposición en capturas/vistas previas. |
-| Movimiento reducido | Pendiente | No se encontró una política global que respete la preferencia del sistema para reducir animaciones. |
+| Movimiento reducido | Pendiente | No se ha verificado todavía una política global que respete la preferencia del sistema para reducir animaciones; requiere revisión específica y prueba en dispositivo. |
 | Adaptación responsive | Parcial | Panel de módulos usa cuadrícula adaptativa; formularios/listados aún requieren revisión con anchuras y escalas grandes. |
 | Identidad gráfica / launcher | Implementado, verificación visual pendiente | Existen recursos de launcher y un recurso de marca en `branding/`; confirmar coherencia y legibilidad en dispositivo, sin regenerar el símbolo innecesariamente. |
 | PDF e informes | Funcionalidad existente | Plantillas Clásica, Institucional y Compacta, papel y orientación ya configurables. No ampliar personalización PDF en este bloque. |
