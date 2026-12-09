@@ -24,14 +24,15 @@ import zed.rainxch.rikkaicons.tokens.*
  * bajo el contorno Outline, manteniendo contraste, legibilidad y accesibilidad.
  */
 internal fun tokenContaMovilIcon(name: String): IconToken = when (name) {
-    "accounting" -> RikkaIcons.Receipt
+    "accounting" -> IconToken("calculator")
     "inventory" -> RikkaIcons.Package
     "people" -> RikkaIcons.Users
     "payments" -> RikkaIcons.CreditCard
-    "invoice" -> RikkaIcons.Receipt
-    "factory", "company" -> RikkaIcons.Store
-    "assets" -> RikkaIcons.FileText
-    "analytics" -> RikkaIcons.Table
+    "invoice" -> IconToken("file-invoice")
+    "factory" -> IconToken("building-factory")
+    "company" -> IconToken("building")
+    "assets" -> IconToken("briefcase")
+    "analytics" -> IconToken("chart-bar")
     "palette" -> RikkaIcons.Sliders
     "refresh" -> RikkaIcons.Refresh
     "backup" -> RikkaIcons.Database
