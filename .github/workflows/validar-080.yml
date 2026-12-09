@@ -35,11 +35,11 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v7
 
-      - name: Configurar Java 17
+      - name: Configurar JDK 21 para dependencias y Gradle
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v4
