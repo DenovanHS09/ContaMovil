@@ -71,7 +71,7 @@ fun PerfilInicialScreen(vm: PerfilInicialViewModel = hiltViewModel()) {
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Identidad", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                    Text("Identidad", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                     OutlinedTextField(
                         value = s.nombre, onValueChange = vm::nombre,
                         label = { Text("Nombre o razón social *") }, modifier = Modifier.fillMaxWidth(),
