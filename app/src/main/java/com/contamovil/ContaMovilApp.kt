@@ -19,7 +19,12 @@ class ContaMovilApp : Application() {
         super.onCreate()
         val manejadorAnterior = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
-            DiagnosticoLocal.registrar(this, DiagnosticoLocal.Evento.APP_UNCAUGHT, "app")
+            DiagnosticoLocal.registrarExcepcion(
+                this,
+                DiagnosticoLocal.Evento.APP_UNCAUGHT,
+                error,
+                "app"
+            )
             if (manejadorAnterior != null) {
                 manejadorAnterior.uncaughtException(thread, error)
             } else {
@@ -30,7 +35,14 @@ class ContaMovilApp : Application() {
         // Carga la normativa y completa las cuentas de la Res. 407/2019 (solo añade; es idempotente)
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             runCatching { normativa.inicializar() }
-                .onFailure { DiagnosticoLocal.registrar(this@ContaMovilApp, DiagnosticoLocal.Evento.APP_STARTUP_FAILED, "normativa") }
+                .onFailure {
+                    DiagnosticoLocal.registrarExcepcion(
+                        this@ContaMovilApp,
+                        DiagnosticoLocal.Evento.APP_STARTUP_FAILED,
+                        it,
+                        "normativa"
+                    )
+                }
         }
     }
 }
