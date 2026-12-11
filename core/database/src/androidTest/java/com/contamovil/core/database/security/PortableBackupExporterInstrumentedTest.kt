@@ -109,7 +109,7 @@ class PortableBackupExporterInstrumentedTest {
     }
 
     @Test
-    fun cicloCmbkV11_exportaImportaYRoomReabreInventarioCompleto() {
+    fun cicloCmbkV12_exportaImportaYRoomReabreInventarioCompleto() {
         val sourceRoom = Room.databaseBuilder(
             context,
             AppDatabase::class.java,
@@ -137,13 +137,13 @@ class PortableBackupExporterInstrumentedTest {
             )
             database.execSQL(
                 "INSERT INTO detalles_movimiento_inventario " +
-                    "(id,movimientoId,productoId,cantidadMilli,costoUnitarioCentavos,precioUnitarioCentavos) " +
-                    "VALUES (1,1,1,850000,1478,NULL)"
+                    "(id,movimientoId,productoId,cantidadMilli,costoUnitarioCentavos,precioUnitarioCentavos,cantidadE5,costoUnitarioMicroCentavos) " +
+                    "VALUES (1,1,1,850000,1478,NULL,85000000,1478000000)"
             )
             database.execSQL(
                 "INSERT INTO existencias " +
-                    "(id,productoId,almacenId,cantidadMilli,minimoMilli,costoPromedioCentavos,actualizadoEn) " +
-                    "VALUES (1,1,1,850000,0,1478,1002)"
+                    "(id,productoId,almacenId,cantidadMilli,minimoMilli,costoPromedioCentavos,actualizadoEn,cantidadE5,minimoE5,costoPromedioMicroCentavos) " +
+                    "VALUES (1,1,1,850000,0,1478,1002,85000000,0,1478000000)"
             )
             database.execSQL(
                 "INSERT INTO inventario_configuracion (id,fechaOperativa,actualizadoEn) VALUES (1,22000,1003)"
@@ -152,16 +152,16 @@ class PortableBackupExporterInstrumentedTest {
             sourceRoom.close()
         }
 
-        migrator.convert(sqliteSource, encryptedSource, databaseKey, 11)
+        migrator.convert(sqliteSource, encryptedSource, databaseKey, 12)
         val exportPassword = backupPassword.copyOf()
         val exported = exporter.exportBackup(
             encryptedSource,
             portableBackup,
             exportPassword,
             databaseKey,
-            11
+            12
         )
-        assertEquals(11, exported.schemaVersion)
+        assertEquals(12, exported.schemaVersion)
         assertTrue(exportPassword.all { it == Char.MIN_VALUE })
 
         val destinationEncrypted = File(directory, "imported-encrypted.db")
@@ -173,16 +173,16 @@ class PortableBackupExporterInstrumentedTest {
                 destinationEncrypted,
                 importPassword,
                 destinationKey,
-                11
+                12
             )
-            assertEquals(11, imported.schemaVersion)
+            assertEquals(12, imported.schemaVersion)
             assertTrue(importPassword.all { it == Char.MIN_VALUE })
 
             migrator.exportPlaintext(
                 destinationEncrypted,
                 decryptedBackup,
                 destinationKey,
-                11
+                12
             )
 
             // Reabrir con Room comprueba también el identity hash y el esquema v11,
@@ -194,9 +194,9 @@ class PortableBackupExporterInstrumentedTest {
             ).allowMainThreadQueries().build()
             try {
                 val restored = restoredRoom.openHelper.writableDatabase
-                assertEquals(11, restored.version)
+                assertEquals(12, restored.version)
                 restored.query(
-                    "SELECT m.numeroControl,c.descripcion,d.cantidadMilli,e.costoPromedioCentavos " +
+                    "SELECT m.numeroControl,c.descripcion,d.cantidadE5,e.costoPromedioMicroCentavos " +
                         "FROM movimientos_inventario m " +
                         "JOIN conceptos_inventario c ON c.id=m.conceptoId " +
                         "JOIN detalles_movimiento_inventario d ON d.movimientoId=m.id " +
@@ -206,8 +206,8 @@ class PortableBackupExporterInstrumentedTest {
                     assertTrue(cursor.moveToFirst())
                     assertEquals("00015", cursor.getString(0))
                     assertEquals("Compra a proveedor", cursor.getString(1))
-                    assertEquals(850000L, cursor.getLong(2))
-                    assertEquals(1478L, cursor.getLong(3))
+                    assertEquals(85000000L, cursor.getLong(2))
+                    assertEquals(1478000000L, cursor.getLong(3))
                 }
                 restored.query(
                     "SELECT fechaOperativa FROM inventario_configuracion WHERE id=1"
