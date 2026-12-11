@@ -108,10 +108,9 @@ class MigracionesInstrumentedTest {
     fun cadena9A11RoomValidaEsquemaFinalYConservaHistorialDeInventario() {
         val nombre = "migracion-9-11-room-validada"
         val legacy = helper.createDatabase(nombre, 9)
+        MIGRACION_9_10.migrate(legacy)
         legacy.execSQL("INSERT INTO almacenes (id,codigo,nombre,activo,creadoEn) VALUES (1,'A-09','Almacén legado',1,900)")
         legacy.execSQL("INSERT INTO movimientos_inventario (id,numero,tipo,fecha,almacenDestinoId,creadoEn) VALUES (1,900,'ENTRADA',22000,1,901)")
-
-        MIGRACION_9_10.migrate(legacy)
         legacy.version = 10
         legacy.close()
 
