@@ -347,7 +347,7 @@ val MIGRACION_11_12 = object : Migration(11, 12) {
                     put("costoPromedioMicroCentavos", Math.multiplyExact(costo, 1_000_000L))
                 }
                 check(db.update(
-                    "existencias", values, androidx.sqlite.db.SupportSQLiteDatabase.CONFLICT_ABORT,
+                    "existencias", values, android.database.sqlite.SQLiteDatabase.CONFLICT_ABORT,
                     "id = ?", arrayOf(id.toString())
                 ) == 1) { "No se pudo convertir la existencia $id." }
             }
@@ -367,7 +367,7 @@ val MIGRACION_11_12 = object : Migration(11, 12) {
                 }
                 check(db.update(
                     "detalles_movimiento_inventario", values,
-                    androidx.sqlite.db.SupportSQLiteDatabase.CONFLICT_ABORT,
+                    android.database.sqlite.SQLiteDatabase.CONFLICT_ABORT,
                     "id = ?", arrayOf(id.toString())
                 ) == 1) { "No se pudo convertir el detalle $id." }
             }
