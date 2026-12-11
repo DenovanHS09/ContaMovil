@@ -65,6 +65,7 @@ import com.contamovil.core.database.entity.ClienteInventarioEntity
 import com.contamovil.core.database.entity.ListaPrecioEntity
 import com.contamovil.core.database.entity.PrecioProductoEntity
 import com.contamovil.core.database.entity.ProductoEntity
+import com.contamovil.core.database.inventory.InventarioPrecision
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
 import java.math.BigInteger
@@ -203,26 +204,28 @@ class InventariosViewModel @Inject constructor(
                     }
                     val ficha = productos.value.firstOrNull { it.id == productoId }
                         ?: throw IllegalArgumentException("Línea ${index + 1}: el producto ya no está disponible.")
-                    val cantidadMilli = BigDecimal(linea.cantidad.replace(',', '.'))
-                        .multiply(BigDecimal(1_000))
-                        .setScale(0, RoundingMode.UNNECESSARY)
-                        .longValueExact()
-                    require(cantidadMilli > 0L) {
-                        "Línea ${index + 1}: la cantidad debe ser mayor que cero."
-                    }
-                    require(ficha.permiteFraccion || cantidadMilli % 1_000L == 0L) {
+                    val cantidadE5 = InventarioPrecision.cantidadEscalada(
+                        BigDecimal(linea.cantidad.replace(',', '.'))
+                    )
+                    require(ficha.permiteFraccion || cantidadE5 % InventarioPrecision.QUANTITY_SCALE == 0L) {
                         "Línea ${index + 1}: este producto solo admite cantidades enteras."
                     }
-                    val costoCentavos = if (tipo == "ENTRADA" || tipo == "AJUSTE_POSITIVO") {
+                    val valorTotalCentavos = if (tipo == "ENTRADA" || tipo == "AJUSTE_POSITIVO") {
                         BigDecimal(linea.costo.replace(',', '.'))
                             .multiply(BigDecimal(100))
                             .setScale(0, RoundingMode.UNNECESSARY)
                             .longValueExact()
-                    } else 0L
-                    require(costoCentavos >= 0L) {
-                        "Línea ${index + 1}: el costo no puede ser negativo."
+                    } else null
+                    require(valorTotalCentavos == null || valorTotalCentavos >= 0L) {
+                        "Línea ${index + 1}: el valor total no puede ser negativo."
                     }
-                    NuevaLineaMovimiento(productoId, cantidadMilli, costoCentavos)
+                    NuevaLineaMovimiento(
+                        productoId = productoId,
+                        cantidadMilli = cantidadE5 / 100L,
+                        costoUnitarioCentavos = 0L,
+                        cantidadE5 = cantidadE5,
+                        valorTotalCentavos = valorTotalCentavos
+                    )
                 }
                 require(lineasNuevas.map { it.productoId }.distinct().size == lineasNuevas.size) {
                     "No repitas un producto en el mismo movimiento; consolida sus cantidades."
@@ -318,13 +321,13 @@ class InventariosViewModel @Inject constructor(
     fun actualizarMinimo(productoId: Long, almacenId: Long, valor: String) {
         viewModelScope.launch {
             try {
-                val minimo = BigDecimal(valor.replace(',', '.'))
-                    .multiply(BigDecimal(1_000))
+                val minimoE5 = BigDecimal(valor.replace(',', '.'))
+                    .multiply(BigDecimal(InventarioPrecision.QUANTITY_SCALE))
                     .setScale(0, RoundingMode.UNNECESSARY)
                     .longValueExact()
-                require(minimo >= 0L) { "El mínimo no puede ser negativo." }
+                require(minimoE5 >= 0L) { "El mínimo no puede ser negativo." }
                 existenciasDao.actualizarMinimo(
-                    productoId, almacenId, minimo, System.currentTimeMillis()
+                    productoId, almacenId, minimoE5, minimoE5 / 100L, System.currentTimeMillis()
                 ).also { filas ->
                     check(filas == 1) { "No se encontró el saldo que deseas actualizar." }
                 }
@@ -631,14 +634,16 @@ private fun ResumenInventario(
             }
         }
         item {
-            val valorEnMilicentavos = existencias.fold(BigInteger.ZERO) { total, fila ->
+            val valorNumerador = existencias.fold(BigInteger.ZERO) { total, fila ->
                 total.add(
-                    BigInteger.valueOf(fila.cantidadMilli)
-                        .multiply(BigInteger.valueOf(fila.costoPromedioCentavos))
-                )            }
-            val valorInventario = valorEnMilicentavos
-                .add(BigInteger.valueOf(500L))
-                .divide(BigInteger.valueOf(1_000L))
+                    BigInteger.valueOf(fila.cantidadE5)
+                        .multiply(BigInteger.valueOf(fila.costoPromedioMicroCentavos))
+                )
+            }
+            val divisor = BigInteger.valueOf(InventarioPrecision.QUANTITY_SCALE)
+                .multiply(BigInteger.valueOf(InventarioPrecision.MICRO_CENTAVOS_PER_CENTAVO))
+            val partes = valorNumerador.divideAndRemainder(divisor)
+            val valorInventario = (if (partes[1].shiftLeft(1) >= divisor) partes[0].add(BigInteger.ONE) else partes[0])
                 .longValueExact()
             IndicadorInventario(
                 "Valoración estimada",
@@ -803,7 +808,7 @@ private fun MinimoDialog(
     onGuardar: (String) -> Unit
 ) {
     var valor by rememberSaveable(existencia.productoId, existencia.almacenId) {
-        mutableStateOf(cantidadTexto(existencia.minimoMilli))
+        mutableStateOf(cantidadTextoE5(existencia.minimoE5))
     }
     ContaMovilDialog(
         onDismissRequest = onCerrar,
@@ -1071,7 +1076,7 @@ private fun HistorialMovimientos(
 
 @Composable
 private fun ExistenciaCard(fila: com.contamovil.core.database.dao.ExistenciaResumen) {
-    val bajo = fila.cantidadMilli <= fila.minimoMilli
+    val bajo = fila.cantidadE5 <= fila.minimoE5
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(fila.producto, style = MaterialTheme.typography.titleMedium,
@@ -1079,12 +1084,12 @@ private fun ExistenciaCard(fila: com.contamovil.core.database.dao.ExistenciaResu
             Text("${fila.codigo} · ${fila.almacen}",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Text("Disponible: ${cantidadTexto(fila.cantidadMilli)} ${fila.unidadMedida}")
+                Text("Disponible: ${cantidadTextoE5(fila.cantidadE5)} ${fila.unidadMedida}")
                 Text(if (bajo) "Bajo mínimo" else "Normal",
                     color = if (bajo) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelMedium)
             }
-            Text("Mínimo: ${cantidadTexto(fila.minimoMilli)} · Costo medio: ${dineroTexto(fila.costoPromedioCentavos)} CUP",
+            Text("Mínimo: ${cantidadTextoE5(fila.minimoE5)} · Costo medio: ${dineroTexto(InventarioPrecision.costoEnCentavos(fila.costoPromedioMicroCentavos))} CUP",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -1214,7 +1219,7 @@ private fun MovimientoDialog(
                                 OutlinedTextField(
                                     value = linea.costo,
                                     onValueChange = { lineas[index] = linea.copy(costo = it) },
-                                    label = { Text("Costo unitario (CUP)") },
+                                    label = { Text("Valor total de la entrada (CUP)") },
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -1295,7 +1300,10 @@ private fun SelectorIdInventario(
     }
 }
 
-private fun cantidadTexto(milli: Long): String =    BigDecimal.valueOf(milli, 3).stripTrailingZeros().toPlainString()
+private fun cantidadTexto(milli: Long): String = BigDecimal.valueOf(milli, 3).stripTrailingZeros().toPlainString()
+
+private fun cantidadTextoE5(escala: Long): String =
+    BigDecimal.valueOf(escala, 5).stripTrailingZeros().toPlainString()
 
 private fun dineroTexto(centavos: Long): String =
     BigDecimal.valueOf(centavos, 2).setScale(2, RoundingMode.HALF_UP).toPlainString()
