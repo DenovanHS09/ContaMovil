@@ -206,10 +206,21 @@ class InventarioDaoInstrumentedTest {
                 lineas = listOf(NuevaLineaMovimiento(producto, 2_000, 101))
             )
         )
+        val existencia = requireNotNull(db.existenciaInventarioDao().obtener(producto, almacen))
+        assertEquals(300_000L, existencia.cantidadE5)
+        assertEquals(100_666_667L, existencia.costoPromedioMicroCentavos)
         assertEquals(
             101L,
-            db.existenciaInventarioDao().obtener(producto, almacen)?.costoPromedioCentavos
+            existencia.costoPromedioCentavos
         )
+        db.openHelper.readableDatabase.query(
+            "SELECT costoUnitarioMicroCentavos FROM detalles_movimiento_inventario ORDER BY id"
+        ).use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(100_000_000L, cursor.getLong(0))
+            assertTrue(cursor.moveToNext())
+            assertEquals(101_000_000L, cursor.getLong(0))
+        }
     }
 
     @Test
