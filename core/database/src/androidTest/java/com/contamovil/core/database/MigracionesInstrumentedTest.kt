@@ -1,5 +1,6 @@
 package com.contamovil.core.database
 
+import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -101,5 +102,64 @@ class MigracionesInstrumentedTest {
         }
         db.query("PRAGMA foreign_key_check").use { cursor -> assertEquals(0, cursor.count) }
         db.close()
+    }
+
+    @Test
+    fun cadena9A11RoomValidaEsquemaFinalYConservaHistorialDeInventario() {
+        val nombre = "migracion-9-11-room-validada"
+        val legacy = helper.createDatabase(nombre, 9)
+        legacy.execSQL("INSERT INTO almacenes (id,codigo,nombre,activo,creadoEn) VALUES (1,'A-09','Almacén legado',1,900)")
+        legacy.execSQL("INSERT INTO movimientos_inventario (id,numero,tipo,fecha,almacenDestinoId,creadoEn) VALUES (1,900,'ENTRADA',22000,1,901)")
+
+        MIGRACION_9_10.migrate(legacy)
+        legacy.version = 10
+        legacy.close()
+
+        // La apertura con Room ejecuta 10->11 y compara el esquema resultante
+        // con la definición compilada de AppDatabase (incluidos índices y FK).
+        val room = Room.databaseBuilder(
+            InstrumentationRegistry.getInstrumentation().targetContext,
+            AppDatabase::class.java,
+            nombre
+        )
+            .addMigrations(MIGRACION_10_11)
+            .allowMainThreadQueries()
+            .build()
+
+        try {
+            val database = room.openHelper.writableDatabase
+            assertEquals(11, database.version)
+
+            database.query(
+                "SELECT numero, tipo, fecha, numeroControl, conceptoId FROM movimientos_inventario WHERE id = 1"
+            ).use { cursor ->
+                assertEquals(1, cursor.count)
+                cursor.moveToFirst()
+                assertEquals(900L, cursor.getLong(0))
+                assertEquals("ENTRADA", cursor.getString(1))
+                assertEquals(22000L, cursor.getLong(2))
+                assertTrue(cursor.isNull(3))
+                assertTrue(cursor.isNull(4))
+            }
+
+            database.execSQL(
+                "INSERT INTO conceptos_inventario (id,categoria,descripcion,activo,creadoEn) " +
+                    "VALUES (1,'ENTRADA','Compra heredada validada',1,902)"
+            )
+            database.execSQL("UPDATE movimientos_inventario SET conceptoId = 1 WHERE id = 1")
+            database.query(
+                "SELECT c.descripcion FROM movimientos_inventario m " +
+                    "INNER JOIN conceptos_inventario c ON c.id = m.conceptoId WHERE m.id = 1"
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("Compra heredada validada", cursor.getString(0))
+            }
+            database.query("PRAGMA foreign_key_check").use { cursor ->
+                assertEquals(0, cursor.count)
+            }
+        } finally {
+            room.close()
+            InstrumentationRegistry.getInstrumentation().targetContext.deleteDatabase(nombre)
+        }
     }
 }
