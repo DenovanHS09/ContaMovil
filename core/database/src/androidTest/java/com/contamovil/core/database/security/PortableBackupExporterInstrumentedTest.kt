@@ -50,7 +50,7 @@ class PortableBackupExporterInstrumentedTest {
 
     @After
     fun tearDown() {
-        backupPassword.fill('\\u0000')
+        backupPassword.fill(Char.MIN_VALUE)
         databaseKey.fill(0)
         directory.deleteRecursively()
     }
@@ -73,7 +73,7 @@ class PortableBackupExporterInstrumentedTest {
         assertTrue(metadata.plaintextLength > 0L)
         assertTrue(portableBackup.isFile && portableBackup.length() > 0L)
         assertArrayEquals("La base cifrada de origen no debe modificarse.", sourceBefore, encryptedSource.readBytes())
-        assertTrue("La contraseña entregada debe limpiarse.", password.all { it == '\\u0000' })
+        assertTrue("La contraseña entregada debe limpiarse.", password.all { it == Char.MIN_VALUE })
         assertFalse("No debe quedar SQLite temporal descifrado.", quedanTemporalesDescifrados())
 
         val restoredMetadata = backupCipher.decrypt(
@@ -162,7 +162,7 @@ class PortableBackupExporterInstrumentedTest {
             11
         )
         assertEquals(11, exported.schemaVersion)
-        assertTrue(exportPassword.all { it == '\\u0000' })
+        assertTrue(exportPassword.all { it == Char.MIN_VALUE })
 
         val destinationEncrypted = File(directory, "imported-encrypted.db")
         val destinationKey = ByteArray(32).also(SecureRandom()::nextBytes)
@@ -176,7 +176,7 @@ class PortableBackupExporterInstrumentedTest {
                 11
             )
             assertEquals(11, imported.schemaVersion)
-            assertTrue(importPassword.all { it == '\\u0000' })
+            assertTrue(importPassword.all { it == Char.MIN_VALUE })
 
             migrator.exportPlaintext(
                 destinationEncrypted,
@@ -246,7 +246,7 @@ class PortableBackupExporterInstrumentedTest {
             )
         }
 
-        assertTrue(password.all { it == '\\u0000' })
+        assertTrue(password.all { it == Char.MIN_VALUE })
         assertFalse(portableBackup.exists())
         assertFalse(quedanTemporalesDescifrados())
     }
@@ -266,7 +266,7 @@ class PortableBackupExporterInstrumentedTest {
             )
         }
 
-        assertTrue(password.all { it == '\\u0000' })
+        assertTrue(password.all { it == Char.MIN_VALUE })
         assertFalse(portableBackup.exists())
         assertFalse(quedanTemporalesDescifrados())
     }
@@ -289,7 +289,7 @@ class PortableBackupExporterInstrumentedTest {
         }
 
         assertArrayEquals(protectedContent, portableBackup.readBytes())
-        assertTrue(password.all { it == '\\u0000' })
+        assertTrue(password.all { it == Char.MIN_VALUE })
         assertFalse(quedanTemporalesDescifrados())
     }
 
@@ -312,7 +312,7 @@ class PortableBackupExporterInstrumentedTest {
         }
 
         assertTrue("Se esperaba rechazar una clave local que no tenga 256 bits.", failed)
-        assertTrue("La contraseña debe limpiarse incluso si falla la validación inicial.", password.all { it == '\\u0000' })
+        assertTrue("La contraseña debe limpiarse incluso si falla la validación inicial.", password.all { it == Char.MIN_VALUE })
         assertFalse(portableBackup.exists())
         assertFalse(quedanTemporalesDescifrados())
     }
