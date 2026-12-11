@@ -1219,7 +1219,7 @@ private fun MovimientoDialog(
                                 OutlinedTextField(
                                     value = linea.costo,
                                     onValueChange = { lineas[index] = linea.copy(costo = it) },
-                                    label = { Text("Valor total de la entrada (CUP)") },
+                                    label = { Text(if (tipo == "ENTRADA") "Valor total de la entrada (CUP)" else "Valor total del ajuste (CUP)") },
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth()
                                 )
