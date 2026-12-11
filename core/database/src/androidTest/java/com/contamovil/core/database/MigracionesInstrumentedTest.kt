@@ -5,6 +5,7 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,3 +77,30 @@ class MigracionesInstrumentedTest {
         db.close()
     }
 }
+
+
+    @Test
+    fun migracion10A11ConservaMovimientosYAgregaConfiguracionMonotonica() {
+        val nombre = "migracion-10-11"
+        val db = helper.createDatabase(nombre, 9)
+        MIGRACION_9_10.migrate(db)
+        db.execSQL("INSERT INTO almacenes (id,codigo,nombre,activo,creadoEn) VALUES (1,'A-01','Almacén histórico',1,100)")
+        db.execSQL("INSERT INTO movimientos_inventario (id,numero,tipo,fecha,almacenDestinoId,creadoEn) VALUES (1,15,'ENTRADA',21000,1,200)")
+        MIGRACION_10_11.migrate(db)
+
+        val tablas = mutableSetOf<String>()
+        db.query("SELECT name FROM sqlite_master WHERE type = 'table'").use { cursor ->
+            while (cursor.moveToNext()) tablas += cursor.getString(0)
+        }
+        assertTrue(tablas.contains("conceptos_inventario"))
+        assertTrue(tablas.contains("inventario_configuracion"))
+        db.query("SELECT numero, numeroControl, conceptoId FROM movimientos_inventario WHERE id = 1").use { cursor ->
+            assertEquals(1, cursor.count)
+            cursor.moveToFirst()
+            assertEquals(15L, cursor.getLong(0))
+            assertTrue(cursor.isNull(1))
+            assertTrue(cursor.isNull(2))
+        }
+        db.query("PRAGMA foreign_key_check").use { cursor -> assertEquals(0, cursor.count) }
+        db.close()
+    }
