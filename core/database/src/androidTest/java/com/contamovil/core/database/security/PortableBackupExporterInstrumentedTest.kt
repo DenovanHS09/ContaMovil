@@ -133,7 +133,7 @@ class PortableBackupExporterInstrumentedTest {
             database.execSQL(
                 "INSERT INTO movimientos_inventario " +
                     "(id,numero,tipo,fecha,almacenOrigenId,almacenDestinoId,clienteId,comprobanteId,referencia,observaciones,creadoEn,numeroControl,conceptoId) " +
-                    "VALUES (1,15,'ENTRADA',22000,NULL,1,NULL,NULL,'FAC-15','Entrada de inventario v11',1001,'00015',1)"
+                    "VALUES (1,15,'ENTRADA',22000,NULL,1,NULL,NULL,'FAC-15','Entrada de inventario v12',1001,'00015',1)"
             )
             database.execSQL(
                 "INSERT INTO detalles_movimiento_inventario " +
@@ -185,7 +185,7 @@ class PortableBackupExporterInstrumentedTest {
                 12
             )
 
-            // Reabrir con Room comprueba también el identity hash y el esquema v11,
+            // Reabrir con Room comprueba también el identity hash y el esquema v12,
             // no solo que el contenedor CMBK descifre bytes válidos.
             val restoredRoom = Room.databaseBuilder(
                 context,
