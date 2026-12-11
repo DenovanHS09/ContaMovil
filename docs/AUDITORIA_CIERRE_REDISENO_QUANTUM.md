@@ -153,3 +153,15 @@ Se adapta la consulta de normativa y el editor de partidas de comprobantes: en a
 Se centralizan los acentos de las cinco paletas y los esquemas de alto contraste para que la aplicación y las pruebas consuman exactamente los mismos valores. Se añade una prueba WCAG que comprueba las parejas de texto/superficie de los temas claro y oscuro, los acentos de cada paleta y los esquemas de alto contraste. El umbral de texto normal es 4.5:1.
 
 Esta prueba automatizada cubre los colores semánticos definidos por el tema; no sustituye la revisión visual de estados deshabilitados, transparencias, gráficos ni combinaciones introducidas por componentes externos.
+
+
+### Corrección de estados vacíos y navegación de Contabilidad — 11 de diciembre de 2026
+
+La revisión de capturas del dispositivo identificó un defecto en el componente compartido `ContaMovilEmptyState`: el icono se renderizaba sin una dimensión máxima explícita. Al medirlo dentro de `BoxWithConstraints`, podía ocupar todo el ancho disponible y convertirse en una ilustración desproporcionada, desplazando o tapando la información de estado.
+
+- Se fija el icono de estado vacío a 44 dp, con 10 dp de separación interior; la medida queda acotada antes de calcular el tamaño vectorial.
+- La corrección es compartida y alcanza las vistas que reutilizan el componente, incluidas Cuentas y Comprobantes.
+- Se refuerza la navegación superior de Contabilidad con iconos semánticos, destinos identificables y separador de superficie, manteniendo los cinco destinos y sus callbacks.
+- No se alteran datos, lógica contable, consultas, ViewModels ni persistencia.
+
+**Validación pendiente:** los checks deben ejecutarse sobre el nuevo commit y el usuario debe confirmar visualmente en el dispositivo que los estados vacíos ya no invaden el contenido. La migración global de menús continúa sujeta a revisión de cada pantalla y a las capturas adicionales que se aporten; esta corrección no se presenta como cierre total de la auditoría.
