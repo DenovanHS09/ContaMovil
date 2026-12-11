@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import java.math.BigInteger
 import java.time.DateTimeException
 import java.time.LocalDate
+import com.contamovil.core.database.inventory.InventarioPrecision
 
 @Dao
 interface ProductoInventarioDao {
@@ -59,7 +60,10 @@ data class ExistenciaResumen(
     val almacen: String,
     val cantidadMilli: Long,
     val minimoMilli: Long,
-    val costoPromedioCentavos: Long
+    val costoPromedioCentavos: Long,
+    val cantidadE5: Long,
+    val minimoE5: Long,
+    val costoPromedioMicroCentavos: Long
 )
 
 @Dao
@@ -67,7 +71,8 @@ interface ExistenciaInventarioDao {
     @Query("""
         SELECT e.productoId, p.codigo, p.nombre AS producto, p.unidadMedida,
                e.almacenId, a.nombre AS almacen, e.cantidadMilli, e.minimoMilli,
-               e.costoPromedioCentavos
+               e.costoPromedioCentavos, e.cantidadE5, e.minimoE5,
+               e.costoPromedioMicroCentavos
         FROM existencias e
         INNER JOIN productos p ON p.id = e.productoId
         INNER JOIN almacenes a ON a.id = e.almacenId
@@ -82,7 +87,7 @@ interface ExistenciaInventarioDao {
         FROM existencias e
         INNER JOIN productos p ON p.id = e.productoId
         INNER JOIN almacenes a ON a.id = e.almacenId
-        WHERE e.cantidadMilli <= e.minimoMilli
+        WHERE e.cantidadE5 <= e.minimoE5
         ORDER BY a.nombre COLLATE NOCASE, p.nombre COLLATE NOCASE
     """)
     fun observarBajoMinimo(): Flow<List<ExistenciaResumen>>
@@ -188,7 +193,9 @@ data class NuevaLineaMovimiento(
     val productoId: Long,
     val cantidadMilli: Long,
     val costoUnitarioCentavos: Long,
-    val precioUnitarioCentavos: Long? = null
+    val precioUnitarioCentavos: Long? = null,
+    val cantidadE5: Long? = null,
+    val valorTotalCentavos: Long? = null
 )
 
 data class NuevoMovimientoInventario(
@@ -224,11 +231,13 @@ abstract class MovimientoInventarioDao {
 
     @Query("""
         UPDATE existencias
-        SET cantidadMilli = :cantidad, costoPromedioCentavos = :costo, actualizadoEn = :ahora
+        SET cantidadMilli = :cantidadLegacy, costoPromedioCentavos = :costoLegacy,
+            cantidadE5 = :cantidadE5, costoPromedioMicroCentavos = :costoMicro, actualizadoEn = :ahora
         WHERE productoId = :productoId AND almacenId = :almacenId
     """)
     protected abstract suspend fun guardarExistencia(
-        productoId: Long, almacenId: Long, cantidad: Long, costo: Long, ahora: Long
+        productoId: Long, almacenId: Long, cantidadLegacy: Long, costoLegacy: Long,
+        cantidadE5: Long, costoMicro: Long, ahora: Long
     ): Int
 
     @Query("SELECT COUNT(*) FROM productos WHERE id IN (:ids) AND activo = 1")
@@ -274,14 +283,15 @@ abstract class MovimientoInventarioDao {
             "No repitas un producto en el mismo movimiento; consolida sus cantidades."
         }
         nuevo.lineas.forEachIndexed { index, linea ->
-            require(linea.productoId > 0L && linea.cantidadMilli > 0L) {
+            val cantidadE5 = linea.cantidadE5 ?: InventarioPrecision.cantidadLegacyAModerno(linea.cantidadMilli)
+            require(linea.productoId > 0L && cantidadE5 > 0L) {
                 "Línea ${index + 1}: producto o cantidad no válidos."
             }
             val permiteFraccion = productoPermiteFraccion(linea.productoId)
             require(permiteFraccion != null) {
                 "Línea ${index + 1}: el producto no existe o está inactivo."
             }
-            require(permiteFraccion || linea.cantidadMilli % 1_000L == 0L) {
+            require(permiteFraccion || cantidadE5 % InventarioPrecision.QUANTITY_SCALE == 0L) {
                 "Línea ${index + 1}: el producto solo admite cantidades enteras."
             }
             require(linea.costoUnitarioCentavos >= 0L &&
@@ -321,17 +331,24 @@ abstract class MovimientoInventarioDao {
 
         val ahora = System.currentTimeMillis()
         val lineasValidadas = nuevo.lineas.map { linea ->
-            var costoAplicado = linea.costoUnitarioCentavos
+            val cantidadE5 = linea.cantidadE5 ?: InventarioPrecision.cantidadLegacyAModerno(linea.cantidadMilli)
+            var costoMicro = if (linea.valorTotalCentavos != null) {
+                InventarioPrecision.costoUnitarioMicroCentavos(linea.valorTotalCentavos, cantidadE5)
+            } else InventarioPrecision.costoLegacyAMicroCentavos(linea.costoUnitarioCentavos)
             if (necesitaOrigen) {
                 val origen = requireNotNull(nuevo.almacenOrigenId)
                 val existencia = leerExistencia(linea.productoId, origen)
                     ?: throw IllegalStateException("No existe saldo del producto en el almacén de origen.")
-                require(existencia.cantidadMilli >= linea.cantidadMilli) {
+                require(existencia.cantidadE5 >= cantidadE5) {
                     "Existencia insuficiente para el producto ${linea.productoId} en el almacén de origen."
                 }
-                costoAplicado = existencia.costoPromedioCentavos
+                costoMicro = existencia.costoPromedioMicroCentavos
             }
-            linea.copy(costoUnitarioCentavos = costoAplicado)
+            linea.copy(
+                cantidadMilli = cantidadE5 / 100L,
+                cantidadE5 = cantidadE5,
+                costoUnitarioCentavos = InventarioPrecision.costoEnCentavos(costoMicro)
+            )
         }
 
         val id = insertarCabecera(
@@ -350,52 +367,54 @@ abstract class MovimientoInventarioDao {
                 conceptoId = nuevo.conceptoId
             )
         )
-        insertarDetalles(lineasValidadas.map {
+        insertarDetalles(lineasValidadas.map { linea ->
+            val cantidadE5 = requireNotNull(linea.cantidadE5)
+            val costoMicro = if (necesitaOrigen) {
+                requireNotNull(leerExistencia(linea.productoId, requireNotNull(nuevo.almacenOrigenId))).costoPromedioMicroCentavos
+            } else if (linea.valorTotalCentavos != null) {
+                InventarioPrecision.costoUnitarioMicroCentavos(linea.valorTotalCentavos, cantidadE5)
+            } else InventarioPrecision.costoLegacyAMicroCentavos(linea.costoUnitarioCentavos)
             DetalleMovimientoInventarioEntity(
-                movimientoId = id,
-                productoId = it.productoId,
-                cantidadMilli = it.cantidadMilli,
-                costoUnitarioCentavos = it.costoUnitarioCentavos,
-                precioUnitarioCentavos = it.precioUnitarioCentavos
+                movimientoId = id, productoId = linea.productoId,
+                cantidadMilli = linea.cantidadMilli,
+                costoUnitarioCentavos = InventarioPrecision.costoEnCentavos(costoMicro),
+                precioUnitarioCentavos = linea.precioUnitarioCentavos,
+                cantidadE5 = cantidadE5,
+                costoUnitarioMicroCentavos = costoMicro
             )
         })
 
         for (linea in lineasValidadas) {
+            val cantidadE5 = requireNotNull(linea.cantidadE5)
+            val costoEntradaMicro = if (necesitaOrigen) {
+                requireNotNull(leerExistencia(linea.productoId, requireNotNull(nuevo.almacenOrigenId))).costoPromedioMicroCentavos
+            } else if (linea.valorTotalCentavos != null) {
+                InventarioPrecision.costoUnitarioMicroCentavos(linea.valorTotalCentavos, cantidadE5)
+            } else InventarioPrecision.costoLegacyAMicroCentavos(linea.costoUnitarioCentavos)
             if (necesitaOrigen) {
                 val origen = requireNotNull(nuevo.almacenOrigenId)
-                asegurarExistencia(ExistenciaEntity(
-                    productoId = linea.productoId, almacenId = origen, actualizadoEn = ahora
-                ))
+                asegurarExistencia(ExistenciaEntity(productoId = linea.productoId, almacenId = origen, actualizadoEn = ahora))
                 val actual = requireNotNull(leerExistencia(linea.productoId, origen))
-                val nuevaCantidad = Math.subtractExact(actual.cantidadMilli, linea.cantidadMilli)
-                val nuevoCosto = if (nuevaCantidad == 0L) 0L else actual.costoPromedioCentavos
-                check(guardarExistencia(
-                    linea.productoId, origen, nuevaCantidad, nuevoCosto, ahora
-                ) == 1) { "No se pudo actualizar el almacén de origen." }
+                val nuevaCantidad = Math.subtractExact(actual.cantidadE5, cantidadE5)
+                val nuevoCosto = if (nuevaCantidad == 0L) 0L else actual.costoPromedioMicroCentavos
+                check(guardarExistencia(linea.productoId, origen, nuevaCantidad / 100L,
+                    InventarioPrecision.costoEnCentavos(nuevoCosto), nuevaCantidad, nuevoCosto, ahora) == 1) {
+                    "No se pudo actualizar el almacén de origen."
+                }
             }
             if (necesitaDestino) {
                 val destino = requireNotNull(nuevo.almacenDestinoId)
-                asegurarExistencia(ExistenciaEntity(
-                    productoId = linea.productoId, almacenId = destino, actualizadoEn = ahora
-                ))
+                asegurarExistencia(ExistenciaEntity(productoId = linea.productoId, almacenId = destino, actualizadoEn = ahora))
                 val actual = requireNotNull(leerExistencia(linea.productoId, destino))
-                val nuevaCantidad = Math.addExact(actual.cantidadMilli, linea.cantidadMilli)
-                val nuevoCosto = if (actual.cantidadMilli == 0L) {
-                    linea.costoUnitarioCentavos
-                } else {
-                    val valorAnterior = BigInteger.valueOf(actual.cantidadMilli)
-                        .multiply(BigInteger.valueOf(actual.costoPromedioCentavos))
-                    val valorEntrada = BigInteger.valueOf(linea.cantidadMilli)
-                        .multiply(BigInteger.valueOf(linea.costoUnitarioCentavos))
-                    val divisor = BigInteger.valueOf(nuevaCantidad)
-                    valorAnterior.add(valorEntrada)
-                        .add(divisor.divide(BigInteger.valueOf(2L)))
-                        .divide(divisor)
-                        .longValueExact()
+                val nuevaCantidad = Math.addExact(actual.cantidadE5, cantidadE5)
+                val nuevoCosto = if (actual.cantidadE5 == 0L) costoEntradaMicro else
+                    InventarioPrecision.costoPromedioMicroCentavos(
+                        actual.cantidadE5, actual.costoPromedioMicroCentavos, cantidadE5, costoEntradaMicro
+                    )
+                check(guardarExistencia(linea.productoId, destino, nuevaCantidad / 100L,
+                    InventarioPrecision.costoEnCentavos(nuevoCosto), nuevaCantidad, nuevoCosto, ahora) == 1) {
+                    "No se pudo actualizar la existencia en el almacén de destino."
                 }
-                check(guardarExistencia(
-                    linea.productoId, destino, nuevaCantidad, nuevoCosto, ahora
-                ) == 1) { "No se pudo actualizar la existencia en el almacén de destino." }
             }
         }
         return id
