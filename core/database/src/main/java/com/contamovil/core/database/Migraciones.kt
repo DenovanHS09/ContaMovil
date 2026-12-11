@@ -314,3 +314,63 @@ val MIGRACION_10_11 = object : Migration(10, 11) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_movimientos_inventario_conceptoId` ON `movimientos_inventario` (`conceptoId`)")
     }
 }
+
+
+/**
+ * v11 -> v12: añade la representación fija de cinco decimales y microcentavos.
+ *
+ * Las columnas históricas se conservan durante esta fase para permitir una
+ * transición controlada de DAO/UI y compatibilidad de lectura. Cada valor se
+ * convierte con aritmética exacta; cualquier dato negativo o desbordamiento
+ * aborta la migración completa en lugar de truncar o corromper saldos.
+ */
+val MIGRACION_11_12 = object : Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `existencias` ADD COLUMN `cantidadE5` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `existencias` ADD COLUMN `minimoE5` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `existencias` ADD COLUMN `costoPromedioMicroCentavos` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `detalles_movimiento_inventario` ADD COLUMN `cantidadE5` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `detalles_movimiento_inventario` ADD COLUMN `costoUnitarioMicroCentavos` INTEGER NOT NULL DEFAULT 0")
+
+        db.query("SELECT `id`, `cantidadMilli`, `minimoMilli`, `costoPromedioCentavos` FROM `existencias`").use { cursor ->
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(0)
+                val cantidad = cursor.getLong(1)
+                val minimo = cursor.getLong(2)
+                val costo = cursor.getLong(3)
+                check(cantidad >= 0L && minimo >= 0L && costo >= 0L) {
+                    "La existencia $id contiene valores negativos; se cancela la migración v12."
+                }
+                val values = android.content.ContentValues().apply {
+                    put("cantidadE5", Math.multiplyExact(cantidad, 100L))
+                    put("minimoE5", Math.multiplyExact(minimo, 100L))
+                    put("costoPromedioMicroCentavos", Math.multiplyExact(costo, 1_000_000L))
+                }
+                check(db.update(
+                    "existencias", values, androidx.sqlite.db.SupportSQLiteDatabase.CONFLICT_ABORT,
+                    "id = ?", arrayOf(id.toString())
+                ) == 1) { "No se pudo convertir la existencia $id." }
+            }
+        }
+
+        db.query("SELECT `id`, `cantidadMilli`, `costoUnitarioCentavos` FROM `detalles_movimiento_inventario`").use { cursor ->
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(0)
+                val cantidad = cursor.getLong(1)
+                val costo = cursor.getLong(2)
+                check(cantidad >= 0L && costo >= 0L) {
+                    "El detalle $id contiene valores negativos; se cancela la migración v12."
+                }
+                val values = android.content.ContentValues().apply {
+                    put("cantidadE5", Math.multiplyExact(cantidad, 100L))
+                    put("costoUnitarioMicroCentavos", Math.multiplyExact(costo, 1_000_000L))
+                }
+                check(db.update(
+                    "detalles_movimiento_inventario", values,
+                    androidx.sqlite.db.SupportSQLiteDatabase.CONFLICT_ABORT,
+                    "id = ?", arrayOf(id.toString())
+                ) == 1) { "No se pudo convertir el detalle $id." }
+            }
+        }
+    }
+}
