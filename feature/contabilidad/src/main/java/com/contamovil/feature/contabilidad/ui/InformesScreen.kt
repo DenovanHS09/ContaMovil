@@ -9,11 +9,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -40,6 +43,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.contamovil.feature.contabilidad.data.FORMATO_FECHA
@@ -144,42 +148,116 @@ fun InformesScreen(vm: InformesViewModel = hiltViewModel()) {
         )
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Informes", modifier = Modifier.semantics { heading() }) }) }) { padding ->
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        androidx.compose.material3.Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            ContaMovilIcon(
+                                "analytics",
+                                modifier = Modifier.padding(9.dp).size(24.dp),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                secondaryTint = MaterialTheme.colorScheme.secondary,
+                                contentDescription = "Informes"
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(
+                                "Informes",
+                                modifier = Modifier.semantics { heading() },
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "Análisis de la actividad contable",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            )
+        }
+    ) { padding ->
         Column(
-            Modifier.padding(padding).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            Modifier.padding(padding).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp, MaterialTheme.colorScheme.outlineVariant
+                )
             ) {
-                listOf("Diario", "Mayor", "Balance", "Saldos").forEachIndexed { i, titulo ->
-                    FilterChip(
-                        selected = vista == i,
-                        onClick = { vista = i },
-                        label = { Text(titulo) }
+                Column(
+                    Modifier.fillMaxWidth().padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        "Período y consulta",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("Diario", "Mayor", "Balance", "Saldos").forEachIndexed { i, titulo ->
+                            FilterChip(
+                                selected = vista == i,
+                                onClick = { vista = i },
+                                label = { Text(titulo) }
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CampoFechaCalendario(
+                            value = desde, onValueChange = vm::setDesde,
+                            label = "Desde",
+                            modifier = Modifier.weight(1f)
+                        )
+                        CampoFechaCalendario(
+                            value = hasta, onValueChange = vm::setHasta,
+                            label = "Hasta",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { vm.actualizar(vista) },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Consultar") }
+                        OutlinedButton(
+                            onClick = { mostrarExportar = true },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            ContaMovilIcon(
+                                "download",
+                                modifier = Modifier.size(17.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Text("Exportar")
+                        }
+                    }
+                    error?.let {
+                        Text(
+                            it,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CampoFechaCalendario(
-                    value = desde, onValueChange = vm::setDesde,
-                    label = "Desde",
-                    modifier = Modifier.weight(1f)
-                )
-                CampoFechaCalendario(
-                    value = hasta, onValueChange = vm::setHasta,
-                    label = "Hasta",
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { vm.actualizar(vista) }, modifier = Modifier.weight(1f)) { Text("Consultar") }
-                OutlinedButton(onClick = { mostrarExportar = true }, modifier = Modifier.weight(1f)) {
-                    Text("Exportar")
-                }
-            }
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
             when (vista) {
                 0 -> DiarioVista(vm)
@@ -201,7 +279,7 @@ fun InformesScreen(vm: InformesViewModel = hiltViewModel()) {
 private fun DiarioVista(vm: InformesViewModel) {
     val lineas by vm.diario.collectAsStateWithLifecycle()
     if (lineas.isEmpty()) {
-        Text("No hay movimientos en el período.")
+        ContaMovilEmptyState("Sin movimientos en el período", "Prueba otro intervalo de fechas o registra comprobantes para consultar el libro diario.", icon = "analytics")
     } else {
         val grupos = remember(lineas) { lineas.groupBy { it.comprobanteId }.values.toList() }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -251,7 +329,7 @@ private fun MayorVista(vm: InformesViewModel) {
         }
         val m = mayor
         if (m == null) {
-            Text("Elige una cuenta para ver su libro mayor.")
+            ContaMovilEmptyState("Selecciona una cuenta", "Elige una cuenta para consultar sus movimientos y saldos en el libro mayor.", icon = "accounting")
         } else {
             Text("Saldo anterior: ${formatSaldo(m.saldoAnterior)}   (D = deudor, A = acreedor)")
             LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -299,7 +377,7 @@ private fun MayorVista(vm: InformesViewModel) {
 private fun BalanceVista(vm: InformesViewModel) {
     val filas by vm.balance.collectAsStateWithLifecycle()
     if (filas.isEmpty()) {
-        Text("No hay movimientos hasta esa fecha.")
+        ContaMovilEmptyState("Sin movimientos hasta esa fecha", "Selecciona otra fecha de corte o registra comprobantes para generar el balance.", icon = "analytics")
     } else {
         val saldoFinal = { f: com.contamovil.core.database.dao.FilaBalance ->
             f.saldoInicial + f.debitos - f.creditos
@@ -355,11 +433,11 @@ private fun SaldosVista(
 
     val d = datos
     if (d == null) {
-        Text("Pulsa Consultar para calcular los saldos.")
+        ContaMovilEmptyState("Consulta pendiente", "Pulsa Consultar para calcular los saldos del período seleccionado.", icon = "analytics")
         return
     }
     if (d.nodos.isEmpty()) {
-        Text("El plan de cuentas está vacío.")
+        ContaMovilEmptyState("Plan de cuentas vacío", "Carga o crea las cuentas contables antes de consultar los saldos.", icon = "accounting")
         return
     }
 

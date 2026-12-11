@@ -1,13 +1,20 @@
 package com.contamovil.feature.contabilidad.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -19,6 +26,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import zed.rainxch.rikkaui.components.ui.card.Card as RikkaCard
+import zed.rainxch.rikkaui.components.ui.card.CardAnimation
+import zed.rainxch.rikkaui.components.ui.card.CardVariant
 
 val LocalContaMovilSpacingScale = staticCompositionLocalOf { 1f }
 
@@ -84,11 +94,11 @@ fun ContaMovilInfoCard(
     content: @Composable () -> Unit
 ) {
     val spacingScale = LocalContaMovilSpacingScale.current
-    Card(
+    RikkaCard(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        variant = CardVariant.Elevated,
+        animation = CardAnimation.None,
+        elevation = 1.dp
     ) {
         Column(Modifier.padding(16.dp * spacingScale), verticalArrangement = Arrangement.spacedBy(6.dp * spacingScale)) {
             content()
@@ -120,4 +130,101 @@ fun ContaMovilStatusLabel(
             overflow = TextOverflow.Ellipsis
         )
     }
+}
+
+
+/**
+ * Estado vacío compartido para listas y consultas sin resultados.
+ * Mantiene una jerarquía accesible y coherente con las superficies Quantum.
+ */
+@Composable
+fun ContaMovilEmptyState(
+    title: String,
+    description: String,
+    modifier: Modifier = Modifier,
+    icon: String = "document"
+) {
+    val spacingScale = LocalContaMovilSpacingScale.current
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(24.dp * spacingScale),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp * spacingScale)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                ContaMovilIcon(
+                    icon,
+                    // El modificador debe imponer un tamaño finito: sin él,
+                    // BoxWithConstraints recibe todo el ancho disponible y
+                    // convierte el icono del estado vacío en una ilustración gigante.
+                    modifier = Modifier.padding(10.dp).size(44.dp),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    secondaryTint = MaterialTheme.colorScheme.secondary,
+                    contentDescription = null
+                )
+            }
+            Text(
+                text = title,
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+
+/**
+ * Diálogo común de ContaMovil. Conserva las acciones y el comportamiento de
+ * Material 3, aplicando una superficie y una geometría Quantum coherentes.
+ */
+@Composable
+fun ContaMovilDialog(
+    onDismissRequest: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    dismissButton: @Composable () -> Unit = {},
+    icon: (@Composable () -> Unit)? = null,
+    title: (@Composable () -> Unit)? = null,
+    text: (@Composable () -> Unit)? = null,
+    shape: Shape = RoundedCornerShape(26.dp),
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+    iconContentColor: Color = MaterialTheme.colorScheme.primary,
+    titleContentColor: Color = MaterialTheme.colorScheme.onSurface,
+    textContentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    tonalElevation: Dp = 0.dp,
+    properties: DialogProperties = DialogProperties()
+) {
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        confirmButton = confirmButton,
+        modifier = modifier,
+        dismissButton = dismissButton,
+        icon = icon,
+        title = title,
+        text = text,
+        shape = shape,
+        containerColor = containerColor,
+        iconContentColor = iconContentColor,
+        titleContentColor = titleContentColor,
+        textContentColor = textContentColor,
+        tonalElevation = tonalElevation,
+        properties = properties
+    )
 }

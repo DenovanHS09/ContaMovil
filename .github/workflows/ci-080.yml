@@ -30,11 +30,11 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v7
 
-      - name: Configurar Java 17
+      - name: Configurar JDK 21 para dependencias y Gradle
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v4
@@ -55,6 +55,8 @@ jobs:
       - name: Verificar versión de Gradle Wrapper
         run: ./gradlew --no-daemon --version
 
+      # RikkaIcons contiene clases compiladas para Java 21. El JDK de Gradle debe ser 21;
+      # el bytecode de la aplicación se mantiene en Java 17 en los módulos Android.
       # Room KSP exporta el esquema de la base de datos a una ruta compartida.
       # Limitar workers evita que las variantes Debug y Release escriban/lean
       # simultáneamente el mismo JSON de esquema durante `test`.

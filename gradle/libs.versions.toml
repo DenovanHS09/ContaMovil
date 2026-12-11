@@ -1,16 +1,18 @@
 
 [versions]
-agp = "8.7.3"
-kotlin = "2.0.21"
-ksp = "2.0.21-1.0.28"
-hilt = "2.52"
+agp = "8.13.2"
+kotlin = "2.3.20"
+ksp = "2.3.15"
+hilt = "2.58"
 hiltNavCompose = "1.2.0"
-room = "2.6.1"
-composeBom = "2024.12.01"
+room = "2.8.5"
+composeBom = "2025.12.00"
 coreKtx = "1.15.0"
 lifecycle = "2.8.7"
 activityCompose = "1.9.3"
 coroutines = "1.9.0"
+rikkaUi = "0.3.0"
+rikkaIcons = "0.1.0"
 
 # Cifrado de base de datos
 sqlcipher = "4.17.0"
@@ -26,10 +28,16 @@ androidx-compose-ui = { module = "androidx.compose.ui:ui" }
 androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
+rikkaui-foundation = { module = "dev.rikkaui:foundation", version.ref = "rikkaUi" }
+rikkaui-components = { module = "dev.rikkaui:components", version.ref = "rikkaUi" }
+rikkaicons-core = { module = "dev.rikkaui.icons:core", version.ref = "rikkaIcons" }
+rikkaicons-tokens-core = { module = "dev.rikkaui.icons:tokens-core", version.ref = "rikkaIcons" }
+rikkaicons-pack-tabler = { module = "dev.rikkaui.icons:pack-tabler", version.ref = "rikkaIcons" }
 
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+androidx-room-testing = { module = "androidx.room:room-testing", version.ref = "room" }
 
 # SQLCipher y AndroidX SQLite
 sqlcipher-android = { module = "net.zetetic:sqlcipher-android", version.ref = "sqlcipher" }

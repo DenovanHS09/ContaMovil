@@ -8,12 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -82,7 +80,7 @@ fun ContabilidadScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 IconButton(onClick = onVolverPanel) {
-                                    Icon(Icons.Default.ArrowBack, contentDescription = "Volver a módulos")
+                                    ContaMovilIcon("back", tint = MaterialTheme.colorScheme.onSurface, contentDescription = "Volver a módulos")
                                 }
                                 Text(
                                     text = "Contabilidad",
@@ -92,15 +90,50 @@ fun ContabilidadScreen(
                             }
                         }
                     }
-                    ScrollableTabRow(selectedTabIndex = pestana) {
-                        listOf("Inicio", "Cuentas", "Comprobantes", "Informes", "Ajustes")
-                            .forEachIndexed { index, titulo ->
-                                Tab(
-                                    selected = pestana == index,
-                                    onClick = { pestana = index },
-                                    text = { Text(titulo) }
-                                )
-                            }
+                    val destinos = listOf(
+                        Triple("Inicio", "home", "Resumen contable"),
+                        Triple("Cuentas", "accounting", "Plan de cuentas"),
+                        Triple("Comprobantes", "receipt", "Registro contable"),
+                        Triple("Informes", "chart", "Informes"),
+                        Triple("Ajustes", "settings", "Configuración")
+                    )
+                    ScrollableTabRow(
+                        selectedTabIndex = pestana,
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.primary,
+                        edgePadding = 12.dp,
+                        divider = {
+                            androidx.compose.material3.HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                            )
+                        }
+                    ) {
+                        destinos.forEachIndexed { index, (titulo, icono, _) ->
+                            Tab(
+                                selected = pestana == index,
+                                onClick = { pestana = index },
+                                selectedContentColor = MaterialTheme.colorScheme.primary,
+                                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                icon = {
+                                    ContaMovilIcon(
+                                        icono,
+                                        modifier = Modifier.size(19.dp),
+                                        tint = if (pestana == index) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        secondaryTint = MaterialTheme.colorScheme.secondary,
+                                        contentDescription = null
+                                    )
+                                },
+                                text = {
+                                    Text(
+                                        titulo,
+                                        fontWeight = if (pestana == index) FontWeight.Bold else FontWeight.Medium,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        maxLines = 1
+                                    )
+                                }
+                            )
+                        }
                     }
                 }
             }

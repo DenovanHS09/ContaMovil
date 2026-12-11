@@ -13,17 +13,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -37,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
@@ -60,17 +56,33 @@ fun PlanCuentasScreen(vm: PlanCuentasViewModel = hiltViewModel()) {
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("Cuentas") })
+            TopAppBar(
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ContaMovilIcon(
+                            "accounting",
+                            modifier = Modifier.padding(8.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                            secondaryTint = MaterialTheme.colorScheme.secondary,
+                            contentDescription = null
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text("Plan de cuentas", style = MaterialTheme.typography.titleLarge)
+                            Text("Estructura contable", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { vm.limpiarError(); mostrarDialogo = true }) {
-                Icon(Icons.Default.Add, contentDescription = "Nueva cuenta")
+                ContaMovilIcon("add", tint = MaterialTheme.colorScheme.onPrimary, secondaryTint = MaterialTheme.colorScheme.secondary, contentDescription = "Nueva cuenta")
             }
         }
     ) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Card(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
@@ -145,24 +157,18 @@ fun PlanCuentasScreen(vm: PlanCuentasViewModel = hiltViewModel()) {
             when {
                 lista == null -> Unit
                 lista.isEmpty() && busqueda.isBlank() -> {
-                    Card(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                    ) {
-                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Todavía no hay cuentas", style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                "Carga el nomenclador desde Ajustes, en Configuración contable, o crea una cuenta con el botón +.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                    ContaMovilEmptyState(
+                        title = "Todavía no hay cuentas",
+                        description = "Carga el nomenclador desde Ajustes, en Configuración contable, o crea una cuenta con el botón +.",
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        icon = "accounting"
+                    )
                 }
-                lista.isEmpty() -> Text(
-                    "No encontramos cuentas que coincidan con la búsqueda.",
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                lista.isEmpty() -> ContaMovilEmptyState(
+                    title = "Sin coincidencias",
+                    description = "No encontramos cuentas que coincidan con la búsqueda. Prueba con otro código o nombre.",
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    icon = "search"
                 )
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -199,7 +205,7 @@ fun PlanCuentasScreen(vm: PlanCuentasViewModel = hiltViewModel()) {
 
     val mensaje = error
     if (mensaje != null && !mostrarDialogo) {
-        AlertDialog(
+        ContaMovilDialog(
             onDismissRequest = { vm.limpiarError() },
             text = { Text(mensaje) },
             confirmButton = { TextButton(onClick = { vm.limpiarError() }) { Text("Entendido") } }
@@ -289,11 +295,7 @@ private fun FilaCuentaItem(
                 }
             }
             IconButton(onClick = onEliminar) {
-                Icon(
-                    Icons.Default.Delete,
-                    contentDescription = "Borrar cuenta",
-                    tint = MaterialTheme.colorScheme.error
-                )
+                ContaMovilIcon("delete", tint = MaterialTheme.colorScheme.error, contentDescription = "Borrar cuenta")
             }
         }
     }
@@ -336,7 +338,7 @@ private fun NuevaCuentaDialog(
         else -> null
     }
 
-    AlertDialog(
+    ContaMovilDialog(
         onDismissRequest = onCancelar,
         title = { Text("Nueva cuenta") },
         text = {

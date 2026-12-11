@@ -2,6 +2,7 @@ package com.contamovil.feature.contabilidad.ui
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,14 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
@@ -64,10 +62,32 @@ fun NormativaScreen(onVolver: () -> Unit, vm: NormativaViewModel = hiltViewModel
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Normativa del nomenclador", modifier = Modifier.semantics { heading() }) },
+                title = {
+                    Row(
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        androidx.compose.material3.Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            ContaMovilIcon(
+                                "document",
+                                modifier = Modifier.padding(8.dp),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                secondaryTint = MaterialTheme.colorScheme.secondary,
+                                contentDescription = null
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text("Normativa", modifier = Modifier.semantics { heading() }, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                            Text("Nomenclador y revisiones", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onVolver) {
-                        Icon(Icons.Default.Close, contentDescription = "Cerrar")
+                        ContaMovilIcon("close", tint = MaterialTheme.colorScheme.onSurface, contentDescription = "Cerrar")
                     }
                 }
             )
@@ -82,7 +102,16 @@ fun NormativaScreen(onVolver: () -> Unit, vm: NormativaViewModel = hiltViewModel
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 listOf("Normas", "Cambios", "Cuenta", "Revisiones", "Auditoría").forEachIndexed { i, titulo ->
-                    FilterChip(selected = vista == i, onClick = { vista = i }, label = { Text(titulo) })
+                    FilterChip(
+                        selected = vista == i,
+                        onClick = { vista = i },
+                        label = {
+                            Text(
+                                titulo,
+                                fontWeight = if (vista == i) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium
+                            )
+                        }
+                    )
                 }
             }
             when (vista) {
@@ -100,7 +129,7 @@ fun NormativaScreen(onVolver: () -> Unit, vm: NormativaViewModel = hiltViewModel
 private fun NormasVista(vm: NormativaViewModel) {
     val normas by vm.normas.collectAsStateWithLifecycle()
     if (normas.isEmpty()) {
-        Text("No hay disposiciones cargadas o todavía se están consultando.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ContaMovilEmptyState("Sin disposiciones disponibles", "No hay disposiciones cargadas o todavía se están consultando.", icon = "document")
     } else {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(normas, key = { it.id }) { n ->
@@ -179,17 +208,34 @@ private fun CuentaVista(vm: NormativaViewModel) {
     var fecha by remember { mutableStateOf("") }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = codigo, onValueChange = { codigo = it },
-                label = { Text("Código") }, singleLine = true,
-                modifier = Modifier.weight(1f)
-            )
-            CampoFechaCalendario(
-                value = fecha, onValueChange = { fecha = it },
-                label = "Vigente al (opcional)",
-                modifier = Modifier.weight(1f)
-            )
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (maxWidth < 520.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = codigo, onValueChange = { codigo = it },
+                        label = { Text("Código") }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    CampoFechaCalendario(
+                        value = fecha, onValueChange = { fecha = it },
+                        label = "Vigente al (opcional)",
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = codigo, onValueChange = { codigo = it },
+                        label = { Text("Código") }, singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    CampoFechaCalendario(
+                        value = fecha, onValueChange = { fecha = it },
+                        label = "Vigente al (opcional)",
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
         }
         Button(onClick = { vm.consultar(codigo, fecha) }, modifier = Modifier.fillMaxWidth()) {
             Text("Consultar (fecha dd/mm/aaaa)")
@@ -198,7 +244,7 @@ private fun CuentaVista(vm: NormativaViewModel) {
 
         val lista = versiones
         if (lista != null && lista.isEmpty()) {
-            Text("No hay versiones registradas para esa cuenta en esa fecha.")
+            ContaMovilEmptyState("Sin versiones para esta consulta", "No hay versiones normativas registradas para esa cuenta en la fecha seleccionada.", icon = "search")
         } else if (lista != null) {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(lista, key = { it.id }) { v ->
@@ -240,7 +286,7 @@ private fun CuentaVista(vm: NormativaViewModel) {
 private fun RevisionesVista(vm: NormativaViewModel) {
     val revisiones by vm.revisiones.collectAsStateWithLifecycle()
     if (revisiones.isEmpty()) {
-        Text("Aún no hay revisiones registradas. Cada corrección de datos normativos queda anotada aquí, con su valor anterior.")
+        ContaMovilEmptyState("Sin revisiones registradas", "Cada corrección de datos normativos quedará anotada aquí junto con su valor anterior.", icon = "document")
     } else {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(revisiones, key = { it.id }) { r ->

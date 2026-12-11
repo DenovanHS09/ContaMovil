@@ -2,6 +2,7 @@ package com.contamovil.feature.contabilidad.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,17 +14,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -80,18 +75,47 @@ fun ComprobantesScreen(
     var seleccionado by remember { mutableStateOf<ComprobanteResumen?>(null) }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Comprobantes", modifier = Modifier.semantics { heading() }) }) },
+        topBar = {
+            TopAppBar(
+                title = {
+                    Row(
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        androidx.compose.material3.Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            ContaMovilIcon(
+                                "receipt",
+                                modifier = Modifier.padding(8.dp),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                secondaryTint = MaterialTheme.colorScheme.secondary,
+                                contentDescription = null
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text("Comprobantes", modifier = Modifier.semantics { heading() }, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                            Text("Registro y consulta contable", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            )
+        },
         floatingActionButton = {
             FloatingActionButton(onClick = onNuevo) {
-                Icon(Icons.Default.Add, contentDescription = "Nuevo comprobante")
+                ContaMovilIcon("add", tint = MaterialTheme.colorScheme.onPrimary, secondaryTint = MaterialTheme.colorScheme.secondary, contentDescription = "Nuevo comprobante")
             }
         }
     ) { padding ->
         if (lista.isEmpty()) {
-            Text(
-                "Aún no hay comprobantes. Toca + para registrar el primero.",
-                modifier = Modifier.padding(padding).padding(16.dp)
-            )
+            Column(Modifier.padding(padding).padding(16.dp)) {
+                ContaMovilEmptyState(
+                    title = "Todavía no hay comprobantes",
+                    description = "Toca + para registrar el primero y comenzar el historial contable.",
+                    icon = "receipt"
+                )
+            }
         } else {
             LazyColumn(
                 Modifier.padding(padding),
@@ -149,7 +173,7 @@ private fun DetalleComprobanteDialog(
     var errorAnulacion by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(comprobante.id) { lineas = vm.detalle(comprobante.id) }
 
-    AlertDialog(
+    ContaMovilDialog(
         onDismissRequest = onCerrar,
         title = { Text("Comprobante N.º ${comprobante.numero}") },
         text = {
@@ -193,7 +217,7 @@ private fun DetalleComprobanteDialog(
     )
 
     if (confirmarAnulacion) {
-        AlertDialog(
+        ContaMovilDialog(
             onDismissRequest = { confirmarAnulacion = false },
             title = { Text("Anular comprobante N.º ${comprobante.numero}") },
             text = {
@@ -243,7 +267,7 @@ fun NuevoComprobanteScreen(vm: ComprobantesViewModel, onTerminar: () -> Unit) {
                 title = { Text(form.numero?.let { "Editar comprobante N.º $it" } ?: "Nuevo comprobante", modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = onTerminar, enabled = !form.guardando) {
-                        Icon(Icons.Default.Close, contentDescription = "Cancelar")
+                        ContaMovilIcon("close", tint = MaterialTheme.colorScheme.onSurface, contentDescription = "Cancelar")
                     }
                 },
                 actions = {
@@ -340,29 +364,54 @@ private fun LineaEditor(
                 }
                 if (puedeQuitar) {
                     IconButton(onClick = onQuitar, enabled = !bloqueada) {
-                        Icon(Icons.Default.Delete, contentDescription = "Quitar línea")
+                        ContaMovilIcon("delete", tint = MaterialTheme.colorScheme.error, contentDescription = "Quitar línea")
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = linea.debito,
-                    onValueChange = {
-                        onCambio(linea.copy(debito = it, credito = if (it.isNotBlank()) "" else linea.credito))
-                    },
-                    label = { Text("Débito") }, singleLine = true, enabled = !bloqueada,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = linea.credito,
-                    onValueChange = {
-                        onCambio(linea.copy(credito = it, debito = if (it.isNotBlank()) "" else linea.debito))
-                    },
-                    label = { Text("Crédito") }, singleLine = true, enabled = !bloqueada,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.weight(1f)
-                )
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                if (maxWidth < 520.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = linea.debito,
+                            onValueChange = {
+                                onCambio(linea.copy(debito = it, credito = if (it.isNotBlank()) "" else linea.credito))
+                            },
+                            label = { Text("Débito") }, singleLine = true, enabled = !bloqueada,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = linea.credito,
+                            onValueChange = {
+                                onCambio(linea.copy(credito = it, debito = if (it.isNotBlank()) "" else linea.debito))
+                            },
+                            label = { Text("Crédito") }, singleLine = true, enabled = !bloqueada,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = linea.debito,
+                            onValueChange = {
+                                onCambio(linea.copy(debito = it, credito = if (it.isNotBlank()) "" else linea.credito))
+                            },
+                            label = { Text("Débito") }, singleLine = true, enabled = !bloqueada,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = linea.credito,
+                            onValueChange = {
+                                onCambio(linea.copy(credito = it, debito = if (it.isNotBlank()) "" else linea.debito))
+                            },
+                            label = { Text("Crédito") }, singleLine = true, enabled = !bloqueada,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
             }
             OutlinedTextField(
                 value = linea.descripcion,
@@ -390,7 +439,7 @@ internal fun SelectorCuentaDialog(
         }
     }
 
-    AlertDialog(
+    ContaMovilDialog(
         onDismissRequest = onCerrar,
         title = { Text(titulo) },
         text = {

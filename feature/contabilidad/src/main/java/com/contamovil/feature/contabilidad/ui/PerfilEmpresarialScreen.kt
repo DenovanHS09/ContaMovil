@@ -95,7 +95,11 @@ fun PerfilEmpresarialScreen(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
         ) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ContaMovilIcon("company", modifier = Modifier.size(26.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer, secondaryTint = MaterialTheme.colorScheme.secondary)
+                    Text("PERFIL DE EMPRESA", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                }
                 Text("Perfil empresarial", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 Text(
                     "Configura la identidad de tu entidad. Estos datos podrán utilizarse en documentos, informes y funciones comerciales de ContaMovil.",
@@ -104,7 +108,7 @@ fun PerfilEmpresarialScreen(
                 )
             }
         }
-        Text("Identidad de la empresa", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+        ContaMovilSectionHeader("Identidad de la empresa", "Datos generales y actividad económica")
         OutlinedTextField(s.nombre, vm::nombre, label = { Text("Nombre o razón social *") }, modifier = Modifier.fillMaxWidth(), isError = s.nombre.isBlank() && s.error != null, supportingText = if (s.nombre.isBlank() && s.error != null) {{ Text("El nombre o razón social es obligatorio.") }} else null, singleLine = true)
         OutlinedTextField(s.direccion, vm::direccion, label = { Text("Dirección") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(s.actividad, vm::actividad, label = { Text("Actividad económica principal") }, modifier = Modifier.fillMaxWidth())
@@ -118,7 +122,7 @@ fun PerfilEmpresarialScreen(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Identidad visual", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                ContaMovilSectionHeader("Identidad visual", "Logotipo utilizado en el perfil empresarial")
                 Text("Logotipo de la empresa", style = MaterialTheme.typography.labelLarge)
                 val logoBitmap = s.logo?.let { bytes ->
                     remember(bytes) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }
@@ -158,7 +162,7 @@ fun PerfilEmpresarialScreen(
             }
         }
 
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Clasificación de la entidad", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                 if (s.clasificacionBloqueada) {

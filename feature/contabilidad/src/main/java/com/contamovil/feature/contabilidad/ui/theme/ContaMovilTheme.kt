@@ -26,6 +26,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Density
 import com.contamovil.feature.contabilidad.ui.LocalContaMovilSpacingScale
+import zed.rainxch.rikkaui.foundation.RikkaColors
+import zed.rainxch.rikkaui.foundation.RikkaStylePreset
+import zed.rainxch.rikkaui.foundation.rikkaTypography
+import zed.rainxch.rikkaicons.core.ProvideIconPack
+import zed.rainxch.rikkaicons.pack.tabler.TablerPack
 
 private tailrec fun Context.buscarActivity(): Activity? = when (this) {
     is Activity -> this
@@ -34,7 +39,7 @@ private tailrec fun Context.buscarActivity(): Activity? = when (this) {
 }
 
 /** Quantum color system. Legacy user-selected palettes remain supported. */
-private val ContaMovilLightColors = lightColorScheme(
+internal val ContaMovilLightColors = lightColorScheme(
     primary = Color(0xFF087F8C),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFC9F6F8),
@@ -65,7 +70,7 @@ private val ContaMovilLightColors = lightColorScheme(
     surfaceTint = Color(0xFF087F8C)
 )
 
-private val ContaMovilDarkColors = darkColorScheme(
+internal val ContaMovilDarkColors = darkColorScheme(
     primary = Color(0xFF24C6D9),
     onPrimary = Color(0xFF111827),
     primaryContainer = Color(0xFF164B58),
@@ -97,11 +102,11 @@ private val ContaMovilDarkColors = darkColorScheme(
 )
 
 private val ContaMovilShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(26.dp),
+    extraLarge = RoundedCornerShape(32.dp)
 )
 
 /** Tipografía base ligeramente ampliada para mejorar lectura en pantallas pequeñas.
@@ -170,6 +175,56 @@ private fun Typography.conFuente(fuente: FontFamily) = copy(
     labelSmall = labelSmall.copy(fontFamily = fuente)
 )
 
+
+/** Acentos por paleta centralizados para que la interfaz y las pruebas usen los mismos valores. */
+internal data class AcentosPaleta(
+    val primarioClaro: Color,
+    val contenedorClaro: Color,
+    val textoContenedorClaro: Color,
+    val primarioOscuro: Color,
+    val contenedorOscuro: Color,
+    val textoContenedorOscuro: Color
+)
+
+internal fun acentosParaPaleta(paleta: String): AcentosPaleta = when (paleta) {
+    PALETA_TURQUESA -> AcentosPaleta(
+        Color(0xFF087F7B), Color(0xFFC6F1ED), Color(0xFF00201E),
+        Color(0xFF80D5CE), Color(0xFF00504C), Color(0xFF9CF2E9)
+    )
+    PALETA_AZUL -> AcentosPaleta(
+        Color(0xFF2864B4), Color(0xFFBFD7FF), Color(0xFF102E57),
+        Color(0xFF9FC5FF), Color(0xFF244A78), Color(0xFFD7E7FF)
+    )
+    PALETA_VIOLETA -> AcentosPaleta(
+        Color(0xFF6654E8), Color(0xFFE6E0FF), Color(0xFF21175B),
+        Color(0xFFD0C6FF), Color(0xFF40366F), Color(0xFFE9E3FF)
+    )
+    PALETA_VERDE -> AcentosPaleta(
+        Color(0xFF477A39), Color(0xFFD2EAC7), Color(0xFF173B12),
+        Color(0xFFB0D99F), Color(0xFF31542A), Color(0xFFE0F3D7)
+    )
+    else -> AcentosPaleta(
+        Color(0xFF087F8C), Color(0xFFC9F6F8), Color(0xFF062B30),
+        Color(0xFF24C6D9), Color(0xFF164B58), Color(0xFFC7F7FA)
+    )
+}
+
+internal fun esquemaAltoContrasteClaro(base: androidx.compose.material3.ColorScheme) = base.copy(
+    primary = Color(0xFF003B50), onPrimary = Color.White,
+    primaryContainer = Color(0xFFD6F4FF), onPrimaryContainer = Color(0xFF001D2A),
+    secondary = Color(0xFF332477), onSecondary = Color.White,
+    onSurface = Color(0xFF000000), onSurfaceVariant = Color(0xFF202020),
+    outline = Color(0xFF303030), outlineVariant = Color(0xFF555555)
+)
+
+internal fun esquemaAltoContrasteOscuro(base: androidx.compose.material3.ColorScheme) = base.copy(
+    primary = Color(0xFF9BEAFF), onPrimary = Color(0xFF00131B),
+    primaryContainer = Color(0xFF164B60), onPrimaryContainer = Color(0xFFFFFFFF),
+    secondary = Color(0xFFD0C6FF), onSecondary = Color(0xFF17102F),
+    onSurface = Color(0xFFFFFFFF), onSurfaceVariant = Color(0xFFE5E5E5),
+    outline = Color(0xFFE0E0E0), outlineVariant = Color(0xFFBDBDBD)
+)
+
 /** Tema configurable. Las preferencias se guardan fuera de la base de datos contable. */
 @Composable
 @Suppress("DEPRECATION")
@@ -180,44 +235,24 @@ fun ContaMovilTheme(content: @Composable () -> Unit) {
         TEMA_OSCURO -> true
         else -> isSystemInDarkTheme()
     }
-    val acento = when (config.paleta) {
-        PALETA_TURQUESA -> Triple(Color(0xFF087F7B), Color(0xFFC6F1ED), Color(0xFF00201E))
-        PALETA_AZUL -> Triple(Color(0xFF2864B4), Color(0xFFBFD7FF), Color(0xFF102E57))
-        PALETA_VIOLETA -> Triple(Color(0xFF6654E8), Color(0xFFE6E0FF), Color(0xFF21175B))
-        PALETA_VERDE -> Triple(Color(0xFF477A39), Color(0xFFD2EAC7), Color(0xFF173B12))
-        else -> Triple(Color(0xFF087F8C), Color(0xFFC9F6F8), Color(0xFF062B30))
-    }
-    val paletaClara = ContaMovilLightColors.copy(primary = acento.first, primaryContainer = acento.second, onPrimaryContainer = acento.third, surfaceTint = acento.first)
-    val acentoOscuro = when (config.paleta) {
-        PALETA_TURQUESA -> Triple(Color(0xFF80D5CE), Color(0xFF00504C), Color(0xFF9CF2E9))
-        PALETA_AZUL -> Triple(Color(0xFF9FC5FF), Color(0xFF244A78), Color(0xFFD7E7FF))
-        PALETA_VIOLETA -> Triple(Color(0xFFD0C6FF), Color(0xFF40366F), Color(0xFFE9E3FF))
-        PALETA_VERDE -> Triple(Color(0xFFB0D99F), Color(0xFF31542A), Color(0xFFE0F3D7))
-        else -> Triple(Color(0xFF24C6D9), Color(0xFF164B58), Color(0xFFC7F7FA))
-    }
+    val acentos = acentosParaPaleta(config.paleta)
+    val paletaClara = ContaMovilLightColors.copy(
+        primary = acentos.primarioClaro,
+        primaryContainer = acentos.contenedorClaro,
+        onPrimaryContainer = acentos.textoContenedorClaro,
+        surfaceTint = acentos.primarioClaro
+    )
     val paletaOscura = ContaMovilDarkColors.copy(
-        primary = acentoOscuro.first,
-        primaryContainer = acentoOscuro.second,
-        onPrimaryContainer = acentoOscuro.third,
-        surfaceTint = acentoOscuro.first
+        primary = acentos.primarioOscuro,
+        primaryContainer = acentos.contenedorOscuro,
+        onPrimaryContainer = acentos.textoContenedorOscuro,
+        surfaceTint = acentos.primarioOscuro
     )
     val coloresClaros = if (config.perfil == PERFIL_ALTO_CONTRASTE) {
-        paletaClara.copy(
-            primary = Color(0xFF003B50), onPrimary = Color.White,
-            primaryContainer = Color(0xFFD6F4FF), onPrimaryContainer = Color(0xFF001D2A),
-            secondary = Color(0xFF332477), onSecondary = Color.White,
-            onSurface = Color(0xFF000000), onSurfaceVariant = Color(0xFF202020),
-            outline = Color(0xFF303030), outlineVariant = Color(0xFF555555)
-        )
+        esquemaAltoContrasteClaro(paletaClara)
     } else paletaClara
     val coloresOscuros = if (config.perfil == PERFIL_ALTO_CONTRASTE) {
-        paletaOscura.copy(
-            primary = Color(0xFF9BEAFF), onPrimary = Color(0xFF00131B),
-            primaryContainer = Color(0xFF164B60), onPrimaryContainer = Color(0xFFFFFFFF),
-            secondary = Color(0xFFD0C6FF), onSecondary = Color(0xFF17102F),
-            onSurface = Color(0xFFFFFFFF), onSurfaceVariant = Color(0xFFE5E5E5),
-            outline = Color(0xFFE0E0E0), outlineVariant = Color(0xFFBDBDBD)
-        )
+        esquemaAltoContrasteOscuro(paletaOscura)
     } else paletaOscura
     val fuente = when (config.familiaFuente) {
         FUENTE_MANROPE -> Manrope
@@ -253,12 +288,46 @@ fun ContaMovilTheme(content: @Composable () -> Unit) {
         LocalDensity provides Density(density.density, density.fontScale * escala),
         LocalContaMovilSpacingScale provides escalaEspaciado
     ) {
-        MaterialTheme(
-            colorScheme = esquemaColores,
-            typography = ContaMovilTypography.conFuente(fuente),
-            shapes = ContaMovilShapes,
-            content = content
+        val coloresRikka = RikkaColors(
+            background = esquemaColores.background,
+            onBackground = esquemaColores.onBackground,
+            surface = esquemaColores.surface,
+            onSurface = esquemaColores.onSurface,
+            primary = esquemaColores.primary,
+            onPrimary = esquemaColores.onPrimary,
+            secondary = esquemaColores.secondary,
+            onSecondary = esquemaColores.onSecondary,
+            muted = esquemaColores.surfaceVariant,
+            onMuted = esquemaColores.onSurfaceVariant,
+            destructive = esquemaColores.error,
+            onDestructive = esquemaColores.onError,
+            warning = esquemaColores.tertiary,
+            onWarning = esquemaColores.onTertiary,
+            success = Color(0xFF22C55E),
+            onSuccess = Color(0xFF052E16),
+            border = esquemaColores.outlineVariant,
+            ring = esquemaColores.primary,
+            inverseSurface = esquemaColores.inverseSurface,
+            onInverseSurface = esquemaColores.inverseOnSurface,
+            primaryTinted = esquemaColores.primaryContainer,
+            onPrimaryTinted = esquemaColores.onPrimaryContainer,
+            destructiveTinted = esquemaColores.errorContainer,
+            onDestructiveTinted = esquemaColores.onErrorContainer
         )
+        zed.rainxch.rikkaui.foundation.RikkaTheme(
+            colors = coloresRikka,
+            preset = RikkaStylePreset.Default,
+            typography = rikkaTypography(fontFamily = fuente)
+        ) {
+            ProvideIconPack(TablerPack.Outline) {
+                MaterialTheme(
+                    colorScheme = esquemaColores,
+                    typography = ContaMovilTypography.conFuente(fuente),
+                    shapes = ContaMovilShapes,
+                    content = content
+                )
+            }
+        }
     }
 }
 

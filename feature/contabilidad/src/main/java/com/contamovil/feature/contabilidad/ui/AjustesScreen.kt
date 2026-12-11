@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
@@ -43,6 +42,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
@@ -707,7 +708,7 @@ private fun AjustesCategoriaScreen(
     }
 
     if (ui.trabajando) {
-        AlertDialog(
+        ContaMovilDialog(
             onDismissRequest = { },
             title = { Text("Procesando respaldo") },
             text = {
@@ -721,7 +722,7 @@ private fun AjustesCategoriaScreen(
     }
 
     if (ui.pendiente != null && !mostrarClaveRestauracion) {
-        AlertDialog(onDismissRequest = { vm.cancelarRestaurar() }, title = { Text("¿Restaurar respaldo?") },
+        ContaMovilDialog(onDismissRequest = { vm.cancelarRestaurar() }, title = { Text("¿Restaurar respaldo?") },
             text = { Text("Se reemplazarán TODOS los datos actuales (cuentas y comprobantes) por los del respaldo. Antes se guardará una copia interna de tus datos actuales. Necesitarás la contraseña con la que se creó el archivo.") },
             confirmButton = { TextButton(onClick = {
                 claveRestauracion = ""
@@ -732,7 +733,7 @@ private fun AjustesCategoriaScreen(
     }
 
     if (mostrarClaveExportacion) {
-        AlertDialog(
+        ContaMovilDialog(
             onDismissRequest = { cancelarExportacion() },
             title = { Text("Proteger respaldo") },
             text = {
@@ -786,7 +787,7 @@ private fun AjustesCategoriaScreen(
     }
 
     if (mostrarClaveRestauracion) {
-        AlertDialog(
+        ContaMovilDialog(
             onDismissRequest = {
                 mostrarClaveRestauracion = false
                 claveRestauracion = ""
@@ -832,7 +833,7 @@ private fun AjustesCategoriaScreen(
         )
     }
     ui.reinicio?.let { mensaje ->
-        AlertDialog(onDismissRequest = {}, title = { Text("Reinicio necesario") }, text = { Text(mensaje) },
+        ContaMovilDialog(onDismissRequest = {}, title = { Text("Reinicio necesario") }, text = { Text(mensaje) },
             confirmButton = { TextButton(onClick = { vm.reiniciar() }) { Text("Reiniciar app") } })
     }
 
@@ -925,7 +926,7 @@ private fun LicenciasCodigoAbiertoScreen(onVolver: () -> Unit) {
                 "No se pudo cargar el texto legal incluido: ${it.message ?: "error de lectura"}"
             }
         }
-        AlertDialog(
+        ContaMovilDialog(
             onDismissRequest = { licenciaSeleccionadaId = null },
             title = { Text(licencia.nombre) },
             text = {
@@ -979,7 +980,43 @@ fun AjustesScreen(
         editarPerfil -> PerfilEmpresarialScreen(onVolver = { editarPerfil = false })
         verNormativa -> NormativaScreen(onVolver = { verNormativa = false })
         else -> Scaffold(topBar = {
-            TopAppBar(title = { Text(categoria ?: "Configuración") }, navigationIcon = {
+            TopAppBar(title = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    androidx.compose.material3.Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        ContaMovilIcon(
+                            when (categoria) {
+                                null -> "settings"
+                                EMPRESA -> "company"
+                                APARIENCIA -> "palette"
+                                ACTUALIZACIONES -> "refresh"
+                                RESPALDOS -> "backup"
+                                ACERCA -> "info"
+                                else -> "settings"
+                            },
+                            modifier = Modifier.padding(8.dp).size(22.dp),
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            secondaryTint = MaterialTheme.colorScheme.secondary,
+                            contentDescription = null
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(categoria ?: "Configuración", fontWeight = FontWeight.Bold)
+                        if (categoria == null) {
+                            Text(
+                                "Personaliza y administra tu aplicación",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }, navigationIcon = {
                 if (categoria != null) BotonVolverCircular(onClick = { categoria = null })
             })
         }) { padding ->
@@ -988,11 +1025,11 @@ fun AjustesScreen(
                 Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Organiza y personaliza ContaMovil desde estas categorías.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     categoriasAjustes.forEach { item ->
-                        Card(modifier = Modifier.fillMaxWidth().animateContentSize().clickable { if (item.titulo == EMPRESA) editarPerfil = true else categoria = item.titulo }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Card(modifier = Modifier.fillMaxWidth().animateContentSize().clickable { if (item.titulo == EMPRESA) editarPerfil = true else categoria = item.titulo }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Box(Modifier.size(48.dp).clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                                    .background(MaterialTheme.colorScheme.primaryContainer),
                                     contentAlignment = Alignment.Center) {
                                     ContaMovilIcon(item.icono, Modifier.size(25.dp),
                                         MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1032,7 +1069,35 @@ fun AjustesContabilidadScreen() {
     }
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text(categoria ?: "Ajustes de Contabilidad") },
+            title = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        ContaMovilIcon(
+                            if (categoria == INFORMES) "document" else "accounting",
+                            modifier = Modifier.padding(8.dp).size(22.dp),
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            secondaryTint = MaterialTheme.colorScheme.secondary,
+                            contentDescription = null
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(categoria ?: "Ajustes de Contabilidad", fontWeight = FontWeight.Bold)
+                        if (categoria == null) {
+                            Text(
+                                "Preferencias del módulo contable",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            },
             navigationIcon = {
                 if (categoria != null) BotonVolverCircular(onClick = { categoria = null })
             }
@@ -1054,11 +1119,32 @@ fun AjustesContabilidadScreen() {
                 ).forEach { (titulo, descripcion) ->
                     Card(
                         modifier = Modifier.fillMaxWidth().clickable { categoria = titulo },
+                        shape = RoundedCornerShape(18.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(titulo, style = MaterialTheme.typography.titleMedium)
-                            Text(descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(
+                            Modifier.fillMaxWidth().padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                ContaMovilIcon(
+                                    if (titulo == CONTABILIDAD) "accounting" else "document",
+                                    Modifier.padding(10.dp).size(23.dp),
+                                    MaterialTheme.colorScheme.onPrimaryContainer,
+                                    secondaryTint = MaterialTheme.colorScheme.secondary,
+                                    contentDescription = titulo
+                                )
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            ContaMovilIcon("chevron-right", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
