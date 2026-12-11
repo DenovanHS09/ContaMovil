@@ -42,7 +42,7 @@ class InventarioPrecisionMigrationInstrumentedTest {
     @Test
     fun migracionV11AV12_siHayDesbordamientoRevierteTodaLaOperacion() {
         withLegacyDatabase { db ->
-            db.execSQL("INSERT INTO existencias VALUES (1, 1, 0, 1)")
+            db.execSQL("INSERT INTO existencias VALUES (1, 1, 0, 9223372036854775807)")
             db.execSQL("INSERT INTO detalles_movimiento_inventario VALUES (1, 1, 1)")
 
             db.beginTransaction()
