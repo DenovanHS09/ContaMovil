@@ -2,8 +2,10 @@ package com.contamovil.core.database.security
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase as FrameworkSQLiteDatabase
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.contamovil.core.database.AppDatabase
 import java.io.File
 import java.io.IOException
 import java.security.SecureRandom
@@ -48,7 +50,8 @@ class PortableBackupExporterInstrumentedTest {
 
     @After
     fun tearDown() {
-        backupPassword.fill('\u0000')
+        backupPassword.fill('\\u0000')
+        databaseKey.fill(0)
         directory.deleteRecursively()
     }
 
@@ -70,7 +73,7 @@ class PortableBackupExporterInstrumentedTest {
         assertTrue(metadata.plaintextLength > 0L)
         assertTrue(portableBackup.isFile && portableBackup.length() > 0L)
         assertArrayEquals("La base cifrada de origen no debe modificarse.", sourceBefore, encryptedSource.readBytes())
-        assertTrue("La contraseña entregada debe limpiarse.", password.all { it == '\u0000' })
+        assertTrue("La contraseña entregada debe limpiarse.", password.all { it == '\\u0000' })
         assertFalse("No debe quedar SQLite temporal descifrado.", quedanTemporalesDescifrados())
 
         val restoredMetadata = backupCipher.decrypt(
@@ -106,6 +109,128 @@ class PortableBackupExporterInstrumentedTest {
     }
 
     @Test
+    fun cicloCmbkV11_exportaImportaYRoomReabreInventarioCompleto() {
+        val sourceRoom = Room.databaseBuilder(
+            context,
+            AppDatabase::class.java,
+            sqliteSource.absolutePath
+        ).allowMainThreadQueries().build()
+
+        try {
+            val database = sourceRoom.openHelper.writableDatabase
+            database.execSQL(
+                "INSERT INTO productos (id,codigo,nombre,descripcion,unidadMedida,permiteFraccion,activo,creadoEn,actualizadoEn) " +
+                    "VALUES (1,'P-11','Arroz',NULL,'kg',1,1,1000,NULL)"
+            )
+            database.execSQL(
+                "INSERT INTO almacenes (id,codigo,nombre,descripcion,ubicacion,activo,creadoEn,actualizadoEn) " +
+                    "VALUES (1,'A-11','Almacén principal',NULL,NULL,1,1000,NULL)"
+            )
+            database.execSQL(
+                "INSERT INTO conceptos_inventario (id,categoria,descripcion,activo,creadoEn,actualizadoEn) " +
+                    "VALUES (1,'ENTRADA','Compra a proveedor',1,1000,NULL)"
+            )
+            database.execSQL(
+                "INSERT INTO movimientos_inventario " +
+                    "(id,numero,tipo,fecha,almacenOrigenId,almacenDestinoId,clienteId,comprobanteId,referencia,observaciones,creadoEn,numeroControl,conceptoId) " +
+                    "VALUES (1,15,'ENTRADA',22000,NULL,1,NULL,NULL,'FAC-15','Entrada de inventario v11',1001,'00015',1)"
+            )
+            database.execSQL(
+                "INSERT INTO detalles_movimiento_inventario " +
+                    "(id,movimientoId,productoId,cantidadMilli,costoUnitarioCentavos,precioUnitarioCentavos) " +
+                    "VALUES (1,1,1,850000,1478,NULL)"
+            )
+            database.execSQL(
+                "INSERT INTO existencias " +
+                    "(id,productoId,almacenId,cantidadMilli,minimoMilli,costoPromedioCentavos,actualizadoEn) " +
+                    "VALUES (1,1,1,850000,0,1478,1002)"
+            )
+            database.execSQL(
+                "INSERT INTO inventario_configuracion (id,fechaOperativa,actualizadoEn) VALUES (1,22000,1003)"
+            )
+        } finally {
+            sourceRoom.close()
+        }
+
+        migrator.convert(sqliteSource, encryptedSource, databaseKey, 11)
+        val exportPassword = backupPassword.copyOf()
+        val exported = exporter.exportBackup(
+            encryptedSource,
+            portableBackup,
+            exportPassword,
+            databaseKey,
+            11
+        )
+        assertEquals(11, exported.schemaVersion)
+        assertTrue(exportPassword.all { it == '\\u0000' })
+
+        val destinationEncrypted = File(directory, "imported-encrypted.db")
+        val destinationKey = ByteArray(32).also(SecureRandom()::nextBytes)
+        try {
+            val importPassword = backupPassword.copyOf()
+            val imported = PortableBackupImporter(context, backupCipher, migrator).importBackup(
+                portableBackup,
+                destinationEncrypted,
+                importPassword,
+                destinationKey,
+                11
+            )
+            assertEquals(11, imported.schemaVersion)
+            assertTrue(importPassword.all { it == '\\u0000' })
+
+            migrator.exportPlaintext(
+                destinationEncrypted,
+                decryptedBackup,
+                destinationKey,
+                11
+            )
+
+            // Reabrir con Room comprueba también el identity hash y el esquema v11,
+            // no solo que el contenedor CMBK descifre bytes válidos.
+            val restoredRoom = Room.databaseBuilder(
+                context,
+                AppDatabase::class.java,
+                decryptedBackup.absolutePath
+            ).allowMainThreadQueries().build()
+            try {
+                val restored = restoredRoom.openHelper.writableDatabase
+                assertEquals(11, restored.version)
+                restored.query(
+                    "SELECT m.numeroControl,c.descripcion,d.cantidadMilli,e.costoPromedioCentavos " +
+                        "FROM movimientos_inventario m " +
+                        "JOIN conceptos_inventario c ON c.id=m.conceptoId " +
+                        "JOIN detalles_movimiento_inventario d ON d.movimientoId=m.id " +
+                        "JOIN existencias e ON e.productoId=d.productoId AND e.almacenId=m.almacenDestinoId " +
+                        "WHERE m.id=1"
+                ).use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals("00015", cursor.getString(0))
+                    assertEquals("Compra a proveedor", cursor.getString(1))
+                    assertEquals(850000L, cursor.getLong(2))
+                    assertEquals(1478L, cursor.getLong(3))
+                }
+                restored.query(
+                    "SELECT fechaOperativa FROM inventario_configuracion WHERE id=1"
+                ).use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals(22000L, cursor.getLong(0))
+                }
+                restored.query("PRAGMA foreign_key_check").use { cursor ->
+                    assertFalse("El inventario restaurado debe conservar sus claves foráneas.", cursor.moveToFirst())
+                }
+                restored.query("PRAGMA integrity_check").use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals("ok", cursor.getString(0))
+                }
+            } finally {
+                restoredRoom.close()
+            }
+        } finally {
+            destinationKey.fill(0)
+        }
+    }
+
+    @Test
     fun claveSqlCipherIncorrecta_noCreaRespaldoNiDejaTemporalDescifrado() {
         prepararBaseCifrada()
         val password = backupPassword.copyOf()
@@ -121,7 +246,7 @@ class PortableBackupExporterInstrumentedTest {
             )
         }
 
-        assertTrue(password.all { it == '\u0000' })
+        assertTrue(password.all { it == '\\u0000' })
         assertFalse(portableBackup.exists())
         assertFalse(quedanTemporalesDescifrados())
     }
@@ -141,7 +266,7 @@ class PortableBackupExporterInstrumentedTest {
             )
         }
 
-        assertTrue(password.all { it == '\u0000' })
+        assertTrue(password.all { it == '\\u0000' })
         assertFalse(portableBackup.exists())
         assertFalse(quedanTemporalesDescifrados())
     }
@@ -164,7 +289,7 @@ class PortableBackupExporterInstrumentedTest {
         }
 
         assertArrayEquals(protectedContent, portableBackup.readBytes())
-        assertTrue(password.all { it == '\u0000' })
+        assertTrue(password.all { it == '\\u0000' })
         assertFalse(quedanTemporalesDescifrados())
     }
 
@@ -187,7 +312,7 @@ class PortableBackupExporterInstrumentedTest {
         }
 
         assertTrue("Se esperaba rechazar una clave local que no tenga 256 bits.", failed)
-        assertTrue("La contraseña debe limpiarse incluso si falla la validación inicial.", password.all { it == '\u0000' })
+        assertTrue("La contraseña debe limpiarse incluso si falla la validación inicial.", password.all { it == '\\u0000' })
         assertFalse(portableBackup.exists())
         assertFalse(quedanTemporalesDescifrados())
     }
