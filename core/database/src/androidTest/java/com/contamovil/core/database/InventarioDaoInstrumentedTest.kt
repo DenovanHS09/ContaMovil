@@ -83,6 +83,51 @@ class InventarioDaoInstrumentedTest {
     }
 
     @Test
+    fun entradaPorCantidadYValorTotalConservaPrecisionE5YMicroCentavos() = runBlocking {
+        val ahora = 1_800_000_000_000L
+        val producto = db.productoInventarioDao().insertar(
+            ProductoEntity(
+                codigo = "P-E5", nombre = "Arroz de prueba",
+                unidadMedida = "kg", permiteFraccion = true, creadoEn = ahora
+            )
+        )
+        val almacen = db.almacenInventarioDao().insertar(
+            AlmacenEntity(codigo = "A-E5", nombre = "Almacén precisión", creadoEn = ahora)
+        )
+
+        db.movimientoInventarioDao().registrar(
+            NuevoMovimientoInventario(
+                tipo = "ENTRADA",
+                fecha = 21_000,
+                almacenDestinoId = almacen,
+                lineas = listOf(
+                    NuevaLineaMovimiento(
+                        productoId = producto,
+                        cantidadMilli = 0L,
+                        costoUnitarioCentavos = 0L,
+                        cantidadE5 = 85_000_000L,
+                        valorTotalCentavos = 1_256_000L
+                    )
+                )
+            )
+        )
+
+        val existencia = requireNotNull(db.existenciaInventarioDao().obtener(producto, almacen))
+        assertEquals(85_000_000L, existencia.cantidadE5)
+        assertEquals(850_000L, existencia.cantidadMilli)
+        assertEquals(1_477_647_059L, existencia.costoPromedioMicroCentavos)
+        assertEquals(1_478L, existencia.costoPromedioCentavos)
+
+        db.openHelper.readableDatabase.query(
+            "SELECT cantidadE5, costoUnitarioMicroCentavos FROM detalles_movimiento_inventario"
+        ).use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(85_000_000L, cursor.getLong(0))
+            assertEquals(1_477_647_059L, cursor.getLong(1))
+        }
+    }
+
+    @Test
     fun productoSinFraccionRechazaCantidadDecimalEnPersistencia() = runBlocking {
         val ahora = 1_800_000_000_000L
         val producto = db.productoInventarioDao().insertar(
