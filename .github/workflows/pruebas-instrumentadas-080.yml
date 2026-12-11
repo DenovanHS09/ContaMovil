@@ -125,14 +125,14 @@ jobs:
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" &&
             adb devices -l &&
             ./gradlew --no-daemon :core:database:connectedDebugAndroidTest
-      - name: Verificar exportación del esquema Room v11
+      - name: Verificar exportación del esquema Room v12
         if: always()
         shell: bash
         run: |
           set -euo pipefail
-          schema="core/database/schemas/com.contamovil.core.database.AppDatabase/11.json"
+          schema="core/database/schemas/com.contamovil.core.database.AppDatabase/12.json"
           test -s "$schema"
-          grep -q '"version"[[:space:]]*:[[:space:]]*11' "$schema"
+          grep -q '"version"[[:space:]]*:[[:space:]]*12' "$schema"
 
       - name: Publicar resultados de pruebas
         if: always()
@@ -149,7 +149,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ContaMovil-Room-schema-v11
-          path: core/database/schemas/com.contamovil.core.database.AppDatabase/11.json
+          name: ContaMovil-Room-schema-v12
+          path: core/database/schemas/com.contamovil.core.database.AppDatabase/12.json
           if-no-files-found: warn
           retention-days: 14
