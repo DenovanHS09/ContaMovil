@@ -301,6 +301,58 @@ class InventarioDaoInstrumentedTest {
     }
 
     @Test
+    fun transferenciaInsuficienteRevierteOrigenDestinoYCabecera() = runBlocking {
+        val ahora = 1_800_000_000_000L
+        val producto = db.productoInventarioDao().insertar(
+            ProductoEntity(
+                codigo = "P-TRANSFER", nombre = "Producto transferencia",
+                unidadMedida = "kg", permiteFraccion = true, creadoEn = ahora
+            )
+        )
+        val origen = db.almacenInventarioDao().insertar(
+            AlmacenEntity(codigo = "AT-01", nombre = "Origen transferencia", creadoEn = ahora)
+        )
+        val destino = db.almacenInventarioDao().insertar(
+            AlmacenEntity(codigo = "AT-02", nombre = "Destino transferencia", creadoEn = ahora)
+        )
+        val movimientos = db.movimientoInventarioDao()
+        movimientos.registrar(
+            NuevoMovimientoInventario(
+                tipo = "ENTRADA", fecha = 21_000, almacenDestinoId = origen,
+                lineas = listOf(
+                    NuevaLineaMovimiento(
+                        productoId = producto, cantidadMilli = 0L, costoUnitarioCentavos = 0L,
+                        cantidadE5 = 100_000L, valorTotalCentavos = 250L
+                    )
+                )
+            )
+        )
+
+        val fallo = runCatching {
+            movimientos.registrar(
+                NuevoMovimientoInventario(
+                    tipo = "TRANSFERENCIA", fecha = 21_001,
+                    almacenOrigenId = origen, almacenDestinoId = destino,
+                    lineas = listOf(
+                        NuevaLineaMovimiento(
+                            productoId = producto, cantidadMilli = 0L,
+                            costoUnitarioCentavos = 0L, cantidadE5 = 100_001L
+                        )
+                    )
+                )
+            )
+        }
+
+        assertTrue("La transferencia debe rechazar una cantidad superior al saldo.", fallo.isFailure)
+        assertEquals(100_000L, db.existenciaInventarioDao().obtener(producto, origen)?.cantidadE5)
+        assertEquals(null, db.existenciaInventarioDao().obtener(producto, destino))
+        db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM movimientos_inventario").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(1, cursor.getInt(0))
+        }
+    }
+
+    @Test
     fun fechaOperativaSePersisteYNoPuedeRetrocederNiSuperarElDiaReal() = runBlocking {
         val dao = db.fechaOperativaInventarioDao()
         val hoy = LocalDate.now().toEpochDay()
