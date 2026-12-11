@@ -138,12 +138,12 @@ class PortableBackupExporterInstrumentedTest {
             database.execSQL(
                 "INSERT INTO detalles_movimiento_inventario " +
                     "(id,movimientoId,productoId,cantidadMilli,costoUnitarioCentavos,precioUnitarioCentavos,cantidadE5,costoUnitarioMicroCentavos) " +
-                    "VALUES (1,1,1,850000,1478,NULL,85000000,1478000000)"
+                    "VALUES (1,1,1,850000,1478,NULL,85000000,1477647059)"
             )
             database.execSQL(
                 "INSERT INTO existencias " +
                     "(id,productoId,almacenId,cantidadMilli,minimoMilli,costoPromedioCentavos,actualizadoEn,cantidadE5,minimoE5,costoPromedioMicroCentavos) " +
-                    "VALUES (1,1,1,850000,0,1478,1002,85000000,0,1478000000)"
+                    "VALUES (1,1,1,850000,0,1478,1002,85000000,0,1477647059)"
             )
             database.execSQL(
                 "INSERT INTO inventario_configuracion (id,fechaOperativa,actualizadoEn) VALUES (1,22000,1003)"
@@ -207,7 +207,7 @@ class PortableBackupExporterInstrumentedTest {
                     assertEquals("00015", cursor.getString(0))
                     assertEquals("Compra a proveedor", cursor.getString(1))
                     assertEquals(85000000L, cursor.getLong(2))
-                    assertEquals(1478000000L, cursor.getLong(3))
+                    assertEquals(1477647059L, cursor.getLong(3))
                 }
                 restored.query(
                     "SELECT fechaOperativa FROM inventario_configuracion WHERE id=1"
