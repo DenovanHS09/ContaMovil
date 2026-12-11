@@ -83,7 +83,8 @@ interface ExistenciaInventarioDao {
     @Query("""
         SELECT e.productoId, p.codigo, p.nombre AS producto, p.unidadMedida,
                e.almacenId, a.nombre AS almacen, e.cantidadMilli, e.minimoMilli,
-               e.costoPromedioCentavos
+               e.costoPromedioCentavos, e.cantidadE5, e.minimoE5,
+               e.costoPromedioMicroCentavos
         FROM existencias e
         INNER JOIN productos p ON p.id = e.productoId
         INNER JOIN almacenes a ON a.id = e.almacenId
@@ -95,8 +96,8 @@ interface ExistenciaInventarioDao {
     @Query("SELECT * FROM existencias WHERE productoId = :productoId AND almacenId = :almacenId LIMIT 1")
     suspend fun obtener(productoId: Long, almacenId: Long): ExistenciaEntity?
 
-    @Query("UPDATE existencias SET minimoMilli = :minimo, actualizadoEn = :ahora WHERE productoId = :productoId AND almacenId = :almacenId AND :minimo >= 0")
-    suspend fun actualizarMinimo(productoId: Long, almacenId: Long, minimo: Long, ahora: Long): Int
+    @Query("UPDATE existencias SET minimoMilli = :minimoLegacy, minimoE5 = :minimo, actualizadoEn = :ahora WHERE productoId = :productoId AND almacenId = :almacenId AND :minimo >= 0")
+    suspend fun actualizarMinimo(productoId: Long, almacenId: Long, minimo: Long, minimoLegacy: Long, ahora: Long): Int
 }
 
 @Dao
