@@ -111,6 +111,18 @@ class MigracionesInstrumentedTest {
         MIGRACION_9_10.migrate(legacy)
         legacy.execSQL("INSERT INTO almacenes (id,codigo,nombre,activo,creadoEn) VALUES (1,'A-09','Almacén legado',1,900)")
         legacy.execSQL("INSERT INTO movimientos_inventario (id,numero,tipo,fecha,almacenDestinoId,creadoEn) VALUES (1,900,'ENTRADA',22000,1,901)")
+        legacy.execSQL(
+            "INSERT INTO productos (id,codigo,nombre,descripcion,unidadMedida,permiteFraccion,activo,creadoEn,actualizadoEn) " +
+                "VALUES (1,'P-LEG','Producto legado',NULL,'kg',1,1,903,NULL)"
+        )
+        legacy.execSQL(
+            "INSERT INTO existencias (id,productoId,almacenId,cantidadMilli,minimoMilli,costoPromedioCentavos,actualizadoEn) " +
+                "VALUES (1,1,1,850000,1250,1478,904)"
+        )
+        legacy.execSQL(
+            "INSERT INTO detalles_movimiento_inventario (id,movimientoId,productoId,cantidadMilli,costoUnitarioCentavos,precioUnitarioCentavos) " +
+                "VALUES (1,1,1,850000,1478,NULL)"
+        )
         legacy.version = 10
         legacy.close()
 
@@ -152,6 +164,21 @@ class MigracionesInstrumentedTest {
             ).use { cursor ->
                 assertTrue(cursor.moveToFirst())
                 assertEquals("Compra heredada validada", cursor.getString(0))
+            }
+            database.query(
+                "SELECT cantidadE5,minimoE5,costoPromedioMicroCentavos FROM existencias WHERE id = 1"
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(85_000_000L, cursor.getLong(0))
+                assertEquals(125_000L, cursor.getLong(1))
+                assertEquals(1_478_000_000L, cursor.getLong(2))
+            }
+            database.query(
+                "SELECT cantidadE5,costoUnitarioMicroCentavos FROM detalles_movimiento_inventario WHERE id = 1"
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(85_000_000L, cursor.getLong(0))
+                assertEquals(1_478_000_000L, cursor.getLong(1))
             }
             database.query("PRAGMA foreign_key_check").use { cursor ->
                 assertEquals(0, cursor.count)
