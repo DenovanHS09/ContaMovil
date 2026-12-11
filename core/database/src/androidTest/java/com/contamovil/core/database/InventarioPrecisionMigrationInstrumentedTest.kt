@@ -60,6 +60,26 @@ class InventarioPrecisionMigrationInstrumentedTest {
         }
     }
 
+    @Test
+    fun migracionV11AV12_rechazaDesbordamientoEnDetalleYValoresNegativos() {
+        withLegacyDatabase { db ->
+            db.execSQL("INSERT INTO existencias VALUES (1, 1, 0, 1)")
+            db.execSQL("INSERT INTO detalles_movimiento_inventario VALUES (1, 9223372036854775807, 1)")
+            db.beginTransaction()
+            val detailOverflow = runCatching { MIGRACION_11_12.migrate(db) }
+            db.endTransaction()
+            assertTrue("La conversión de cantidades de detalle debe detectar overflow.", detailOverflow.isFailure)
+
+            db.execSQL("DELETE FROM existencias")
+            db.execSQL("DELETE FROM detalles_movimiento_inventario")
+            db.execSQL("INSERT INTO existencias VALUES (1, -1, 0, 1)")
+            db.beginTransaction()
+            val negativeValue = runCatching { MIGRACION_11_12.migrate(db) }
+            db.endTransaction()
+            assertTrue("La migración debe rechazar cantidades históricas negativas.", negativeValue.isFailure)
+        }
+    }
+
     private fun withLegacyDatabase(block: (SupportSQLiteDatabase) -> Unit) {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "inventory-v11-" + System.nanoTime() + ".db"
