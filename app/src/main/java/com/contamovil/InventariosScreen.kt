@@ -297,8 +297,7 @@ class InventariosViewModel @Inject constructor(
                     .setScale(0, RoundingMode.UNNECESSARY)
                     .longValueExact()
                 require(centavos >= 0L) { "El precio no puede ser negativo." }
-                val hoy = LocalDate.now().toEpochDay()
-                preciosDao.registrarPrecioSinSolapamiento(
+                val hoy = LocalDate.now().toEpochDay()                preciosDao.registrarPrecioSinSolapamiento(
                     PrecioProductoEntity(
                         listaPrecioId = lista,
                         productoId = producto,
@@ -597,8 +596,7 @@ private fun ResumenInventario(
                         "Consulta existencias, registra operaciones y detecta faltantes.",
                         color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.88f),
                         style = MaterialTheme.typography.bodyMedium
-                    )
-                    androidx.compose.material3.Button(
+                    )                    androidx.compose.material3.Button(
                         onClick = onMovimiento,
                         modifier = Modifier.fillMaxWidth(),
                         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
@@ -897,8 +895,7 @@ private fun PreciosScreen(
                 }
             }
         }
-    }
-}
+    }}
 
 @Composable
 private fun ClienteDialog(
@@ -1029,7 +1026,10 @@ private fun MovimientosOperativosScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             enabled = fechaOperativa != null
         ) {
-            ContaMovilIcon("add", modifier = Modifier.size(18.dp))
+            ContaMovilIcon(
+                "add", modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onPrimary
+            )
             Spacer(Modifier.size(8.dp))
             Text("Nuevo movimiento", fontWeight = FontWeight.SemiBold)
         }
@@ -1197,8 +1197,7 @@ private fun MovimientoDialog(
                             }
                             SelectorIdInventario(
                                 "Artículo",
-                                productos.firstOrNull { it.id == linea.productoId }?.let { "${it.codigo} · ${it.nombre}" }
-                                    ?: "Seleccionar producto",
+                                productos.firstOrNull { it.id == linea.productoId }?.let { "${it.codigo} · ${it.nombre}" }                                    ?: "Seleccionar producto",
                                 productos.map { it.id to "${it.codigo} · ${it.nombre}" },
                                 { id -> lineas[index] = linea.copy(productoId = id) }
                             )
