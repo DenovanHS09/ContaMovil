@@ -119,12 +119,38 @@ class InventarioDaoInstrumentedTest {
         assertEquals(1_478L, existencia.costoPromedioCentavos)
 
         db.openHelper.readableDatabase.query(
-            "SELECT cantidadE5, costoUnitarioMicroCentavos FROM detalles_movimiento_inventario"
+            "SELECT cantidadE5, costoUnitarioMicroCentavos FROM detalles_movimiento_inventario WHERE movimientoId=1"
         ).use { cursor ->
             cursor.moveToFirst()
             assertEquals(85_000_000L, cursor.getLong(0))
             assertEquals(1_477_647_059L, cursor.getLong(1))
         }
+
+        val almacenDestino = db.almacenInventarioDao().insertar(
+            AlmacenEntity(codigo = "A-E5-B", nombre = "Almacén transferencia", creadoEn = ahora)
+        )
+        db.movimientoInventarioDao().registrar(
+            NuevoMovimientoInventario(
+                tipo = "TRANSFERENCIA",
+                fecha = 21_001,
+                almacenOrigenId = almacen,
+                almacenDestinoId = almacenDestino,
+                lineas = listOf(
+                    NuevaLineaMovimiento(
+                        productoId = producto,
+                        cantidadMilli = 0L,
+                        costoUnitarioCentavos = 0L,
+                        cantidadE5 = 20_000_000L
+                    )
+                )
+            )
+        )
+        val origen = requireNotNull(db.existenciaInventarioDao().obtener(producto, almacen))
+        val destino = requireNotNull(db.existenciaInventarioDao().obtener(producto, almacenDestino))
+        assertEquals(65_000_000L, origen.cantidadE5)
+        assertEquals(20_000_000L, destino.cantidadE5)
+        assertEquals(1_477_647_059L, origen.costoPromedioMicroCentavos)
+        assertEquals(1_477_647_059L, destino.costoPromedioMicroCentavos)
     }
 
     @Test
