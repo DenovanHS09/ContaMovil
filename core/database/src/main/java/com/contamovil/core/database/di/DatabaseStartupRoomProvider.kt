@@ -158,7 +158,8 @@ class DatabaseStartupRoomProvider(
                 MIGRACION_6_7,
                 MIGRACION_7_8,
                 MIGRACION_8_9,
-                MIGRACION_9_10
+                MIGRACION_9_10,
+                MIGRACION_10_11
             )
             .build()
 
