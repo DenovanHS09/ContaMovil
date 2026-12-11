@@ -289,3 +289,28 @@ val MIGRACION_9_10 = object : Migration(9, 10) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_detalles_movimiento_inventario_productoId` ON `detalles_movimiento_inventario` (`productoId`)")
     }
 }
+
+
+/** v10 -> v11: conceptos configurables, fecha operativa persistente y control visible. */
+val MIGRACION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `conceptos_inventario` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `categoria` TEXT NOT NULL,
+            `descripcion` TEXT NOT NULL,
+            `activo` INTEGER NOT NULL,
+            `creadoEn` INTEGER NOT NULL,
+            `actualizadoEn` INTEGER)""")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_conceptos_inventario_categoria_descripcion` ON `conceptos_inventario` (`categoria`, `descripcion`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_conceptos_inventario_activo` ON `conceptos_inventario` (`activo`)")
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `inventario_configuracion` (
+            `id` INTEGER NOT NULL,
+            `fechaOperativa` INTEGER NOT NULL,
+            `actualizadoEn` INTEGER NOT NULL,
+            PRIMARY KEY(`id`))""")
+        db.execSQL("ALTER TABLE `movimientos_inventario` ADD COLUMN `numeroControl` TEXT")
+        db.execSQL("ALTER TABLE `movimientos_inventario` ADD COLUMN `conceptoId` INTEGER REFERENCES `conceptos_inventario`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_movimientos_inventario_numeroControl` ON `movimientos_inventario` (`numeroControl`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_movimientos_inventario_conceptoId` ON `movimientos_inventario` (`conceptoId`)")
+    }
+}

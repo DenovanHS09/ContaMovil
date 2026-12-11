@@ -1,5 +1,7 @@
 package com.contamovil
 
+import android.app.DatePickerDialog as PlatformDatePickerDialog
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -89,7 +92,8 @@ class InventariosViewModel @Inject constructor(
     private val existenciasDao: ExistenciaInventarioDao,
     private val clientesDao: ClienteInventarioDao,
     private val preciosDao: PrecioInventarioDao,
-    private val movimientosDao: MovimientoInventarioDao
+    private val movimientosDao: MovimientoInventarioDao,
+    private val fechaOperativaDao: com.contamovil.core.database.dao.FechaOperativaInventarioDao
 ) : ViewModel() {
     val productos = productosDao.observarTodos()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -110,8 +114,34 @@ class InventariosViewModel @Inject constructor(
 
     private val _mensaje = MutableStateFlow<String?>(null)
     val mensaje: StateFlow<String?> = _mensaje
+    private val _fechaOperativa = MutableStateFlow<Long?>(null)
+    val fechaOperativa: StateFlow<Long?> = _fechaOperativa
+
+    init {
+        viewModelScope.launch {
+            try {
+                _fechaOperativa.value = fechaOperativaDao.obtenerOInicializar(LocalDate.now().toEpochDay())
+            } catch (e: Exception) {
+                _mensaje.value = e.message?.takeIf { it.isNotBlank() }
+                    ?: "No se pudo inicializar la fecha operativa."
+            }
+        }
+    }
 
     fun limpiarMensaje() { _mensaje.value = null }
+
+    fun avanzarFechaOperativa(nuevaFecha: Long) {
+        viewModelScope.launch {
+            try {
+                fechaOperativaDao.avanzar(nuevaFecha, LocalDate.now().toEpochDay())
+                _fechaOperativa.value = fechaOperativaDao.obtener()
+                _mensaje.value = "Fecha operativa actualizada."
+            } catch (e: Exception) {
+                _mensaje.value = e.message?.takeIf { it.isNotBlank() }
+                    ?: "No se pudo actualizar la fecha operativa."
+            }
+        }
+    }
 
     fun crearProducto(codigo: String, nombre: String, unidad: String, permiteFraccion: Boolean) {
         viewModelScope.launch {
@@ -200,7 +230,9 @@ class InventariosViewModel @Inject constructor(
                 movimientosDao.registrar(
                     NuevoMovimientoInventario(
                         tipo = tipo,
-                        fecha = LocalDate.now().toEpochDay(),
+                        fecha = requireNotNull(_fechaOperativa.value) {
+                            "La fecha operativa todavía se está inicializando. Inténtalo de nuevo."
+                        },
                         almacenOrigenId = origenId,
                         almacenDestinoId = destinoId,
                         lineas = lineasNuevas
@@ -297,8 +329,7 @@ class InventariosViewModel @Inject constructor(
                     check(filas == 1) { "No se encontró el saldo que deseas actualizar." }
                 }
                 _mensaje.value = "Mínimo de existencias actualizado."
-            } catch (e: Exception) {
-                _mensaje.value = e.message?.takeIf { it.isNotBlank() }
+            } catch (e: Exception) {                _mensaje.value = e.message?.takeIf { it.isNotBlank() }
                     ?: "No se pudo actualizar el mínimo."
             }
         }
@@ -320,6 +351,7 @@ fun InventariosScreen(
     val listasPrecios by vm.listasPrecios.collectAsState()
     val precios by vm.precios.collectAsState()
     val mensaje by vm.mensaje.collectAsState()
+    val fechaOperativa by vm.fechaOperativa.collectAsState()
     var pestana by rememberSaveable { mutableStateOf("Resumen") }
     var dialogoProducto by rememberSaveable { mutableStateOf(false) }
     var dialogoAlmacen by rememberSaveable { mutableStateOf(false) }
@@ -421,6 +453,12 @@ fun InventariosScreen(
                     listasPrecios, precios, productos,
                     onNuevaLista = { dialogoListaPrecio = true },
                     onNuevoPrecio = { dialogoPrecio = true }
+                )
+                "Movimientos" -> MovimientosOperativosScreen(
+                    movimientos = movimientos,
+                    fechaOperativa = fechaOperativa,
+                    onCambiarFecha = vm::avanzarFechaOperativa,
+                    onNuevoMovimiento = { dialogoMovimiento = true }
                 )
                 else -> HistorialMovimientos(movimientos)
             }
@@ -560,7 +598,7 @@ private fun ResumenInventario(
                         color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.88f),
                         style = MaterialTheme.typography.bodyMedium
                     )
-                    androidx.compose.material3.Button(
+                    Button(
                         onClick = onMovimiento,
                         modifier = Modifier.fillMaxWidth(),
                         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
@@ -597,8 +635,7 @@ private fun ResumenInventario(
                 total.add(
                     BigInteger.valueOf(fila.cantidadMilli)
                         .multiply(BigInteger.valueOf(fila.costoPromedioCentavos))
-                )
-            }
+                )            }
             val valorInventario = valorEnMilicentavos
                 .add(BigInteger.valueOf(500L))
                 .divide(BigInteger.valueOf(1_000L))
@@ -860,8 +897,7 @@ private fun PreciosScreen(
                 }
             }
         }
-    }
-}
+    }}
 
 @Composable
 private fun ClienteDialog(
@@ -897,8 +933,7 @@ private fun ListaPrecioDialog(
         onDismissRequest = onCerrar,
         title = { Text("Nueva lista de precios") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(codigo, { codigo = it }, label = { Text("Código") }, singleLine = true)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {                OutlinedTextField(codigo, { codigo = it }, label = { Text("Código") }, singleLine = true)
                 OutlinedTextField(nombre, { nombre = it }, label = { Text("Nombre") }, singleLine = true)
             }
         },
@@ -939,6 +974,70 @@ private fun PrecioDialog(
         confirmButton = { Button(onClick = { onGuardar(listaId, productoId, valor) }) { Text("Guardar precio") } },
         dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } }
     )
+}
+
+@Composable
+private fun MovimientosOperativosScreen(
+    movimientos: List<com.contamovil.core.database.entity.MovimientoInventarioEntity>,
+    fechaOperativa: Long?,
+    onCambiarFecha: (Long) -> Unit,
+    onNuevoMovimiento: () -> Unit
+) {
+    val context = LocalContext.current
+    Column(Modifier.fillMaxSize()) {
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("FECHA OPERATIVA", style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text(
+                    fechaOperativa?.let { LocalDate.ofEpochDay(it).toString() } ?: "Preparando fecha…",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Text(
+                    "Los nuevos movimientos utilizarán esta fecha. Solo puede avanzar y nunca superar el día actual.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                OutlinedButton(
+                    onClick = {
+                        val inicial = fechaOperativa ?: LocalDate.now().toEpochDay()
+                        val fecha = LocalDate.ofEpochDay(inicial)
+                        PlatformDatePickerDialog(
+                            context,
+                            { _, year, month, day ->
+                                onCambiarFecha(LocalDate.of(year, month + 1, day).toEpochDay())
+                            },
+                            fecha.year, fecha.monthValue - 1, fecha.dayOfMonth
+                        ).apply {
+                            datePicker.minDate = inicial * 86_400_000L
+                            datePicker.maxDate = LocalDate.now().toEpochDay() * 86_400_000L
+                        }.show()
+                    },
+                    enabled = fechaOperativa != null
+                ) { Text("Cambiar fecha operativa") }
+            }
+        }
+        Button(
+            onClick = onNuevoMovimiento,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            enabled = fechaOperativa != null
+        ) {
+            ContaMovilIcon(
+                "add", modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onPrimary
+            )
+            Spacer(Modifier.size(8.dp))
+            Text("Nuevo movimiento", fontWeight = FontWeight.SemiBold)
+        }
+        Spacer(Modifier.height(8.dp))
+        HistorialMovimientos(movimientos)
+    }
 }
 
 @Composable
@@ -1100,8 +1199,7 @@ private fun MovimientoDialog(
                             }
                             SelectorIdInventario(
                                 "Artículo",
-                                productos.firstOrNull { it.id == linea.productoId }?.let { "${it.codigo} · ${it.nombre}" }
-                                    ?: "Seleccionar producto",
+                                productos.firstOrNull { it.id == linea.productoId }?.let { "${it.codigo} · ${it.nombre}" }                                    ?: "Seleccionar producto",
                                 productos.map { it.id to "${it.codigo} · ${it.nombre}" },
                                 { id -> lineas[index] = linea.copy(productoId = id) }
                             )
@@ -1197,8 +1295,7 @@ private fun SelectorIdInventario(
     }
 }
 
-private fun cantidadTexto(milli: Long): String =
-    BigDecimal.valueOf(milli, 3).stripTrailingZeros().toPlainString()
+private fun cantidadTexto(milli: Long): String =    BigDecimal.valueOf(milli, 3).stripTrailingZeros().toPlainString()
 
 private fun dineroTexto(centavos: Long): String =
     BigDecimal.valueOf(centavos, 2).setScale(2, RoundingMode.HALF_UP).toPlainString()

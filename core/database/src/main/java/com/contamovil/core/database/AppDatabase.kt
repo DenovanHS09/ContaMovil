@@ -11,6 +11,8 @@ import com.contamovil.core.database.dao.ExistenciaInventarioDao
 import com.contamovil.core.database.dao.ClienteInventarioDao
 import com.contamovil.core.database.dao.PrecioInventarioDao
 import com.contamovil.core.database.dao.MovimientoInventarioDao
+import com.contamovil.core.database.dao.ConceptoInventarioDao
+import com.contamovil.core.database.dao.FechaOperativaInventarioDao
 import com.contamovil.core.database.dao.NormativaDao
 import com.contamovil.core.database.dao.PerfilDao
 import com.contamovil.core.database.entity.AsientoEntity
@@ -29,6 +31,8 @@ import com.contamovil.core.database.entity.ListaPrecioEntity
 import com.contamovil.core.database.entity.PrecioProductoEntity
 import com.contamovil.core.database.entity.MovimientoInventarioEntity
 import com.contamovil.core.database.entity.DetalleMovimientoInventarioEntity
+import com.contamovil.core.database.entity.ConceptoInventarioEntity
+import com.contamovil.core.database.entity.FechaOperativaInventarioEntity
 
 @Database(
     entities = [
@@ -47,7 +51,9 @@ import com.contamovil.core.database.entity.DetalleMovimientoInventarioEntity
         ListaPrecioEntity::class,
         PrecioProductoEntity::class,
         MovimientoInventarioEntity::class,
-        DetalleMovimientoInventarioEntity::class
+        DetalleMovimientoInventarioEntity::class,
+        ConceptoInventarioEntity::class,
+        FechaOperativaInventarioEntity::class
     ],
     version = AppDatabase.VERSION,
     exportSchema = true
@@ -64,10 +70,12 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun clienteInventarioDao(): ClienteInventarioDao
     abstract fun precioInventarioDao(): PrecioInventarioDao
     abstract fun movimientoInventarioDao(): MovimientoInventarioDao
+    abstract fun conceptoInventarioDao(): ConceptoInventarioDao
+    abstract fun fechaOperativaInventarioDao(): FechaOperativaInventarioDao
 
     companion object {
         const val NOMBRE = "contamovil.db"
         /** Versión actual del esquema. Cambiarla aquí al añadir una migración. */
-        const val VERSION = 10
+        const val VERSION = 11
     }
 }

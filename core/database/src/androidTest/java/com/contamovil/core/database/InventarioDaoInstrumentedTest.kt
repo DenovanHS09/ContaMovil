@@ -10,12 +10,14 @@ import com.contamovil.core.database.entity.ProductoEntity
 import com.contamovil.core.database.entity.ListaPrecioEntity
 import com.contamovil.core.database.entity.PrecioProductoEntity
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class InventarioDaoInstrumentedTest {
@@ -213,5 +215,36 @@ class InventarioDaoInstrumentedTest {
             cursor.moveToFirst()
             assertEquals(1, cursor.getInt(0))
         }
+    }
+
+    @Test
+    fun fechaOperativaSePersisteYNoPuedeRetrocederNiSuperarElDiaReal() = runBlocking {
+        val dao = db.fechaOperativaInventarioDao()
+        val hoy = LocalDate.now().toEpochDay()
+
+        assertEquals(hoy, dao.obtenerOInicializar(hoy))
+        assertEquals(true, dao.avanzar(hoy, hoy))
+        assertEquals(hoy, dao.obtener())
+
+        val retroceso = runCatching { dao.avanzar(hoy - 1, hoy) }
+        val futuro = runCatching { dao.avanzar(hoy + 1, hoy) }
+        assertEquals(true, retroceso.isFailure)
+        assertEquals(true, futuro.isFailure)
+        assertEquals(hoy, dao.obtener())
+    }
+
+    @Test
+    fun conceptosSeGuardanConCategoriaYDescripcionConfigurables() = runBlocking {
+        val dao = db.conceptoInventarioDao()
+        val id = dao.insertar(
+            com.contamovil.core.database.entity.ConceptoInventarioEntity(
+                categoria = "ENTRADA",
+                descripcion = "Compra a proveedor",
+                creadoEn = System.currentTimeMillis()
+            )
+        )
+        val conceptos = dao.observarActivos("ENTRADA").first()
+        assertEquals(id > 0L, true)
+        assertEquals("Compra a proveedor", conceptos.single().descripcion)
     }
 }

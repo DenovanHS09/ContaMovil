@@ -200,6 +200,8 @@ data class NuevoMovimientoInventario(
     val comprobanteId: Long? = null,
     val referencia: String? = null,
     val observaciones: String? = null,
+    val numeroControl: String? = null,
+    val conceptoId: Long? = null,
     val lineas: List<NuevaLineaMovimiento>
 )
 
@@ -244,6 +246,9 @@ abstract class MovimientoInventarioDao {
     @Query("SELECT COUNT(*) FROM comprobantes WHERE id = :id AND anuladoEn IS NULL")
     protected abstract suspend fun contarComprobanteValido(id: Long): Int
 
+    @Query("SELECT COUNT(*) FROM conceptos_inventario WHERE id = :id AND categoria = :categoria AND activo = 1")
+    protected abstract suspend fun contarConceptoActivo(id: Long, categoria: String): Int
+
     /**
      * Registra cabecera, detalles y existencias en una transacción única.
      * Las entradas y transferencias recalculan el costo promedio ponderado;
@@ -254,6 +259,12 @@ abstract class MovimientoInventarioDao {
         val tipos = setOf("ENTRADA", "SALIDA", "AJUSTE_POSITIVO", "AJUSTE_NEGATIVO", "TRANSFERENCIA")
         require(nuevo.tipo in tipos) { "Tipo de movimiento no válido." }
         require(nuevo.lineas.isNotEmpty()) { "El movimiento debe contener al menos un producto." }
+        require(nuevo.numeroControl == null || nuevo.numeroControl.trim().isNotEmpty()) {
+            "El número de control no puede estar vacío."
+        }
+        require(nuevo.numeroControl == null || nuevo.numeroControl.trim().length <= 64) {
+            "El número de control no puede superar 64 caracteres."
+        }
         try {
             LocalDate.ofEpochDay(nuevo.fecha)
         } catch (_: DateTimeException) {
@@ -285,6 +296,11 @@ abstract class MovimientoInventarioDao {
         }
         nuevo.comprobanteId?.let {
             require(contarComprobanteValido(it) == 1) { "El comprobante no existe o está anulado." }
+        }
+        nuevo.conceptoId?.let {
+            require(contarConceptoActivo(it, nuevo.tipo) == 1) {
+                "El concepto no existe, está inactivo o pertenece a otra categoría."
+            }
         }
 
         val necesitaOrigen = nuevo.tipo in setOf("SALIDA", "AJUSTE_NEGATIVO", "TRANSFERENCIA")
@@ -329,7 +345,9 @@ abstract class MovimientoInventarioDao {
                 comprobanteId = nuevo.comprobanteId,
                 referencia = nuevo.referencia?.trim()?.takeIf { it.isNotEmpty() },
                 observaciones = nuevo.observaciones?.trim()?.takeIf { it.isNotEmpty() },
-                creadoEn = ahora
+                creadoEn = ahora,
+                numeroControl = nuevo.numeroControl?.trim()?.takeIf { it.isNotEmpty() },
+                conceptoId = nuevo.conceptoId
             )
         )
         insertarDetalles(lineasValidadas.map {
@@ -385,4 +403,66 @@ abstract class MovimientoInventarioDao {
 
     @Query("SELECT * FROM movimientos_inventario ORDER BY fecha DESC, numero DESC")
     abstract fun observarTodos(): Flow<List<MovimientoInventarioEntity>>
+}
+
+
+@Dao
+abstract class ConceptoInventarioDao {
+    @Query("SELECT * FROM conceptos_inventario ORDER BY categoria, descripcion COLLATE NOCASE")
+    abstract fun observarTodos(): Flow<List<ConceptoInventarioEntity>>
+
+    @Query("SELECT * FROM conceptos_inventario WHERE categoria = :categoria AND activo = 1 ORDER BY descripcion COLLATE NOCASE")
+    abstract fun observarActivos(categoria: String): Flow<List<ConceptoInventarioEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    abstract suspend fun insertar(concepto: ConceptoInventarioEntity): Long
+
+    @androidx.room.Update
+    abstract suspend fun actualizar(concepto: ConceptoInventarioEntity)
+
+    @Query("UPDATE conceptos_inventario SET activo = 0, actualizadoEn = :ahora WHERE id = :id")
+    abstract suspend fun desactivar(id: Long, ahora: Long): Int
+}
+
+@Dao
+abstract class FechaOperativaInventarioDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    protected abstract suspend fun insertarSiNoExiste(configuracion: FechaOperativaInventarioEntity): Long
+
+    @Query("SELECT fechaOperativa FROM inventario_configuracion WHERE id = 1 LIMIT 1")
+    abstract suspend fun obtener(): Long?
+
+    @Query("""
+        UPDATE inventario_configuracion
+        SET fechaOperativa = :nuevaFecha, actualizadoEn = :ahora
+        WHERE id = 1 AND fechaOperativa <= :nuevaFecha AND :nuevaFecha <= :fechaReal
+    """)
+    protected abstract suspend fun actualizarSiAvanza(nuevaFecha: Long, fechaReal: Long, ahora: Long): Int
+
+    /** Inicializa en el día local actual; nunca crea una fecha retroactiva. */
+    @Transaction
+    open suspend fun obtenerOInicializar(fechaReal: Long): Long {
+        try { LocalDate.ofEpochDay(fechaReal) } catch (_: DateTimeException) {
+            throw IllegalArgumentException("La fecha real del dispositivo no es válida.")
+        }
+        insertarSiNoExiste(FechaOperativaInventarioEntity(
+            fechaOperativa = fechaReal, actualizadoEn = System.currentTimeMillis()
+        ))
+        return checkNotNull(obtener())
+    }
+
+    /** La regla se valida en persistencia, no depende de la pantalla. */
+    @Transaction
+    open suspend fun avanzar(nuevaFecha: Long, fechaReal: Long): Boolean {
+        try {
+            LocalDate.ofEpochDay(nuevaFecha)
+            LocalDate.ofEpochDay(fechaReal)
+        } catch (_: DateTimeException) {
+            throw IllegalArgumentException("La fecha operativa no es válida.")
+        }
+        val actual = obtenerOInicializar(fechaReal)
+        require(nuevaFecha >= actual) { "La fecha operativa no puede retroceder." }
+        require(nuevaFecha <= fechaReal) { "La fecha operativa no puede superar la fecha real del dispositivo." }
+        return actualizarSiAvanza(nuevaFecha, fechaReal, System.currentTimeMillis()) == 1
+    }
 }

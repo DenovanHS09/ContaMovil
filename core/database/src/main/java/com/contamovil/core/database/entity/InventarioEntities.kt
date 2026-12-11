@@ -112,12 +112,14 @@ data class PrecioProductoEntity(
         ForeignKey(entity = AlmacenEntity::class, parentColumns = ["id"], childColumns = ["almacenOrigenId"], onDelete = ForeignKey.RESTRICT),
         ForeignKey(entity = AlmacenEntity::class, parentColumns = ["id"], childColumns = ["almacenDestinoId"], onDelete = ForeignKey.RESTRICT),
         ForeignKey(entity = ClienteInventarioEntity::class, parentColumns = ["id"], childColumns = ["clienteId"], onDelete = ForeignKey.RESTRICT),
-        ForeignKey(entity = ComprobanteEntity::class, parentColumns = ["id"], childColumns = ["comprobanteId"], onDelete = ForeignKey.RESTRICT)
+        ForeignKey(entity = ComprobanteEntity::class, parentColumns = ["id"], childColumns = ["comprobanteId"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = ConceptoInventarioEntity::class, parentColumns = ["id"], childColumns = ["conceptoId"], onDelete = ForeignKey.RESTRICT)
     ],
     indices = [
         Index(value = ["numero"], unique = true),
         Index("fecha"), Index("tipo"), Index("almacenOrigenId"), Index("almacenDestinoId"),
-        Index("clienteId"), Index(value = ["comprobanteId"], unique = true)
+        Index("clienteId"), Index(value = ["comprobanteId"], unique = true),
+        Index(value = ["numeroControl"], unique = true), Index("conceptoId")
     ]
 )
 data class MovimientoInventarioEntity(
@@ -134,7 +136,10 @@ data class MovimientoInventarioEntity(
     val comprobanteId: Long? = null,
     val referencia: String? = null,
     val observaciones: String? = null,
-    val creadoEn: Long
+    val creadoEn: Long,
+    /** Identificador visible independiente del secuencial interno. */
+    val numeroControl: String? = null,
+    val conceptoId: Long? = null
 )
 
 @Entity(
@@ -154,4 +159,29 @@ data class DetalleMovimientoInventarioEntity(
     /** Valores históricos aplicados a esta operación, en centavos CUP por unidad. */
     val costoUnitarioCentavos: Long,
     val precioUnitarioCentavos: Long? = null
+)
+
+
+/** Conceptos configurables: su categoría determina el tipo de movimiento. */
+@Entity(
+    tableName = "conceptos_inventario",
+    indices = [Index(value = ["categoria", "descripcion"], unique = true), Index("activo")]
+)
+data class ConceptoInventarioEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** ENTRADA, SALIDA, AJUSTE_POSITIVO, AJUSTE_NEGATIVO o TRANSFERENCIA. */
+    val categoria: String,
+    val descripcion: String,
+    val activo: Boolean = true,
+    val creadoEn: Long,
+    val actualizadoEn: Long? = null
+)
+
+/** Única fila persistente para la fecha operativa monotónica del inventario. */
+@Entity(tableName = "inventario_configuracion")
+data class FechaOperativaInventarioEntity(
+    @PrimaryKey val id: Int = 1,
+    /** Día de época; solo puede avanzar y nunca superar el día local actual. */
+    val fechaOperativa: Long,
+    val actualizadoEn: Long
 )

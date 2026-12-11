@@ -69,14 +69,14 @@ jobs:
             -PappVersionName="0.8.0" \
             -PappVersionCode="8000"
 
-      - name: Verificar exportación del esquema Room v10
+      - name: Verificar exportación del esquema Room v11
         shell: bash
         run: |
           set -euo pipefail
-          schema="core/database/schemas/com.contamovil.core.database.AppDatabase/10.json"
+          schema="core/database/schemas/com.contamovil.core.database.AppDatabase/11.json"
           test -s "$schema"
-          grep -q '"version"[[:space:]]*:[[:space:]]*10' "$schema"
-          echo "Esquema Room v10 exportado y no vacío."
+          grep -q '"version"[[:space:]]*:[[:space:]]*11' "$schema"
+          echo "Esquema Room v11 exportado y no vacío."
 
       - name: Publicar APK Debug de prueba
         uses: actions/upload-artifact@v4
