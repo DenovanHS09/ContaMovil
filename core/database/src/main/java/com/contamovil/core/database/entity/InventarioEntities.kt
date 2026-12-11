@@ -46,8 +46,17 @@ data class ExistenciaEntity(
     /** Cantidad disponible en milésimas de unidad. */
     val cantidadMilli: Long = 0,
     val minimoMilli: Long = 0,
-    /** Costo promedio ponderado, en centavos CUP por unidad completa. */
+    /** Costo promedio ponderado legado, en centavos CUP por unidad completa. */
     val costoPromedioCentavos: Long = 0,
+    /** Cantidad en escala moderna de 5 decimales (unidad × 100000). */
+    @androidx.room.ColumnInfo(defaultValue = "0")
+    val cantidadE5: Long = 0,
+    /** Mínimo en escala moderna de 5 decimales (unidad × 100000). */
+    @androidx.room.ColumnInfo(defaultValue = "0")
+    val minimoE5: Long = 0,
+    /** Costo promedio moderno en microcentavos por unidad (1e-6 de centavo). */
+    @androidx.room.ColumnInfo(defaultValue = "0")
+    val costoPromedioMicroCentavos: Long = 0,
     val actualizadoEn: Long
 )
 
@@ -156,9 +165,15 @@ data class DetalleMovimientoInventarioEntity(
     val productoId: Long,
     /** Cantidad positiva en milésimas de unidad. */
     val cantidadMilli: Long,
-    /** Valores históricos aplicados a esta operación, en centavos CUP por unidad. */
+    /** Costo unitario legado aplicado a esta operación, en centavos CUP por unidad. */
     val costoUnitarioCentavos: Long,
-    val precioUnitarioCentavos: Long? = null
+    val precioUnitarioCentavos: Long? = null,
+    /** Cantidad moderna en escala de cinco decimales. */
+    @androidx.room.ColumnInfo(defaultValue = "0")
+    val cantidadE5: Long = 0,
+    /** Costo unitario moderno en microcentavos por unidad. */
+    @androidx.room.ColumnInfo(defaultValue = "0")
+    val costoUnitarioMicroCentavos: Long = 0
 )
 
 
