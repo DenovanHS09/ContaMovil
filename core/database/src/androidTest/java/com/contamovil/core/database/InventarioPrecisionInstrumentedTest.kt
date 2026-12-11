@@ -36,6 +36,20 @@ class InventarioPrecisionInstrumentedTest {
     }
 
     @Test
+    fun costoHistoricoSeConvierteSinAlterarSuValorYDetectaDesbordamiento() {
+        assertEquals(
+            1_200_000_000L,
+            InventarioPrecision.costoLegacyAMicroCentavos(1_200L)
+        )
+        assertTrue(runCatching {
+            InventarioPrecision.costoLegacyAMicroCentavos(Long.MAX_VALUE)
+        }.isFailure)
+        assertTrue(runCatching {
+            InventarioPrecision.costoLegacyAMicroCentavos(-1L)
+        }.isFailure)
+    }
+
+    @Test
     fun costoUnitarioSeDerivaDelTotalSinPerderPrecisionSubcentavo() {
         // 850 kg por 12 560,00 CUP = 14,77647059 CUP/kg.
         val cantidad = InventarioPrecision.cantidadEscalada(BigDecimal("850"))
