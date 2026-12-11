@@ -157,22 +157,27 @@ private val GoogleSansFlex = FontFamily(
     Font(R.font.google_sans_flex_black, FontWeight.Black)
 )
 
-private fun Typography.conFuente(fuente: FontFamily) = copy(
-    displayLarge = displayLarge.copy(fontFamily = fuente),
-    displayMedium = displayMedium.copy(fontFamily = fuente),
-    displaySmall = displaySmall.copy(fontFamily = fuente),
-    headlineLarge = headlineLarge.copy(fontFamily = fuente),
-    headlineMedium = headlineMedium.copy(fontFamily = fuente),
-    headlineSmall = headlineSmall.copy(fontFamily = fuente),
-    titleLarge = titleLarge.copy(fontFamily = fuente),
-    titleMedium = titleMedium.copy(fontFamily = fuente),
-    titleSmall = titleSmall.copy(fontFamily = fuente),
-    bodyLarge = bodyLarge.copy(fontFamily = fuente),
-    bodyMedium = bodyMedium.copy(fontFamily = fuente),
-    bodySmall = bodySmall.copy(fontFamily = fuente),
-    labelLarge = labelLarge.copy(fontFamily = fuente),
-    labelMedium = labelMedium.copy(fontFamily = fuente),
-    labelSmall = labelSmall.copy(fontFamily = fuente)
+/**
+ * Manrope necesita un peso visual mayor en pantallas pequeñas.
+ * Se refuerza solo cuando esa familia está seleccionada; las demás tipografías
+ * y las preferencias de personalización conservan sus pesos originales.
+ */
+private fun Typography.conFuente(fuente: FontFamily, reforzarManrope: Boolean = false) = copy(
+    displayLarge = displayLarge.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else displayLarge.fontWeight),
+    displayMedium = displayMedium.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else displayMedium.fontWeight),
+    displaySmall = displaySmall.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else displaySmall.fontWeight),
+    headlineLarge = headlineLarge.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else headlineLarge.fontWeight),
+    headlineMedium = headlineMedium.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else headlineMedium.fontWeight),
+    headlineSmall = headlineSmall.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else headlineSmall.fontWeight),
+    titleLarge = titleLarge.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else titleLarge.fontWeight),
+    titleMedium = titleMedium.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.SemiBold else titleMedium.fontWeight),
+    titleSmall = titleSmall.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.SemiBold else titleSmall.fontWeight),
+    bodyLarge = bodyLarge.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Medium else bodyLarge.fontWeight),
+    bodyMedium = bodyMedium.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Medium else bodyMedium.fontWeight),
+    bodySmall = bodySmall.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Medium else bodySmall.fontWeight),
+    labelLarge = labelLarge.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.SemiBold else labelLarge.fontWeight),
+    labelMedium = labelMedium.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.SemiBold else labelMedium.fontWeight),
+    labelSmall = labelSmall.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.SemiBold else labelSmall.fontWeight)
 )
 
 
@@ -322,7 +327,10 @@ fun ContaMovilTheme(content: @Composable () -> Unit) {
             ProvideIconPack(TablerPack.Outline) {
                 MaterialTheme(
                     colorScheme = esquemaColores,
-                    typography = ContaMovilTypography.conFuente(fuente),
+                    typography = ContaMovilTypography.conFuente(
+                        fuente = fuente,
+                        reforzarManrope = config.familiaFuente == FUENTE_MANROPE
+                    ),
                     shapes = ContaMovilShapes,
                     content = content
                 )
