@@ -76,8 +76,6 @@ class MigracionesInstrumentedTest {
         }
         db.close()
     }
-}
-
 
     @Test
     fun migracion10A11ConservaMovimientosYAgregaConfiguracionMonotonica() {
@@ -104,3 +102,4 @@ class MigracionesInstrumentedTest {
         db.query("PRAGMA foreign_key_check").use { cursor -> assertEquals(0, cursor.count) }
         db.close()
     }
+}
