@@ -33,6 +33,12 @@ object InventarioPrecision {
         return Math.multiplyExact(cantidadMilli, 100L)
     }
 
+    /** Preserves a legacy centavo amount exactly in micro-centavos. */
+    fun costoLegacyAMicroCentavos(costoCentavos: Long): Long {
+        require(costoCentavos >= 0L) { "El costo histórico no puede ser negativo." }
+        return Math.multiplyExact(costoCentavos, MICRO_CENTAVOS_PER_CENTAVO)
+    }
+
     /** Derives unit cost from the entered total, retaining sub-centavo precision. */
     fun costoUnitarioMicroCentavos(valorTotalCentavos: Long, cantidadEscalada: Long): Long {
         require(valorTotalCentavos >= 0L) { "El valor total no puede ser negativo." }
