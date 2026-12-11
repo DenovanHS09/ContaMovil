@@ -10,6 +10,7 @@ import com.contamovil.core.database.entity.ProductoEntity
 import com.contamovil.core.database.entity.ListaPrecioEntity
 import com.contamovil.core.database.entity.PrecioProductoEntity
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -242,8 +243,8 @@ class InventarioDaoInstrumentedTest {
                 creadoEn = System.currentTimeMillis()
             )
         )
-        val conceptos = dao.observarActivos("ENTRADA")
-        assertNotNull(conceptos)
+        val conceptos = dao.observarActivos("ENTRADA").first()
         assertEquals(id > 0L, true)
+        assertEquals("Compra a proveedor", conceptos.single().descripcion)
     }
 }

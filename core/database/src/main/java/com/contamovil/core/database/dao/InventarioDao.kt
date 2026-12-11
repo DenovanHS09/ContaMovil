@@ -246,6 +246,9 @@ abstract class MovimientoInventarioDao {
     @Query("SELECT COUNT(*) FROM comprobantes WHERE id = :id AND anuladoEn IS NULL")
     protected abstract suspend fun contarComprobanteValido(id: Long): Int
 
+    @Query("SELECT COUNT(*) FROM conceptos_inventario WHERE id = :id AND categoria = :categoria AND activo = 1")
+    protected abstract suspend fun contarConceptoActivo(id: Long, categoria: String): Int
+
     /**
      * Registra cabecera, detalles y existencias en una transacción única.
      * Las entradas y transferencias recalculan el costo promedio ponderado;
@@ -293,6 +296,11 @@ abstract class MovimientoInventarioDao {
         }
         nuevo.comprobanteId?.let {
             require(contarComprobanteValido(it) == 1) { "El comprobante no existe o está anulado." }
+        }
+        nuevo.conceptoId?.let {
+            require(contarConceptoActivo(it, nuevo.tipo) == 1) {
+                "El concepto no existe, está inactivo o pertenece a otra categoría."
+            }
         }
 
         val necesitaOrigen = nuevo.tipo in setOf("SALIDA", "AJUSTE_NEGATIVO", "TRANSFERENCIA")
