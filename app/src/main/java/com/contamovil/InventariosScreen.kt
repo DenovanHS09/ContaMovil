@@ -297,7 +297,8 @@ class InventariosViewModel @Inject constructor(
                     .setScale(0, RoundingMode.UNNECESSARY)
                     .longValueExact()
                 require(centavos >= 0L) { "El precio no puede ser negativo." }
-                val hoy = LocalDate.now().toEpochDay()                preciosDao.registrarPrecioSinSolapamiento(
+                val hoy = LocalDate.now().toEpochDay()
+                preciosDao.registrarPrecioSinSolapamiento(
                     PrecioProductoEntity(
                         listaPrecioId = lista,
                         productoId = producto,
@@ -596,7 +597,8 @@ private fun ResumenInventario(
                         "Consulta existencias, registra operaciones y detecta faltantes.",
                         color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.88f),
                         style = MaterialTheme.typography.bodyMedium
-                    )                    androidx.compose.material3.Button(
+                    )
+                    Button(
                         onClick = onMovimiento,
                         modifier = Modifier.fillMaxWidth(),
                         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
