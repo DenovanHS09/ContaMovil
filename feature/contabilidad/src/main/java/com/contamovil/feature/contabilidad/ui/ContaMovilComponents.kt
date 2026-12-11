@@ -161,7 +161,10 @@ fun ContaMovilEmptyState(
             ) {
                 ContaMovilIcon(
                     icon,
-                    modifier = Modifier.padding(12.dp),
+                    // El modificador debe imponer un tamaño finito: sin él,
+                    // BoxWithConstraints recibe todo el ancho disponible y
+                    // convierte el icono del estado vacío en una ilustración gigante.
+                    modifier = Modifier.padding(10.dp).size(44.dp),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     secondaryTint = MaterialTheme.colorScheme.secondary,
                     contentDescription = null

@@ -89,26 +89,50 @@ fun ContabilidadScreen(
                             }
                         }
                     }
+                    val destinos = listOf(
+                        Triple("Inicio", "home", "Resumen contable"),
+                        Triple("Cuentas", "accounting", "Plan de cuentas"),
+                        Triple("Comprobantes", "receipt", "Registro contable"),
+                        Triple("Informes", "chart", "Informes"),
+                        Triple("Ajustes", "settings", "Configuración")
+                    )
                     ScrollableTabRow(
                         selectedTabIndex = pestana,
                         containerColor = MaterialTheme.colorScheme.surface,
                         contentColor = MaterialTheme.colorScheme.primary,
-                        edgePadding = 16.dp
+                        edgePadding = 12.dp,
+                        divider = {
+                            androidx.compose.material3.HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                            )
+                        }
                     ) {
-                        listOf("Inicio", "Cuentas", "Comprobantes", "Informes", "Ajustes")
-                            .forEachIndexed { index, titulo ->
-                                Tab(
-                                    selected = pestana == index,
-                                    onClick = { pestana = index },
-                                    text = {
-                                        Text(
-                                            titulo,
-                                            fontWeight = if (pestana == index) FontWeight.Bold else FontWeight.Medium,
-                                            style = MaterialTheme.typography.labelLarge
-                                        )
-                                    }
-                                )
-                            }
+                        destinos.forEachIndexed { index, (titulo, icono, _) ->
+                            Tab(
+                                selected = pestana == index,
+                                onClick = { pestana = index },
+                                selectedContentColor = MaterialTheme.colorScheme.primary,
+                                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                icon = {
+                                    ContaMovilIcon(
+                                        icono,
+                                        modifier = Modifier.size(19.dp),
+                                        tint = if (pestana == index) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        secondaryTint = MaterialTheme.colorScheme.secondary,
+                                        contentDescription = null
+                                    )
+                                },
+                                text = {
+                                    Text(
+                                        titulo,
+                                        fontWeight = if (pestana == index) FontWeight.Bold else FontWeight.Medium,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        maxLines = 1
+                                    )
+                                }
+                            )
+                        }
                     }
                 }
             }
