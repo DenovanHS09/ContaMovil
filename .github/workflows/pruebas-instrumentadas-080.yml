@@ -150,6 +150,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ContaMovil-Room-schema-v11
-          path: core/database/schemas/com.contamovil.core.database.AppDatabase/10.json
+          path: core/database/schemas/com.contamovil.core.database.AppDatabase/11.json
           if-no-files-found: warn
           retention-days: 14
