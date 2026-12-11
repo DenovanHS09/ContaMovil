@@ -7,7 +7,6 @@ import androidx.room.Query
 import androidx.room.Transaction
 import com.contamovil.core.database.entity.*
 import kotlinx.coroutines.flow.Flow
-import java.math.BigInteger
 import java.time.DateTimeException
 import java.time.LocalDate
 import com.contamovil.core.database.inventory.InventarioPrecision
@@ -296,6 +295,7 @@ abstract class MovimientoInventarioDao {
                 "Línea ${index + 1}: el producto solo admite cantidades enteras."
             }
             require(linea.costoUnitarioCentavos >= 0L &&
+                (linea.valorTotalCentavos == null || linea.valorTotalCentavos >= 0L) &&
                 (linea.precioUnitarioCentavos == null || linea.precioUnitarioCentavos >= 0L)) {
                 "Línea ${index + 1}: los importes no pueden ser negativos."
             }
