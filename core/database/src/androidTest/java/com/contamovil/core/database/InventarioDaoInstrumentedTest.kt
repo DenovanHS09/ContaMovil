@@ -155,6 +155,61 @@ class InventarioDaoInstrumentedTest {
     }
 
     @Test
+    fun entradasFraccionariasRecalculanPromedioPonderadoConPrecisionE5() = runBlocking {
+        val ahora = 1_800_000_000_000L
+        val producto = db.productoInventarioDao().insertar(
+            ProductoEntity(
+                codigo = "P-PROM-E5", nombre = "Producto promedio E5",
+                unidadMedida = "kg", permiteFraccion = true, creadoEn = ahora
+            )
+        )
+        val almacen = db.almacenInventarioDao().insertar(
+            AlmacenEntity(codigo = "A-PROM-E5", nombre = "Almacén promedio E5", creadoEn = ahora)
+        )
+        val dao = db.movimientoInventarioDao()
+
+        dao.registrar(
+            NuevoMovimientoInventario(
+                tipo = "ENTRADA", fecha = 21_000, almacenDestinoId = almacen,
+                lineas = listOf(
+                    NuevaLineaMovimiento(
+                        productoId = producto, cantidadMilli = 0L, costoUnitarioCentavos = 0L,
+                        cantidadE5 = 33_333L, valorTotalCentavos = 100L
+                    )
+                )
+            )
+        )
+        dao.registrar(
+            NuevoMovimientoInventario(
+                tipo = "ENTRADA", fecha = 21_001, almacenDestinoId = almacen,
+                lineas = listOf(
+                    NuevaLineaMovimiento(
+                        productoId = producto, cantidadMilli = 0L, costoUnitarioCentavos = 0L,
+                        cantidadE5 = 66_667L, valorTotalCentavos = 200L
+                    )
+                )
+            )
+        )
+
+        val existencia = requireNotNull(db.existenciaInventarioDao().obtener(producto, almacen))
+        assertEquals(100_000L, existencia.cantidadE5)
+        assertEquals(300_000_000L, existencia.costoPromedioMicroCentavos)
+        assertEquals(300L, InventarioPrecision.importeEnCentavos(
+            existencia.cantidadE5, existencia.costoPromedioMicroCentavos
+        ))
+        db.openHelper.readableDatabase.query(
+            "SELECT cantidadE5, costoUnitarioMicroCentavos FROM detalles_movimiento_inventario ORDER BY id"
+        ).use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(33_333L, cursor.getLong(0))
+            assertEquals(300_003_000L, cursor.getLong(1))
+            assertTrue(cursor.moveToNext())
+            assertEquals(66_667L, cursor.getLong(0))
+            assertEquals(299_998_500L, cursor.getLong(1))
+        }
+    }
+
+    @Test
     fun productoSinFraccionRechazaCantidadDecimalEnPersistencia() = runBlocking {
         val ahora = 1_800_000_000_000L
         val producto = db.productoInventarioDao().insertar(
