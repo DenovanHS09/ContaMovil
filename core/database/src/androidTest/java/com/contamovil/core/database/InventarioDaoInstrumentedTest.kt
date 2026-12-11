@@ -9,6 +9,7 @@ import com.contamovil.core.database.entity.AlmacenEntity
 import com.contamovil.core.database.entity.ProductoEntity
 import com.contamovil.core.database.entity.ListaPrecioEntity
 import com.contamovil.core.database.entity.PrecioProductoEntity
+import com.contamovil.core.database.inventory.InventarioPrecision
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
 import org.junit.After
