@@ -3,6 +3,12 @@ package com.contamovil.core.database.security
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase as FrameworkSQLiteDatabase
 import androidx.room.Room
+import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
+import androidx.test.platform.app.InstrumentationRegistry
+import com.contamovil.core.database.MIGRACION_9_10
+import com.contamovil.core.database.MIGRACION_10_11
+import com.contamovil.core.database.MIGRACION_11_12
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.contamovil.core.database.AppDatabase
@@ -33,6 +39,12 @@ class PortableBackupExporterInstrumentedTest {
     private lateinit var databaseKey: ByteArray
     private val migrator = DatabaseEncryptionMigrator()
     private val backupCipher = BackupFileCipher()
+    private val migrationHelper = MigrationTestHelper(
+        InstrumentationRegistry.getInstrumentation(),
+        AppDatabase::class.java,
+        emptyList(),
+        FrameworkSQLiteOpenHelperFactory()
+    )
 
     @Before
     fun setUp() {
@@ -227,6 +239,86 @@ class PortableBackupExporterInstrumentedTest {
             }
         } finally {
             destinationKey.fill(0)
+        }
+    }
+
+    @Test
+    fun cicloCmbkV9_restauracionAntiguaMigraRoomHastaV12() {
+        val legacyName = "portable-v9-${System.nanoTime()}.db"
+        val legacyDatabase = migrationHelper.createDatabase(legacyName, 9)
+        legacyDatabase.execSQL(
+            "INSERT INTO cuentas (id,codigo,nombre,tipo,naturaleza,nivel,cuentaPadreId,aceptaMovimientos,activa,codigoHasta) " +
+                "VALUES (1,'101','Caja histórica','ACTIVO','DEUDORA',3,NULL,1,1,NULL)"
+        )
+        legacyDatabase.execSQL(
+            "INSERT INTO comprobantes (id,numero,fecha,concepto,creadoEn,modificadoEn,anuladoEn,motivoAnulacion) " +
+                "VALUES (1,27,21000,'Comprobante anterior a inventarios',2000,NULL,NULL,NULL)"
+        )
+        legacyDatabase.close()
+
+        val legacyPlaintext = context.getDatabasePath(legacyName)
+        val legacyEncrypted = File(directory, "legacy-v9-encrypted.db")
+        val restoredEncrypted = File(directory, "restored-v9-encrypted.db")
+        val restoredPlaintext = File(directory, "restored-v9.db")
+        val portable = File(directory, "legacy-v9.cmbk")
+        val originKey = ByteArray(32).also(SecureRandom()::nextBytes)
+        val destinationKey = ByteArray(32).also(SecureRandom()::nextBytes)
+
+        try {
+            migrator.convert(legacyPlaintext, legacyEncrypted, originKey, 9)
+            val exported = exporter.exportBackup(
+                legacyEncrypted, portable, backupPassword.copyOf(), originKey, 9
+            )
+            assertEquals(9, exported.schemaVersion)
+
+            val imported = PortableBackupImporter(context, backupCipher, migrator).importBackup(
+                portable, restoredEncrypted, backupPassword.copyOf(), destinationKey, 12
+            )
+            assertEquals(9, imported.schemaVersion)
+
+            migrator.exportPlaintext(restoredEncrypted, restoredPlaintext, destinationKey, 9)
+            val restoredRoom = Room.databaseBuilder(
+                context,
+                AppDatabase::class.java,
+                restoredPlaintext.absolutePath
+            )
+                .addMigrations(MIGRACION_9_10, MIGRACION_10_11, MIGRACION_11_12)
+                .allowMainThreadQueries()
+                .build()
+            try {
+                val restored = restoredRoom.openHelper.writableDatabase
+                assertEquals(12, restored.version)
+                restored.query("SELECT codigo,nombre FROM cuentas WHERE id=1").use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals("101", cursor.getString(0))
+                    assertEquals("Caja histórica", cursor.getString(1))
+                }
+                restored.query("SELECT numero,concepto FROM comprobantes WHERE id=1").use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals(27L, cursor.getLong(0))
+                    assertEquals("Comprobante anterior a inventarios", cursor.getString(1))
+                }
+                restored.query(
+                    "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN " +
+                        "('productos','almacenes','existencias','conceptos_inventario','inventario_configuracion')"
+                ).use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals(5, cursor.getInt(0))
+                }
+                restored.query("PRAGMA foreign_key_check").use { cursor ->
+                    assertFalse("La restauración antigua debe conservar las claves foráneas.", cursor.moveToFirst())
+                }
+                restored.query("PRAGMA integrity_check").use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals("ok", cursor.getString(0))
+                }
+            } finally {
+                restoredRoom.close()
+            }
+        } finally {
+            originKey.fill(0)
+            destinationKey.fill(0)
+            context.deleteDatabase(legacyName)
         }
     }
 
