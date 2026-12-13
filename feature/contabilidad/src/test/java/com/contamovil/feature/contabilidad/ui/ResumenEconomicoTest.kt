@@ -23,7 +23,7 @@ class ResumenEconomicoTest {
             FilaBalance("201", "Proveedores", 0, 0, 4_000),
             FilaBalance("301", "Capital", 0, 0, 6_000),
             FilaBalance("401", "Ventas", -2_000, 0, 8_000),
-            FilaBalance("501", "Gastos", 1_500, 3_000, 0)
+            FilaBalance("501", "Gastos", 2_000, 3_000, 0)
         )
         val r = ResumenEconomico.calcular(filas, cuentas)
         assertEquals(8_000L, r.ingresos)
