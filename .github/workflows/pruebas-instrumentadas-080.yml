@@ -9,6 +9,7 @@ on:
     paths:
       - '.github/workflows/pruebas-instrumentadas-080.yml'
       - 'core/database/**'
+      - 'app/src/main/java/com/contamovil/InventariosScreen.kt'
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
       - 'gradle.properties'
