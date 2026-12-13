@@ -9,6 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.contamovil.core.database.MIGRACION_9_10
 import com.contamovil.core.database.MIGRACION_10_11
 import com.contamovil.core.database.MIGRACION_11_12
+import com.contamovil.core.database.MIGRACION_12_13
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.contamovil.core.database.AppDatabase
@@ -121,7 +122,7 @@ class PortableBackupExporterInstrumentedTest {
     }
 
     @Test
-    fun cicloCmbkV12_exportaImportaYRoomReabreInventarioCompleto() {
+    fun cicloCmbkV13_exportaImportaYRoomReabreInventarioCompleto() {
         val sourceRoom = Room.databaseBuilder(
             context,
             AppDatabase::class.java,
@@ -145,7 +146,7 @@ class PortableBackupExporterInstrumentedTest {
             database.execSQL(
                 "INSERT INTO movimientos_inventario " +
                     "(id,numero,tipo,fecha,almacenOrigenId,almacenDestinoId,clienteId,comprobanteId,referencia,observaciones,creadoEn,numeroControl,conceptoId) " +
-                    "VALUES (1,15,'ENTRADA',22000,NULL,1,NULL,NULL,'FAC-15','Entrada de inventario v12',1001,'00015',1)"
+                    "VALUES (1,15,'ENTRADA',22000,NULL,1,NULL,NULL,'FAC-15','Entrada de inventario v13',1001,'00015',1)"
             )
             database.execSQL(
                 "INSERT INTO detalles_movimiento_inventario " +
@@ -164,16 +165,16 @@ class PortableBackupExporterInstrumentedTest {
             sourceRoom.close()
         }
 
-        migrator.convert(sqliteSource, encryptedSource, databaseKey, 12)
+        migrator.convert(sqliteSource, encryptedSource, databaseKey, 13)
         val exportPassword = backupPassword.copyOf()
         val exported = exporter.exportBackup(
             encryptedSource,
             portableBackup,
             exportPassword,
             databaseKey,
-            12
+            13
         )
-        assertEquals(12, exported.schemaVersion)
+        assertEquals(13, exported.schemaVersion)
         assertTrue(exportPassword.all { it == Char.MIN_VALUE })
 
         val destinationEncrypted = File(directory, "imported-encrypted.db")
@@ -185,19 +186,19 @@ class PortableBackupExporterInstrumentedTest {
                 destinationEncrypted,
                 importPassword,
                 destinationKey,
-                12
+                13
             )
-            assertEquals(12, imported.schemaVersion)
+            assertEquals(13, imported.schemaVersion)
             assertTrue(importPassword.all { it == Char.MIN_VALUE })
 
             migrator.exportPlaintext(
                 destinationEncrypted,
                 decryptedBackup,
                 destinationKey,
-                12
+                13
             )
 
-            // Reabrir con Room comprueba también el identity hash y el esquema v12,
+            // Reabrir con Room comprueba también el identity hash y el esquema v13,
             // no solo que el contenedor CMBK descifre bytes válidos.
             val restoredRoom = Room.databaseBuilder(
                 context,
@@ -206,7 +207,7 @@ class PortableBackupExporterInstrumentedTest {
             ).allowMainThreadQueries().build()
             try {
                 val restored = restoredRoom.openHelper.writableDatabase
-                assertEquals(12, restored.version)
+                assertEquals(13, restored.version)
                 restored.query(
                     "SELECT m.numeroControl,c.descripcion,d.cantidadE5,e.costoPromedioMicroCentavos " +
                         "FROM movimientos_inventario m " +
@@ -243,7 +244,7 @@ class PortableBackupExporterInstrumentedTest {
     }
 
     @Test
-    fun cicloCmbkV9_restauracionAntiguaMigraRoomHastaV12() {
+    fun cicloCmbkV9_restauracionAntiguaMigraRoomHastaV13() {
         val legacyName = "portable-v9-${System.nanoTime()}.db"
         val legacyDatabase = migrationHelper.createDatabase(legacyName, 9)
         legacyDatabase.execSQL(
@@ -282,12 +283,12 @@ class PortableBackupExporterInstrumentedTest {
                 AppDatabase::class.java,
                 restoredPlaintext.absolutePath
             )
-                .addMigrations(MIGRACION_9_10, MIGRACION_10_11, MIGRACION_11_12)
+                .addMigrations(MIGRACION_9_10, MIGRACION_10_11, MIGRACION_11_12, MIGRACION_12_13)
                 .allowMainThreadQueries()
                 .build()
             try {
                 val restored = restoredRoom.openHelper.writableDatabase
-                assertEquals(12, restored.version)
+                assertEquals(13, restored.version)
                 restored.query("SELECT codigo,nombre FROM cuentas WHERE id=1").use { cursor ->
                     assertTrue(cursor.moveToFirst())
                     assertEquals("101", cursor.getString(0))
