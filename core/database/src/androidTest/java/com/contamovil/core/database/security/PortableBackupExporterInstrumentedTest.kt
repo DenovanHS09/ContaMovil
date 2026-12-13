@@ -273,7 +273,7 @@ class PortableBackupExporterInstrumentedTest {
             assertEquals(9, exported.schemaVersion)
 
             val imported = PortableBackupImporter(context, backupCipher, migrator).importBackup(
-                portable, restoredEncrypted, backupPassword.copyOf(), destinationKey, 12
+                portable, restoredEncrypted, backupPassword.copyOf(), destinationKey, 13
             )
             assertEquals(9, imported.schemaVersion)
 
