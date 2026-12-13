@@ -81,6 +81,7 @@ class InformesViewModel @Inject constructor(
     val panoramaCargando: StateFlow<Boolean> = _panoramaCargando
     private val _errorPanorama = MutableStateFlow<String?>(null)
     val errorPanorama: StateFlow<String?> = _errorPanorama
+    private var panoramaConsultaId = 0L
 
     private val _saldos = MutableStateFlow<SaldosPorNiveles?>(null)
     val saldos: StateFlow<SaldosPorNiveles?> = _saldos
@@ -149,6 +150,7 @@ class InformesViewModel @Inject constructor(
             _errorPanorama.value = "La fecha final no puede ser anterior a la inicial."
             return
         }
+        val consultaId = ++panoramaConsultaId
         _panoramaCargando.value = true
         _errorPanorama.value = null
         viewModelScope.launch {
@@ -178,15 +180,22 @@ class InformesViewModel @Inject constructor(
                         resultado = resumenMes.resultado
                     )
                 }
-                _balance.value = filasActuales
-                _resumenPanorama.value = resumenActual
-                _comparacionPanorama.value = ComparacionEconomica(resumenActual, resumenAnterior)
-                _evolucionPanorama.value = puntos
+                if (consultaId == panoramaConsultaId) {
+                    rangoConsultado = desde.toEpochDay() to hasta.toEpochDay()
+                    _desde.value = desde.format(FORMATO_FECHA)
+                    _hasta.value = hasta.format(FORMATO_FECHA)
+                    _balance.value = filasActuales
+                    _resumenPanorama.value = resumenActual
+                    _comparacionPanorama.value = ComparacionEconomica(resumenActual, resumenAnterior)
+                    _evolucionPanorama.value = puntos
+                }
             } catch (e: Exception) {
-                _errorPanorama.value = e.message?.takeIf { it.isNotBlank() }
-                    ?: "No se pudo actualizar el panorama económico."
+                if (consultaId == panoramaConsultaId) {
+                    _errorPanorama.value = e.message?.takeIf { it.isNotBlank() }
+                        ?: "No se pudo actualizar el panorama económico."
+                }
             } finally {
-                _panoramaCargando.value = false
+                if (consultaId == panoramaConsultaId) _panoramaCargando.value = false
             }
         }
     }

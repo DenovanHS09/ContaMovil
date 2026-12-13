@@ -50,6 +50,7 @@ fun InicioScreen(
     onInformes: () -> Unit
 ) {
     val comprobantes by vm.comprobantes.collectAsStateWithLifecycle()
+    val comprobantesVigentes = comprobantes.filter { it.anuladoEn == null }
     val informesVm: InformesViewModel = hiltViewModel()
     val resumen by informesVm.resumenPanorama.collectAsStateWithLifecycle()
     val comparacion by informesVm.comparacionPanorama.collectAsStateWithLifecycle()
@@ -99,7 +100,7 @@ fun InicioScreen(
                 Column(Modifier.padding(20.dp * spacingScale)) {
                     Text("COMPROBANTES VIGENTES", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.82f), style = MaterialTheme.typography.labelMedium)
                     Spacer(Modifier.height(6.dp * spacingScale))
-                    Text(comprobantes.count { it.anuladoEn == null }.toString(), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
+                    Text(comprobantesVigentes.size.toString(), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
                     Text("Documentos contables registrados", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -225,7 +226,7 @@ fun InicioScreen(
                 Text("Últimos cinco", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
             }
         }
-        if (comprobantes.isEmpty()) {
+        if (comprobantesVigentes.isEmpty()) {
             item {
                 Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(18.dp * spacingScale)) {
@@ -236,7 +237,7 @@ fun InicioScreen(
                 }
             }
         } else {
-            items(comprobantes.filter { it.anuladoEn == null }.take(5), key = { it.id }) { item ->
+            items(comprobantesVigentes.take(5), key = { it.id }) { item ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
