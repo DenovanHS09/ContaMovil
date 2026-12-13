@@ -4,9 +4,9 @@
 
 Incorporar un módulo operativo de inventarios sobre la base cifrada de ContaMovil, con existencias por almacén, movimientos trazables, costos y precios históricos, y protección de la información existente.
 
-## Modelo de datos — esquema Room 10
+## Modelo de datos — esquema Room 13
 
-- **Productos:** código único, descripción, unidad de medida, control de fracciones y estado.
+- **Productos:** código único, descripción, unidad de medida, control de fracciones, cuenta contable hoja y estado.
 - **Almacenes:** código único, nombre, ubicación y estado.
 - **Existencias:** saldo por producto y almacén, mínimo y costo promedio ponderado.
 - **Movimientos:** entradas, salidas, ajustes positivos/negativos y transferencias.
@@ -49,10 +49,10 @@ Las cantidades se almacenan como enteros en milésimas de unidad y los importes 
 
 ## Migración y seguridad
 
-- Migración Room 9 → 10 registrada en la apertura normal y SQLCipher.
+- Migraciones Room 9 → 13 registradas en la apertura normal y SQLCipher. La migración 12 → 13 añade la cuenta contable nullable y su clave foránea, conservando productos históricos sin asignación.
 - La migración añade tablas e índices sin modificar cuentas, comprobantes ni asientos anteriores.
 - La validación de respaldos exige las tablas y columnas del inventario cuando el esquema es 10.
-- La exportación/restauración CMBK debe volver a probarse con datos reales de inventario antes de cerrar la entrega.
+- El validador CMBK reconoce la columna de cuenta contable en esquema 13; la exportación/restauración debe volver a probarse con datos reales de inventario antes de cerrar la entrega.
 
 ## Validación pendiente antes de fusionar
 

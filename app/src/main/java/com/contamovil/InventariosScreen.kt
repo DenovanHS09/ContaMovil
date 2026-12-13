@@ -636,7 +636,7 @@ fun InventariosScreen(
                             }
                         }
                         when (configuracionPestana) {
-                            "Productos" -> CatalogoProductos(productos, onAgregar = { dialogoProducto = true })
+                            "Productos" -> CatalogoProductos(productos, cuentas, onAgregar = { dialogoProducto = true })
                             "Almacenes" -> CatalogoAlmacenes(almacenes, onAgregar = { dialogoAlmacen = true })
                             else -> ConceptosInventarioScreen(
                                 conceptos = conceptos,
@@ -908,6 +908,7 @@ private fun IndicadorInventario(
 @Composable
 private fun CatalogoProductos(
     productos: List<ProductoEntity>,
+    cuentas: List<CuentaEntity>,
     onAgregar: () -> Unit
 ) {
     Column(Modifier.fillMaxSize().padding(16.dp)) {
@@ -926,6 +927,13 @@ private fun CatalogoProductos(
                             fontWeight = FontWeight.SemiBold)
                         Text("${producto.codigo} · ${producto.unidadMedida}",
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        val cuenta = cuentas.firstOrNull { it.id == producto.cuentaContableId }
+                        Text(
+                            cuenta?.let { "Cuenta: ${it.codigo} · ${it.nombre}" }
+                                ?: "Cuenta contable pendiente de asignar",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         Text(if (producto.activo) "Activo" else "Inactivo",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary)
