@@ -6,6 +6,7 @@ import com.contamovil.core.database.dao.FilaBalance
 import com.contamovil.core.database.dao.LineaDiario
 import com.contamovil.core.database.dao.LineaMayor
 import com.contamovil.core.database.entity.CuentaEntity
+import com.contamovil.core.database.entity.TipoCuenta
 import com.contamovil.feature.contabilidad.data.CuentaRepository
 import com.contamovil.feature.contabilidad.data.FORMATO_FECHA
 import com.contamovil.feature.contabilidad.data.InformeRepository
@@ -19,12 +20,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
+import java.time.format.TextStyle
+import java.util.Locale
 import javax.inject.Inject
 
 data class MayorFila(val linea: LineaMayor, val saldo: Long)
@@ -36,6 +41,9 @@ data class MayorUi(
     val totalCreditos: Long,
     val saldoFinal: Long
 )
+
+data class PuntoEvolucion(val periodo: String, val ingresos: Long, val gastos: Long, val resultado: Long)
+data class ComparacionEconomica(val actual: ResumenEconomico, val anterior: ResumenEconomico)
 
 @HiltViewModel
 class InformesViewModel @Inject constructor(
@@ -63,6 +71,16 @@ class InformesViewModel @Inject constructor(
 
     private val _balance = MutableStateFlow<List<FilaBalance>>(emptyList())
     val balance: StateFlow<List<FilaBalance>> = _balance
+    private val _resumenPanorama = MutableStateFlow(ResumenEconomico.VACIO)
+    val resumenPanorama: StateFlow<ResumenEconomico> = _resumenPanorama
+    private val _comparacionPanorama = MutableStateFlow<ComparacionEconomica?>(null)
+    val comparacionPanorama: StateFlow<ComparacionEconomica?> = _comparacionPanorama
+    private val _evolucionPanorama = MutableStateFlow<List<PuntoEvolucion>>(emptyList())
+    val evolucionPanorama: StateFlow<List<PuntoEvolucion>> = _evolucionPanorama
+    private val _panoramaCargando = MutableStateFlow(false)
+    val panoramaCargando: StateFlow<Boolean> = _panoramaCargando
+    private val _errorPanorama = MutableStateFlow<String?>(null)
+    val errorPanorama: StateFlow<String?> = _errorPanorama
 
     private val _saldos = MutableStateFlow<SaldosPorNiveles?>(null)
     val saldos: StateFlow<SaldosPorNiveles?> = _saldos
@@ -73,8 +91,9 @@ class InformesViewModel @Inject constructor(
     private val _cuentaMayor = MutableStateFlow<CuentaEntity?>(null)
     val cuentaMayor: StateFlow<CuentaEntity?> = _cuentaMayor
 
+    private val cuentasRepoFuente = cuentasRepo
     val cuentas: StateFlow<List<CuentaEntity>> = cuentasRepo.cuentas
-        .map { lista -> lista.filter { it.aceptaMovimientos && it.activa } }
+        .map { lista -> lista.filter { it.aceptaMovimientos } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val perfil = perfilRepo.perfil.stateIn(
@@ -117,6 +136,57 @@ class InformesViewModel @Inject constructor(
                 }
                 2 -> _balance.value = repo.balance(d, h)
                 else -> _saldos.value = repo.saldosPorNiveles(d, h)
+            }
+        }
+    }
+
+    /**
+     * Actualiza el panorama, compara contra el período anterior de igual duración
+     * y genera una evolución mensual (máximo 12 puntos).
+     */
+    fun actualizarPanorama(desde: LocalDate, hasta: LocalDate) {
+        if (hasta.isBefore(desde)) {
+            _errorPanorama.value = "La fecha final no puede ser anterior a la inicial."
+            return
+        }
+        _panoramaCargando.value = true
+        _errorPanorama.value = null
+        viewModelScope.launch {
+            try {
+                val cuentasCalculo = cuentasRepoFuente.cuentas.first()
+                    .filter { it.aceptaMovimientos }
+                val filasActuales = repo.balance(desde.toEpochDay(), hasta.toEpochDay())
+                val resumenActual = ResumenEconomico.calcular(filasActuales, cuentasCalculo)
+                val dias = java.time.temporal.ChronoUnit.DAYS.between(desde, hasta) + 1
+                val hastaAnterior = desde.minusDays(1)
+                val desdeAnterior = hastaAnterior.minusDays(dias - 1)
+                val filasAnteriores = repo.balance(desdeAnterior.toEpochDay(), hastaAnterior.toEpochDay())
+                val resumenAnterior = ResumenEconomico.calcular(filasAnteriores, cuentasCalculo)
+                val meses = generateSequence(YearMonth.from(desde)) { it.plusMonths(1) }
+                    .takeWhile { !it.isAfter(YearMonth.from(hasta)) }
+                    .toList().takeLast(12)
+                val puntos = meses.map { mes ->
+                    val inicioMes = maxOf(desde, mes.atDay(1))
+                    val finMes = minOf(hasta, mes.atEndOfMonth())
+                    val filasMes = repo.balance(inicioMes.toEpochDay(), finMes.toEpochDay())
+                    val resumenMes = ResumenEconomico.calcular(filasMes, cuentasCalculo)
+                    PuntoEvolucion(
+                        periodo = mes.month.getDisplayName(TextStyle.SHORT, Locale("es"))
+                            .replaceFirstChar { it.uppercase(Locale("es")) } + " " + mes.year,
+                        ingresos = resumenMes.ingresos,
+                        gastos = resumenMes.gastos,
+                        resultado = resumenMes.resultado
+                    )
+                }
+                _balance.value = filasActuales
+                _resumenPanorama.value = resumenActual
+                _comparacionPanorama.value = ComparacionEconomica(resumenActual, resumenAnterior)
+                _evolucionPanorama.value = puntos
+            } catch (e: Exception) {
+                _errorPanorama.value = e.message?.takeIf { it.isNotBlank() }
+                    ?: "No se pudo actualizar el panorama económico."
+            } finally {
+                _panoramaCargando.value = false
             }
         }
     }

@@ -16,12 +16,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -31,7 +37,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.contamovil.core.database.entity.TipoCuenta
 import com.contamovil.feature.contabilidad.data.formatCentavos
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -46,19 +51,26 @@ fun InicioScreen(
 ) {
     val comprobantes by vm.comprobantes.collectAsStateWithLifecycle()
     val informesVm: InformesViewModel = hiltViewModel()
-    val balance by informesVm.balance.collectAsStateWithLifecycle()
-    val cuentas by informesVm.cuentas.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { informesVm.actualizar(2) }
-    val cuentasPorCodigo = cuentas.associateBy { it.codigo }
-    val filasConTipo = balance.mapNotNull { fila -> cuentasPorCodigo[fila.codigo]?.let { it.tipo to fila } }
-    val ingresos = filasConTipo.filter { it.first == TipoCuenta.INGRESO }.sumOf { it.second.creditos - it.second.debitos }
-    val gastos = filasConTipo.filter { it.first == TipoCuenta.GASTO }.sumOf { it.second.debitos - it.second.creditos }
-    val resultado = ingresos - gastos
-    val activos = filasConTipo.filter { it.first == TipoCuenta.ACTIVO }
-        .sumOf { it.second.saldoInicial + it.second.debitos - it.second.creditos }
-    val pasivos = filasConTipo.filter { it.first == TipoCuenta.PASIVO || it.first == TipoCuenta.PATRIMONIO }
-        .sumOf { -(it.second.saldoInicial + it.second.debitos - it.second.creditos) }
-    val balanceCuadra = balance.isNotEmpty() && balance.sumOf { it.debitos } == balance.sumOf { it.creditos }
+    val resumen by informesVm.resumenPanorama.collectAsStateWithLifecycle()
+    val comparacion by informesVm.comparacionPanorama.collectAsStateWithLifecycle()
+    val evolucion by informesVm.evolucionPanorama.collectAsStateWithLifecycle()
+    val cargandoPanorama by informesVm.panoramaCargando.collectAsStateWithLifecycle()
+    val errorPanorama by informesVm.errorPanorama.collectAsStateWithLifecycle()
+    var periodoSeleccionado by rememberSaveable { mutableStateOf("Este año") }
+    var desplegarPeriodos by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(periodoSeleccionado) {
+        val hoy = LocalDate.now()
+        val inicio = when (periodoSeleccionado) {
+            "Este mes" -> hoy.withDayOfMonth(1)
+            "Mes anterior" -> hoy.withDayOfMonth(1).minusMonths(1)
+            "Últimos 12 meses" -> hoy.withDayOfMonth(1).minusMonths(11)
+            else -> hoy.withDayOfYear(1)
+        }
+        val fin = if (periodoSeleccionado == "Mes anterior") {
+            hoy.withDayOfMonth(1).minusDays(1)
+        } else hoy
+        informesVm.actualizarPanorama(inicio, fin)
+    }
     val spacingScale = LocalContaMovilSpacingScale.current
     val fecha = LocalDate.now().format(
         DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale("es"))
@@ -103,15 +115,31 @@ fun InicioScreen(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        androidx.compose.foundation.layout.Box {
+                            TextButton(onClick = { desplegarPeriodos = true }) {
+                                Text("Período: $periodoSeleccionado")
+                            }
+                            DropdownMenu(expanded = desplegarPeriodos, onDismissRequest = { desplegarPeriodos = false }) {
+                                listOf("Este mes", "Mes anterior", "Este año", "Últimos 12 meses").forEach { opcion ->
+                                    DropdownMenuItem(text = { Text(opcion) }, onClick = {
+                                        periodoSeleccionado = opcion
+                                        desplegarPeriodos = false
+                                    })
+                                }
+                            }
+                        }
+                        if (cargandoPanorama) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        errorPanorama?.let { Text(it, color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall) }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.weight(1f)) {
                                 Text("INGRESOS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(formatCentavos(ingresos) + " CUP", style = MaterialTheme.typography.titleMedium,
+                                Text(formatCentavos(resumen.ingresos) + " CUP", style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                             }
                             Column(Modifier.weight(1f)) {
                                 Text("GASTOS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(formatCentavos(gastos) + " CUP", style = MaterialTheme.typography.titleMedium,
+                                Text(formatCentavos(resumen.gastos) + " CUP", style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
                             }
                         }
@@ -120,34 +148,63 @@ fun InicioScreen(
                             Column(Modifier.weight(1f)) {
                                 Text("RESULTADO DEL PERÍODO", style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(formatCentavos(resultado) + " CUP", style = MaterialTheme.typography.headlineSmall,
+                                Text(formatCentavos(resumen.resultado) + " CUP", style = MaterialTheme.typography.headlineSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (resultado >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                                    color = if (resumen.resultado >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
                             }
                             Column(Modifier.weight(1f)) {
                                 Text("ACTIVOS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(formatCentavos(activos) + " CUP", style = MaterialTheme.typography.titleMedium,
+                                Text(formatCentavos(resumen.activos) + " CUP", style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                             }
                         }
                         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                             Text("Pasivos y patrimonio", style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(formatCentavos(pasivos) + " CUP", style = MaterialTheme.typography.bodySmall,
+                            Text(formatCentavos(resumen.pasivosPatrimonio) + " CUP", style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                         }
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = if (balanceCuadra) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
+                                color = if (resumen.balanceCuadra) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
                             ) {
-                                Text(if (balanceCuadra) "Balance equilibrado" else "Revisar balance",
+                                Text(if (resumen.balanceCuadra) "Balance equilibrado" else "Revisar balance",
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                    color = if (balanceCuadra) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer,
+                                    color = if (resumen.balanceCuadra) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer,
                                     style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                             }
                             Spacer(Modifier.weight(1f))
                             TextButton(onClick = onInformes) { Text("Ver informes") }
+                        }
+                        comparacion?.let { datos ->
+                            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Text("Comparación con el período anterior",
+                                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            ComparacionImporte("Ingresos", datos.actual.ingresos, datos.anterior.ingresos)
+                            ComparacionImporte("Gastos", datos.actual.gastos, datos.anterior.gastos)
+                            ComparacionImporte("Resultado", datos.actual.resultado, datos.anterior.resultado)
+                        }
+                        if (evolucion.isNotEmpty()) {
+                            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Text("Evolución mensual", style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold)
+                            evolucion.forEach { punto ->
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(punto.periodo, style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("Ingresos ${formatCentavos(punto.ingresos)}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary)
+                                        Text("Gastos ${formatCentavos(punto.gastos)}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.secondary)
+                                    }
+                                    Text("Resultado ${formatCentavos(punto.resultado)} CUP",
+                                        style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
                         }
                     }
                 }
@@ -179,7 +236,7 @@ fun InicioScreen(
                 }
             }
         } else {
-            items(comprobantes.take(5), key = { it.id }) { item ->
+            items(comprobantes.filter { it.anuladoEn == null }.take(5), key = { it.id }) { item ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
@@ -196,6 +253,22 @@ fun InicioScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ComparacionImporte(etiqueta: String, actual: Long, anterior: Long) {
+    val diferencia = actual - anterior
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(etiqueta, style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text((if (diferencia > 0) "+" else "") + formatCentavos(diferencia) + " CUP",
+            style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold,
+            color = when {
+                diferencia > 0 -> MaterialTheme.colorScheme.primary
+                diferencia < 0 -> MaterialTheme.colorScheme.error
+                else -> MaterialTheme.colorScheme.onSurface
+            })
     }
 }
 
