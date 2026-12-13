@@ -37,6 +37,19 @@ class ResumenEconomicoTest {
         assertTrue(r.balanceCuadra)
     }
 
+    @Test fun ingresosYGastosDelPeriodoNoArrastranSaldosDePeriodosAnteriores() {
+        val filas = listOf(
+            FilaBalance("101", "Caja", 0, 1_000, 300),
+            FilaBalance("401", "Ventas", -500, 0, 1_000),
+            FilaBalance("501", "Gastos", 500, 300, 0)
+        )
+        val r = ResumenEconomico.calcular(filas, cuentas)
+        assertEquals(1_000L, r.ingresos)
+        assertEquals(300L, r.gastos)
+        assertEquals(700L, r.resultado)
+        assertTrue(r.balanceCuadra)
+    }
+
     @Test fun incorporaSaldosInicialesEnLaConciliacion() {
         val filas = listOf(
             FilaBalance("101", "Caja", 7_000, 1_000, 0),
