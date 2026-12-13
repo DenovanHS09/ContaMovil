@@ -438,4 +438,60 @@ class InventarioDaoInstrumentedTest {
         assertEquals(id > 0L, true)
         assertEquals("Compra a proveedor", conceptos.single().descripcion)
     }
+
+    @Test
+    fun movimientoPersisteConceptoYRechazaCategoriaIncompatible() = runBlocking {
+        val ahora = System.currentTimeMillis()
+        val producto = db.productoInventarioDao().insertar(
+            ProductoEntity(codigo = "P-CONCEPTO", nombre = "Producto concepto",
+                unidadMedida = "unidad", creadoEn = ahora)
+        )
+        val almacen = db.almacenInventarioDao().insertar(
+            AlmacenEntity(codigo = "A-CONCEPTO", nombre = "Almacén concepto", creadoEn = ahora)
+        )
+        val entrada = db.conceptoInventarioDao().insertar(
+            com.contamovil.core.database.entity.ConceptoInventarioEntity(
+                categoria = "ENTRADA", descripcion = "Compra", creadoEn = ahora
+            )
+        )
+        val salida = db.conceptoInventarioDao().insertar(
+            com.contamovil.core.database.entity.ConceptoInventarioEntity(
+                categoria = "SALIDA", descripcion = "Consumo", creadoEn = ahora
+            )
+        )
+        val dao = db.movimientoInventarioDao()
+
+        val movimientoId = dao.registrar(
+            NuevoMovimientoInventario(
+                tipo = "ENTRADA", fecha = LocalDate.now().toEpochDay(),
+                almacenDestinoId = almacen, conceptoId = entrada,
+                lineas = listOf(
+                    NuevaLineaMovimiento(
+                        productoId = producto, cantidadMilli = 1_000,
+                        costoUnitarioCentavos = 125
+                    )
+                )
+            )
+        )
+        val movimiento = dao.observarTodos().first().single()
+        assertEquals(movimientoId, movimiento.id)
+        assertEquals(entrada, movimiento.conceptoId)
+
+        val incompatible = runCatching {
+            dao.registrar(
+                NuevoMovimientoInventario(
+                    tipo = "ENTRADA", fecha = LocalDate.now().toEpochDay(),
+                    almacenDestinoId = almacen, conceptoId = salida,
+                    lineas = listOf(
+                        NuevaLineaMovimiento(
+                            productoId = producto, cantidadMilli = 1_000,
+                            costoUnitarioCentavos = 125
+                        )
+                    )
+                )
+            )
+        }
+        assertTrue("No debe aceptar un concepto de otra categoría.", incompatible.isFailure)
+        assertEquals(1, dao.observarTodos().first().size)
+    }
 }
