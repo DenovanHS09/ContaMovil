@@ -196,12 +196,17 @@ class InventariosViewModel @Inject constructor(
 
     fun registrarMovimiento(
         tipo: String,
+        conceptoId: Long?,
         lineas: List<LineaMovimientoFormulario>,
         origenId: Long?,
         destinoId: Long?
     ) {
         viewModelScope.launch {
             try {
+                require(conceptoId != null) { "Selecciona un concepto para el movimiento." }
+                require(conceptos.value.any { it.id == conceptoId && it.activo && it.categoria == tipo }) {
+                    "El concepto seleccionado no está activo o no corresponde a esta operación."
+                }
                 require(lineas.isNotEmpty()) { "Agrega al menos un producto al movimiento." }
                 val lineasNuevas = lineas.mapIndexed { index, linea ->
                     val productoId = requireNotNull(linea.productoId) {
@@ -243,6 +248,7 @@ class InventariosViewModel @Inject constructor(
                         },
                         almacenOrigenId = origenId,
                         almacenDestinoId = destinoId,
+                        conceptoId = conceptoId,
                         lineas = lineasNuevas
                     )
                 )
@@ -559,9 +565,10 @@ fun InventariosScreen(
         MovimientoDialog(
             productos = productos.filter { it.activo },
             almacenes = almacenes.filter { it.activo },
+            conceptos = conceptos.filter { it.activo },
             onCerrar = { dialogoMovimiento = false },
-            onGuardar = { tipo, lineas, origen, destino ->
-                vm.registrarMovimiento(tipo, lineas, origen, destino)
+            onGuardar = { tipo, conceptoId, lineas, origen, destino ->
+                vm.registrarMovimiento(tipo, conceptoId, lineas, origen, destino)
                 dialogoMovimiento = false
             }
         )
@@ -1218,12 +1225,15 @@ private fun AlmacenDialog(
 private fun MovimientoDialog(
     productos: List<ProductoEntity>,
     almacenes: List<AlmacenEntity>,
+    conceptos: List<ConceptoInventarioEntity>,
     onCerrar: () -> Unit,
-    onGuardar: (String, List<LineaMovimientoFormulario>, Long?, Long?) -> Unit
+    onGuardar: (String, Long, List<LineaMovimientoFormulario>, Long?, Long?) -> Unit
 ) {
-    var tipo by rememberSaveable { mutableStateOf("ENTRADA") }
+    var conceptoId by rememberSaveable { mutableStateOf<Long?>(null) }
     var origenId by rememberSaveable { mutableStateOf<Long?>(null) }
     var destinoId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val conceptoSeleccionado = conceptos.firstOrNull { it.id == conceptoId }
+    val tipo = conceptoSeleccionado?.categoria
     val lineas = androidx.compose.runtime.remember {
         androidx.compose.runtime.mutableStateListOf(LineaMovimientoFormulario(1))
     }
@@ -1236,9 +1246,25 @@ private fun MovimientoDialog(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SelectorInventario("Tipo", tipo, listOf(
-                    "ENTRADA", "SALIDA", "AJUSTE_POSITIVO", "AJUSTE_NEGATIVO", "TRANSFERENCIA"
-                ), { tipo = it })
+                if (conceptos.isEmpty()) {
+                    Text(
+                        "Primero configura al menos un concepto activo en Configuración → Conceptos.",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                } else {
+                    SelectorIdInventario(
+                        "Concepto de la operación",
+                        conceptoSeleccionado?.let { "${it.descripcion} · ${it.categoria.replace('_', ' ')}" }
+                            ?: "Seleccionar concepto",
+                        conceptos.map { it.id to "${it.descripcion} · ${it.categoria.replace('_', ' ')}" },
+                        { id ->
+                            conceptoId = id
+                            origenId = null
+                            destinoId = null
+                        }
+                    )
+                }
                 if (tipo in setOf("SALIDA", "AJUSTE_NEGATIVO", "TRANSFERENCIA")) {
                     SelectorIdInventario("Almacén de origen", almacenes.firstOrNull { it.id == origenId }?.nombre
                         ?: "Seleccionar origen", almacenes.map { it.id to it.nombre }, { origenId = it })
@@ -1290,7 +1316,7 @@ private fun MovimientoDialog(
                     enabled = productos.isNotEmpty()
                 ) { Text("Añadir otro producto") }
                 Text(
-                    "Usa punto o coma decimal. Las salidas y transferencias toman el costo medio del almacén de origen.",
+                    "El concepto determina la operación. Usa punto o coma decimal; las salidas y transferencias toman el costo medio del almacén de origen.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1299,11 +1325,19 @@ private fun MovimientoDialog(
         confirmButton = {
             Button(onClick = {
                 onGuardar(
-                    tipo, lineas.toList(),
-                    if (tipo in setOf("SALIDA", "AJUSTE_NEGATIVO", "TRANSFERENCIA")) origenId else null,
-                    if (tipo in setOf("ENTRADA", "AJUSTE_POSITIVO", "TRANSFERENCIA")) destinoId else null
-                )
-            }) { Text("Registrar") }
+                    val categoria = tipo ?: return@Button
+                    val concepto = conceptoId ?: return@Button
+                    onGuardar(
+                        categoria, concepto, lineas.toList(),
+                        if (categoria in setOf("SALIDA", "AJUSTE_NEGATIVO", "TRANSFERENCIA")) origenId else null,
+                        if (categoria in setOf("ENTRADA", "AJUSTE_POSITIVO", "TRANSFERENCIA")) destinoId else null
+                    )
+                },
+                enabled = conceptoId != null && conceptoSeleccionado?.activo == true &&
+                    (tipo !in setOf("SALIDA", "AJUSTE_NEGATIVO", "TRANSFERENCIA") || origenId != null) &&
+                    (tipo !in setOf("ENTRADA", "AJUSTE_POSITIVO", "TRANSFERENCIA") || destinoId != null) &&
+                    lineas.isNotEmpty() && lineas.all { it.productoId != null }
+            ) { Text("Registrar") }
         },
         dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } }
     )
