@@ -1,6 +1,8 @@
 package com.contamovil.core.database.dao
 
 import androidx.room.Dao
+import androidx.room.Embedded
+import androidx.room.Relation
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -212,6 +214,12 @@ data class NuevoMovimientoInventario(
     val lineas: List<NuevaLineaMovimiento>
 )
 
+data class MovimientoInventarioConDetalles(
+    @Embedded val movimiento: MovimientoInventarioEntity,
+    @Relation(parentColumn = "id", entityColumn = "movimientoId")
+    val detalles: List<DetalleMovimientoInventarioEntity>
+)
+
 @Dao
 abstract class MovimientoInventarioDao {
     @Insert
@@ -268,8 +276,8 @@ abstract class MovimientoInventarioDao {
         val tipos = setOf("ENTRADA", "SALIDA", "AJUSTE_POSITIVO", "AJUSTE_NEGATIVO", "TRANSFERENCIA")
         require(nuevo.tipo in tipos) { "Tipo de movimiento no válido." }
         require(nuevo.lineas.isNotEmpty()) { "El movimiento debe contener al menos un producto." }
-        require(nuevo.numeroControl == null || nuevo.numeroControl.trim().isNotEmpty()) {
-            "El número de control no puede estar vacío."
+        require(!nuevo.numeroControl.isNullOrBlank()) {
+            "El número de control es obligatorio."
         }
         require(nuevo.numeroControl == null || nuevo.numeroControl.trim().length <= 64) {
             "El número de control no puede superar 64 caracteres."
@@ -423,6 +431,11 @@ abstract class MovimientoInventarioDao {
 
     @Query("SELECT * FROM movimientos_inventario ORDER BY fecha DESC, numero DESC")
     abstract fun observarTodos(): Flow<List<MovimientoInventarioEntity>>
+
+    /** Ledger completo con detalles para reconstruir saldos históricos desde la foto actual. */
+    @Transaction
+    @Query("SELECT * FROM movimientos_inventario ORDER BY fecha DESC, numero DESC")
+    abstract suspend fun obtenerTodosConDetalles(): List<MovimientoInventarioConDetalles>
 }
 
 

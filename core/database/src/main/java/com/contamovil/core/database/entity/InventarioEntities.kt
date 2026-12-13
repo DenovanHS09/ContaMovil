@@ -6,7 +6,11 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /** Cantidades expresadas en milésimas de unidad; importes monetarios en centavos CUP. */
-@Entity(tableName = "productos", indices = [Index(value = ["codigo"], unique = true), Index("nombre")])
+@Entity(
+    tableName = "productos",
+    foreignKeys = [ForeignKey(entity = CuentaEntity::class, parentColumns = ["id"], childColumns = ["cuentaContableId"], onDelete = ForeignKey.RESTRICT)],
+    indices = [Index(value = ["codigo"], unique = true), Index("nombre"), Index("cuentaContableId")]
+)
 data class ProductoEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val codigo: String,
@@ -14,6 +18,8 @@ data class ProductoEntity(
     val descripcion: String? = null,
     val unidadMedida: String,
     val permiteFraccion: Boolean = false,
+    /** Cuenta hoja elegida del plan contable; nullable para conservar productos históricos previos a v13. */
+    val cuentaContableId: Long? = null,
     val activo: Boolean = true,
     val creadoEn: Long,
     val actualizadoEn: Long? = null

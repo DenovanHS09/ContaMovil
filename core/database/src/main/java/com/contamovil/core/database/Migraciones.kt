@@ -374,3 +374,18 @@ val MIGRACION_11_12 = object : Migration(11, 12) {
         }
     }
 }
+
+
+/** v12 -> v13: vincula cada producto con una cuenta hoja del plan contable. */
+val MIGRACION_12_13 = object : Migration(12, 13) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "ALTER TABLE `productos` ADD COLUMN `cuentaContableId` INTEGER " +
+                "REFERENCES `cuentas`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_productos_cuentaContableId` " +
+                "ON `productos` (`cuentaContableId`)"
+        )
+    }
+}

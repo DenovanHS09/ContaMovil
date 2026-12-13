@@ -52,6 +52,8 @@ import androidx.lifecycle.viewModelScope
 import com.contamovil.feature.contabilidad.ui.ContaMovilIcon
 import com.contamovil.feature.contabilidad.ui.ContaMovilDialog
 import com.contamovil.feature.contabilidad.ui.ContaMovilEmptyState
+import com.contamovil.core.database.dao.CuentaDao
+import com.contamovil.core.database.entity.CuentaEntity
 import com.contamovil.core.database.dao.AlmacenInventarioDao
 import com.contamovil.core.database.dao.ClienteInventarioDao
 import com.contamovil.core.database.dao.ConceptoInventarioDao
@@ -75,11 +77,23 @@ import java.math.RoundingMode
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+data class ExistenciaHistorica(
+    val productoId: Long,
+    val codigo: String,
+    val producto: String,
+    val unidadMedida: String,
+    val almacenId: Long,
+    val almacen: String,
+    val cantidadE5: Long,
+    val minimoE5: Long
+)
 
 data class LineaMovimientoFormulario(
     val id: Int,
@@ -90,6 +104,7 @@ data class LineaMovimientoFormulario(
 
 @HiltViewModel
 class InventariosViewModel @Inject constructor(
+    private val cuentaDao: CuentaDao,
     private val productosDao: ProductoInventarioDao,
     private val almacenesDao: AlmacenInventarioDao,
     private val existenciasDao: ExistenciaInventarioDao,
@@ -99,6 +114,8 @@ class InventariosViewModel @Inject constructor(
     private val conceptosDao: ConceptoInventarioDao,
     private val fechaOperativaDao: com.contamovil.core.database.dao.FechaOperativaInventarioDao
 ) : ViewModel() {
+    val cuentas = cuentaDao.observarTodas()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val productos = productosDao.observarTodos()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val almacenes = almacenesDao.observarTodos()
@@ -117,6 +134,9 @@ class InventariosViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val conceptos = conceptosDao.observarTodos()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _existenciasHistoricas = MutableStateFlow<List<ExistenciaHistorica>>(emptyList())
+    val existenciasHistoricas: StateFlow<List<ExistenciaHistorica>> = _existenciasHistoricas
 
     private val _mensaje = MutableStateFlow<String?>(null)
     val mensaje: StateFlow<String?> = _mensaje
@@ -149,11 +169,15 @@ class InventariosViewModel @Inject constructor(
         }
     }
 
-    fun crearProducto(codigo: String, nombre: String, unidad: String, permiteFraccion: Boolean) {
+    fun crearProducto(codigo: String, nombre: String, unidad: String, permiteFraccion: Boolean, cuentaId: Long) {
         viewModelScope.launch {
             try {
                 require(codigo.isNotBlank() && nombre.isNotBlank() && unidad.isNotBlank()) {
                     "Completa el código, nombre y unidad de medida."
+                }
+                val cuenta = requireNotNull(cuentaDao.obtener(cuentaId)) { "Selecciona una cuenta contable válida." }
+                require(cuenta.activa && cuenta.aceptaMovimientos) {
+                    "La cuenta seleccionada está inactiva o no admite movimientos."
                 }
                 productosDao.insertar(
                     ProductoEntity(
@@ -161,6 +185,7 @@ class InventariosViewModel @Inject constructor(
                         nombre = nombre.trim(),
                         unidadMedida = unidad.trim(),
                         permiteFraccion = permiteFraccion,
+                        cuentaContableId = cuentaId,
                         creadoEn = System.currentTimeMillis()
                     )
                 )
@@ -199,10 +224,13 @@ class InventariosViewModel @Inject constructor(
         conceptoId: Long?,
         lineas: List<LineaMovimientoFormulario>,
         origenId: Long?,
-        destinoId: Long?
+        destinoId: Long?,
+        numeroControl: String
     ) {
         viewModelScope.launch {
             try {
+                require(numeroControl.isNotBlank()) { "Escribe el número de control del movimiento." }
+                require(numeroControl.trim().length <= 64) { "El número de control no puede superar 64 caracteres." }
                 require(conceptoId != null) { "Selecciona un concepto para el movimiento." }
                 require(conceptos.value.any { it.id == conceptoId && it.activo && it.categoria == tipo }) {
                     "El concepto seleccionado no está activo o no corresponde a esta operación."
@@ -249,6 +277,7 @@ class InventariosViewModel @Inject constructor(
                         almacenOrigenId = origenId,
                         almacenDestinoId = destinoId,
                         conceptoId = conceptoId,
+                        numeroControl = numeroControl.trim(),
                         lineas = lineasNuevas
                     )
                 )
@@ -256,6 +285,98 @@ class InventariosViewModel @Inject constructor(
             } catch (e: Exception) {
                 _mensaje.value = e.message?.takeIf { it.isNotBlank() }
                     ?: "No se pudo registrar el movimiento."
+            }
+        }
+    }
+
+
+    fun consultarExistenciasHistoricas(fechaCorte: Long, almacenId: Long?) {
+        viewModelScope.launch {
+            try {
+                require(fechaCorte <= LocalDate.now().toEpochDay()) {
+                    "La fecha de corte no puede superar el día actual."
+                }
+                val actuales = existenciasDao.observarTodas().first()
+                val ledger = movimientosDao.obtenerTodosConDetalles()
+                val cantidades = mutableMapOf<Pair<Long, Long>, Long>()
+                val minimos = mutableMapOf<Pair<Long, Long>, Long>()
+                val claves = linkedSetOf<Pair<Long, Long>>()
+
+                actuales.forEach { fila ->
+                    val clave = fila.productoId to fila.almacenId
+                    cantidades[clave] = if (fila.cantidadE5 != 0L) fila.cantidadE5
+                        else Math.multiplyExact(fila.cantidadMilli, 100L)
+                    minimos[clave] = fila.minimoE5
+                    claves += clave
+                }
+
+                ledger.forEach { registro ->
+                    val mov = registro.movimiento
+                    registro.detalles.forEach { detalle ->
+                        val cantidad = if (detalle.cantidadE5 != 0L) detalle.cantidadE5
+                            else Math.multiplyExact(detalle.cantidadMilli, 100L)
+                        when (mov.tipo) {
+                            "ENTRADA", "AJUSTE_POSITIVO" -> mov.almacenDestinoId?.let {
+                                claves += detalle.productoId to it
+                            }
+                            "SALIDA", "AJUSTE_NEGATIVO" -> mov.almacenOrigenId?.let {
+                                claves += detalle.productoId to it
+                            }
+                            "TRANSFERENCIA" -> {
+                                mov.almacenOrigenId?.let { claves += detalle.productoId to it }
+                                mov.almacenDestinoId?.let { claves += detalle.productoId to it }
+                            }
+                        }
+                        if (mov.fecha <= fechaCorte) return@forEach
+                        when (mov.tipo) {
+                            "ENTRADA", "AJUSTE_POSITIVO" -> {
+                                val destino = requireNotNull(mov.almacenDestinoId)
+                                val clave = detalle.productoId to destino
+                                cantidades[clave] = Math.subtractExact(cantidades[clave] ?: 0L, cantidad)
+                            }
+                            "SALIDA", "AJUSTE_NEGATIVO" -> {
+                                val origen = requireNotNull(mov.almacenOrigenId)
+                                val clave = detalle.productoId to origen
+                                cantidades[clave] = Math.addExact(cantidades[clave] ?: 0L, cantidad)
+                            }
+                            "TRANSFERENCIA" -> {
+                                val origen = requireNotNull(mov.almacenOrigenId)
+                                val destino = requireNotNull(mov.almacenDestinoId)
+                                val claveOrigen = detalle.productoId to origen
+                                val claveDestino = detalle.productoId to destino
+                                cantidades[claveOrigen] = Math.addExact(cantidades[claveOrigen] ?: 0L, cantidad)
+                                cantidades[claveDestino] = Math.subtractExact(cantidades[claveDestino] ?: 0L, cantidad)
+                            }
+                        }
+                    }
+                }
+
+                val productosPorId = productos.value.associateBy { it.id }
+                val almacenesPorId = almacenes.value.associateBy { it.id }
+                _existenciasHistoricas.value = claves.asSequence()
+                    .filter { almacenId == null || it.second == almacenId }
+                    .mapNotNull { clave ->
+                        val cantidad = cantidades[clave] ?: 0L
+                        if (cantidad <= 0L) return@mapNotNull null
+                        val producto = productosPorId[clave.first] ?: return@mapNotNull null
+                        val almacen = almacenesPorId[clave.second] ?: return@mapNotNull null
+                        ExistenciaHistorica(
+                            productoId = producto.id,
+                            codigo = producto.codigo,
+                            producto = producto.nombre,
+                            unidadMedida = producto.unidadMedida,
+                            almacenId = almacen.id,
+                            almacen = almacen.nombre,
+                            cantidadE5 = cantidad,
+                            minimoE5 = minimos[clave] ?: 0L
+                        )
+                    }
+                    .sortedWith(compareBy<ExistenciaHistorica> { it.almacen.lowercase() }.thenBy { it.producto.lowercase() })
+                    .toList()
+            } catch (e: Exception) {
+                _existenciasHistoricas.value = emptyList()
+                _mensaje.value = e.message?.takeIf { it.isNotBlank() }
+                    ?: "No se pudieron reconstruir las existencias para esa fecha."
             }
         }
     }
@@ -377,6 +498,7 @@ fun InventariosScreen(
     onVolverPanel: (() -> Unit)? = null,
     vm: InventariosViewModel = hiltViewModel()
 ) {
+    val cuentas by vm.cuentas.collectAsState()
     val productos by vm.productos.collectAsState()
     val almacenes by vm.almacenes.collectAsState()
     val existencias by vm.existencias.collectAsState()
@@ -483,8 +605,11 @@ fun InventariosScreen(
                     onCambiarFecha = vm::avanzarFechaOperativa,
                     onNuevoMovimiento = { dialogoMovimiento = true }
                 )
-                "Existencias" -> ExistenciasScreen(
-                    existencias, onEditarMinimo = { editarMinimo = it }
+                "Existencias" -> ExistenciasHistoricasScreen(
+                    almacenes = almacenes,
+                    existenciasActuales = existencias,
+                    onEditarMinimo = { editarMinimo = it },
+                    vm = vm
                 )
                 "Configuración" -> {
                     val secciones = listOf("Productos", "Almacenes", "Conceptos")
@@ -524,9 +649,10 @@ fun InventariosScreen(
 
     if (dialogoProducto) {
         ProductoDialog(
+            cuentas = cuentas.filter { it.activa && it.aceptaMovimientos },
             onCerrar = { dialogoProducto = false },
-            onGuardar = { codigo, nombre, unidad, fraccion ->
-                vm.crearProducto(codigo, nombre, unidad, fraccion)
+            onGuardar = { codigo, nombre, unidad, fraccion, cuentaId ->
+                vm.crearProducto(codigo, nombre, unidad, fraccion, cuentaId)
                 dialogoProducto = false
             }
         )
@@ -567,8 +693,8 @@ fun InventariosScreen(
             almacenes = almacenes.filter { it.activo },
             conceptos = conceptos.filter { it.activo },
             onCerrar = { dialogoMovimiento = false },
-            onGuardar = { tipo, conceptoId, lineas, origen, destino ->
-                vm.registrarMovimiento(tipo, conceptoId, lineas, origen, destino)
+            onGuardar = { tipo, conceptoId, lineas, origen, destino, numeroControl ->
+                vm.registrarMovimiento(tipo, conceptoId, lineas, origen, destino, numeroControl)
                 dialogoMovimiento = false
             }
         )
@@ -1124,7 +1250,7 @@ private fun HistorialMovimientos(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("Movimiento #${movimiento.numero}",
+                            Text("Control ${movimiento.numeroControl ?: "—"} · Sec. #${movimiento.numero}",
                                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             Text(movimiento.tipo.replace('_', ' '),
                                 color = MaterialTheme.colorScheme.primary)
@@ -1171,13 +1297,15 @@ private fun TextoVacio(texto: String) {
 
 @Composable
 private fun ProductoDialog(
+    cuentas: List<CuentaEntity>,
     onCerrar: () -> Unit,
-    onGuardar: (String, String, String, Boolean) -> Unit
+    onGuardar: (String, String, String, Boolean, Long) -> Unit
 ) {
     var codigo by rememberSaveable { mutableStateOf("") }
     var nombre by rememberSaveable { mutableStateOf("") }
     var unidad by rememberSaveable { mutableStateOf("unidad") }
     var fraccion by rememberSaveable { mutableStateOf(false) }
+    var cuentaId by rememberSaveable { mutableStateOf<Long?>(null) }
     ContaMovilDialog(
         onDismissRequest = onCerrar,
         title = { Text("Nuevo producto") },
@@ -1186,6 +1314,12 @@ private fun ProductoDialog(
                 OutlinedTextField(codigo, { codigo = it }, label = { Text("Código") }, singleLine = true)
                 OutlinedTextField(nombre, { nombre = it }, label = { Text("Nombre") }, singleLine = true)
                 OutlinedTextField(unidad, { unidad = it }, label = { Text("Unidad de medida") }, singleLine = true)
+                SelectorIdInventario(
+                    "Cuenta contable",
+                    cuentas.firstOrNull { it.id == cuentaId }?.let { "${it.codigo} · ${it.nombre}" } ?: "Seleccionar cuenta hoja",
+                    cuentas.map { it.id to "${it.codigo} · ${it.nombre}" },
+                    { cuentaId = it }
+                )
                 Row {
                     TextButton(onClick = { fraccion = !fraccion }) {
                         Text(if (fraccion) "✓ Permite fracciones" else "Permite fracciones")
@@ -1193,7 +1327,7 @@ private fun ProductoDialog(
                 }
             }
         },
-        confirmButton = { Button(onClick = { onGuardar(codigo, nombre, unidad, fraccion) }) { Text("Guardar") } },
+        confirmButton = { Button(onClick = { cuentaId?.let { onGuardar(codigo, nombre, unidad, fraccion, it) } }, enabled = cuentaId != null && codigo.isNotBlank() && nombre.isNotBlank() && unidad.isNotBlank()) { Text("Guardar") } },
         dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } }
     )
 }
@@ -1227,8 +1361,9 @@ private fun MovimientoDialog(
     almacenes: List<AlmacenEntity>,
     conceptos: List<ConceptoInventarioEntity>,
     onCerrar: () -> Unit,
-    onGuardar: (String, Long, List<LineaMovimientoFormulario>, Long?, Long?) -> Unit
+    onGuardar: (String, Long, List<LineaMovimientoFormulario>, Long?, Long?, String) -> Unit
 ) {
+    var numeroControl by rememberSaveable { mutableStateOf("") }
     var conceptoId by rememberSaveable { mutableStateOf<Long?>(null) }
     var origenId by rememberSaveable { mutableStateOf<Long?>(null) }
     var destinoId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -1246,6 +1381,14 @@ private fun MovimientoDialog(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                OutlinedTextField(
+                    value = numeroControl,
+                    onValueChange = { numeroControl = it.take(64) },
+                    label = { Text("Número de control") },
+                    supportingText = { Text("Identificador visible independiente del secuencial interno.") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 if (conceptos.isEmpty()) {
                     Text(
                         "Primero configura al menos un concepto activo en Configuración → Conceptos.",
@@ -1331,10 +1474,11 @@ private fun MovimientoDialog(
                     onGuardar(
                         categoria, concepto, lineas.toList(),
                         if (categoria in setOf("SALIDA", "AJUSTE_NEGATIVO", "TRANSFERENCIA")) origenId else null,
-                        if (categoria in setOf("ENTRADA", "AJUSTE_POSITIVO", "TRANSFERENCIA")) destinoId else null
+                        if (categoria in setOf("ENTRADA", "AJUSTE_POSITIVO", "TRANSFERENCIA")) destinoId else null,
+                        numeroControl
                     )
                 },
-                enabled = conceptoId != null && conceptoSeleccionado?.activo == true &&
+                enabled = numeroControl.isNotBlank() && conceptoId != null && conceptoSeleccionado?.activo == true &&
                     (tipo !in setOf("SALIDA", "AJUSTE_NEGATIVO", "TRANSFERENCIA") || origenId != null) &&
                     (tipo !in setOf("ENTRADA", "AJUSTE_POSITIVO", "TRANSFERENCIA") || destinoId != null) &&
                     lineas.isNotEmpty() && lineas.all { it.productoId != null }
