@@ -39,6 +39,7 @@ fun ContabilidadScreen(
     vm: ComprobantesViewModel = hiltViewModel(),
     perfilVm: PerfilInicialViewModel = hiltViewModel(),
     onVolverPanel: (() -> Unit)? = null,
+    destinoInicial: String? = null,
     onMostrarNavegacionPrincipal: (Boolean) -> Unit = {}
 ) {
     val perfil by perfilVm.perfil.collectAsState()
@@ -56,6 +57,16 @@ fun ContabilidadScreen(
 
     var pestana by rememberSaveable { mutableIntStateOf(0) }
     var creando by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(destinoInicial) {
+        when (destinoInicial) {
+            "contabilidad" -> pestana = 0
+            "nuevo_comprobante" -> { pestana = 2; vm.nuevo(); creando = true }
+            "plan_cuentas" -> pestana = 1
+            "comprobantes" -> pestana = 2
+            "informes" -> pestana = 3
+        }
+    }
 
     LaunchedEffect(creando) {
         onMostrarNavegacionPrincipal(!creando)
