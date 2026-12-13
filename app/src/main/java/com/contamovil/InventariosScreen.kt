@@ -1233,7 +1233,7 @@ private fun MovimientoDialog(
     var origenId by rememberSaveable { mutableStateOf<Long?>(null) }
     var destinoId by rememberSaveable { mutableStateOf<Long?>(null) }
     val conceptoSeleccionado = conceptos.firstOrNull { it.id == conceptoId }
-    val tipo = conceptoSeleccionado?.categoria
+    val tipo = conceptoSeleccionado?.categoria.orEmpty()
     val lineas = androidx.compose.runtime.remember {
         androidx.compose.runtime.mutableStateListOf(LineaMovimientoFormulario(1))
     }
@@ -1325,8 +1325,9 @@ private fun MovimientoDialog(
         confirmButton = {
             Button(onClick = {
                 onGuardar(
-                    val categoria = tipo ?: return@Button
+                    val categoria = tipo
                     val concepto = conceptoId ?: return@Button
+                    if (categoria.isBlank()) return@Button
                     onGuardar(
                         categoria, concepto, lineas.toList(),
                         if (categoria in setOf("SALIDA", "AJUSTE_NEGATIVO", "TRANSFERENCIA")) origenId else null,
