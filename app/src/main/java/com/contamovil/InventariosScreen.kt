@@ -21,6 +21,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -1363,129 +1365,193 @@ private fun MovimientoDialog(
     onCerrar: () -> Unit,
     onGuardar: (String, Long, List<LineaMovimientoFormulario>, Long?, Long?, String) -> Unit
 ) {
+    val categorias = listOf(
+        "ENTRADA" to "Entrada",
+        "SALIDA" to "Salida",
+        "AJUSTE_POSITIVO" to "Ajuste (+)",
+        "AJUSTE_NEGATIVO" to "Ajuste (-)",
+        "TRANSFERENCIA" to "Transferencia"
+    )
     var numeroControl by rememberSaveable { mutableStateOf("") }
+    var tipo by rememberSaveable { mutableStateOf("ENTRADA") }
     var conceptoId by rememberSaveable { mutableStateOf<Long?>(null) }
     var origenId by rememberSaveable { mutableStateOf<Long?>(null) }
     var destinoId by rememberSaveable { mutableStateOf<Long?>(null) }
-    val conceptoSeleccionado = conceptos.firstOrNull { it.id == conceptoId }
-    val tipo = conceptoSeleccionado?.categoria.orEmpty()
+    val conceptosTipo = conceptos.filter { it.activo && it.categoria == tipo }
+    val conceptoSeleccionado = conceptosTipo.firstOrNull { it.id == conceptoId }
     val lineas = androidx.compose.runtime.remember {
         androidx.compose.runtime.mutableStateListOf(LineaMovimientoFormulario(1))
     }
     var siguienteId by remember { mutableStateOf(2) }
-    ContaMovilDialog(
+    val necesitaOrigen = tipo in setOf("SALIDA", "AJUSTE_NEGATIVO", "TRANSFERENCIA")
+    val necesitaDestino = tipo in setOf("ENTRADA", "AJUSTE_POSITIVO", "TRANSFERENCIA")
+    val puedeRegistrar = numeroControl.isNotBlank() &&
+        conceptoSeleccionado?.activo == true &&
+        (!necesitaOrigen || origenId != null) &&
+        (!necesitaDestino || destinoId != null) &&
+        lineas.isNotEmpty() && lineas.all { it.productoId != null }
+
+    Dialog(
         onDismissRequest = onCerrar,
-        title = { Text("Registrar movimiento") },
-        text = {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedTextField(
-                    value = numeroControl,
-                    onValueChange = { numeroControl = it.take(64) },
-                    label = { Text("Número de control") },
-                    supportingText = { Text("Identificador visible independiente del secuencial interno.") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (conceptos.isEmpty()) {
-                    Text(
-                        "Primero configura al menos un concepto activo en Configuración → Conceptos.",
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                } else {
-                    SelectorIdInventario(
-                        "Concepto de la operación",
-                        conceptoSeleccionado?.let { "${it.descripcion} · ${it.categoria.replace('_', ' ')}" }
-                            ?: "Seleccionar concepto",
-                        conceptos.map { it.id to "${it.descripcion} · ${it.categoria.replace('_', ' ')}" },
-                        { id ->
-                            conceptoId = id
-                            origenId = null
-                            destinoId = null
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        androidx.compose.material3.Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(0.dp)
+        ) {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Nuevo movimiento", style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold)
+                        Text("Registro operativo · Fecha de la jornada",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    TextButton(onClick = onCerrar) { Text("Cerrar") }
+                }
+                HorizontalDivider()
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("TIPO DE OPERACIÓN", style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    ScrollableTabRow(
+                        selectedTabIndex = categorias.indexOfFirst { it.first == tipo }.coerceAtLeast(0),
+                        edgePadding = 0.dp
+                    ) {
+                        categorias.forEach { (clave, etiqueta) ->
+                            Tab(
+                                selected = tipo == clave,
+                                onClick = {
+                                    tipo = clave
+                                    conceptoId = null
+                                    origenId = null
+                                    destinoId = null
+                                },
+                                text = { Text(etiqueta, fontWeight = if (tipo == clave) FontWeight.Bold else FontWeight.Medium) }
+                            )
                         }
+                    }
+                    OutlinedTextField(
+                        value = numeroControl,
+                        onValueChange = { numeroControl = it.take(64) },
+                        label = { Text("Número de control") },
+                        supportingText = { Text("Se conserva como texto, incluidos los ceros iniciales.") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
                     )
-                }
-                if (tipo in setOf("SALIDA", "AJUSTE_NEGATIVO", "TRANSFERENCIA")) {
-                    SelectorIdInventario("Almacén de origen", almacenes.firstOrNull { it.id == origenId }?.nombre
-                        ?: "Seleccionar origen", almacenes.map { it.id to it.nombre }, { origenId = it })
-                }
-                if (tipo in setOf("ENTRADA", "AJUSTE_POSITIVO", "TRANSFERENCIA")) {
-                    SelectorIdInventario("Almacén de destino", almacenes.firstOrNull { it.id == destinoId }?.nombre
-                        ?: "Seleccionar destino", almacenes.map { it.id to it.nombre }, { destinoId = it })
-                }
-                lineas.forEachIndexed { index, linea ->
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text("Producto ${index + 1}", fontWeight = FontWeight.SemiBold)
-                                if (lineas.size > 1) {
-                                    TextButton(onClick = { lineas.removeAt(index) }) { Text("Quitar") }
+                    if (conceptosTipo.isEmpty()) {
+                        Text(
+                            "No hay conceptos activos para esta operación. Configúralos en Inventarios → Configuración → Conceptos.",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    } else {
+                        SelectorIdInventario(
+                            "Concepto",
+                            conceptoSeleccionado?.descripcion ?: "Seleccionar concepto",
+                            conceptosTipo.map { it.id to it.descripcion },
+                            { conceptoId = it }
+                        )
+                    }
+                    if (necesitaOrigen) {
+                        SelectorIdInventario(
+                            "Almacén de origen",
+                            almacenes.firstOrNull { it.id == origenId }?.nombre ?: "Seleccionar origen",
+                            almacenes.map { it.id to it.nombre },
+                            { origenId = it }
+                        )
+                    }
+                    if (necesitaDestino) {
+                        SelectorIdInventario(
+                            "Almacén de destino",
+                            almacenes.firstOrNull { it.id == destinoId }?.nombre ?: "Seleccionar destino",
+                            almacenes.map { it.id to it.nombre },
+                            { destinoId = it }
+                        )
+                    }
+                    Text("PRODUCTOS", style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    lineas.forEachIndexed { index, linea ->
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                ) {
+                                    Text("Línea ${index + 1}", fontWeight = FontWeight.SemiBold)
+                                    if (lineas.size > 1) {
+                                        TextButton(onClick = { lineas.removeAt(index) }) { Text("Quitar") }
+                                    }
                                 }
-                            }
-                            SelectorIdInventario(
-                                "Artículo",
-                                productos.firstOrNull { it.id == linea.productoId }?.let { "${it.codigo} · ${it.nombre}" }                                    ?: "Seleccionar producto",
-                                productos.map { it.id to "${it.codigo} · ${it.nombre}" },
-                                { id -> lineas[index] = linea.copy(productoId = id) }
-                            )
-                            OutlinedTextField(
-                                value = linea.cantidad,
-                                onValueChange = { lineas[index] = linea.copy(cantidad = it) },
-                                label = { Text("Cantidad") },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            if (tipo in setOf("ENTRADA", "AJUSTE_POSITIVO")) {
+                                SelectorIdInventario(
+                                    "Producto",
+                                    productos.firstOrNull { it.id == linea.productoId }?.let { "${it.codigo} · ${it.nombre}" }
+                                        ?: "Seleccionar producto",
+                                    productos.map { it.id to "${it.codigo} · ${it.nombre}" },
+                                    { id -> lineas[index] = linea.copy(productoId = id) }
+                                )
                                 OutlinedTextField(
-                                    value = linea.costo,
-                                    onValueChange = { lineas[index] = linea.copy(costo = it) },
-                                    label = { Text(if (tipo == "ENTRADA") "Valor total de la entrada (CUP)" else "Valor total del ajuste (CUP)") },
+                                    value = linea.cantidad,
+                                    onValueChange = { lineas[index] = linea.copy(cantidad = it) },
+                                    label = { Text("Cantidad") },
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth()
                                 )
+                                if (tipo in setOf("ENTRADA", "AJUSTE_POSITIVO")) {
+                                    OutlinedTextField(
+                                        value = linea.costo,
+                                        onValueChange = { lineas[index] = linea.copy(costo = it) },
+                                        label = { Text("Valor total (CUP)") },
+                                        supportingText = { Text("El costo unitario se calcula a partir de la cantidad y el valor total.") },
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
                             }
                         }
                     }
-                }
-                OutlinedButton(
-                    onClick = { lineas.add(LineaMovimientoFormulario(siguienteId++)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = productos.isNotEmpty()
-                ) { Text("Añadir otro producto") }
-                Text(
-                    "El concepto determina la operación. Usa punto o coma decimal; las salidas y transferencias toman el costo medio del almacén de origen.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val categoria = tipo
-                    val concepto = conceptoId ?: return@Button
-                    if (categoria.isBlank()) return@Button
-                    onGuardar(
-                        categoria, concepto, lineas.toList(),
-                        if (categoria in setOf("SALIDA", "AJUSTE_NEGATIVO", "TRANSFERENCIA")) origenId else null,
-                        if (categoria in setOf("ENTRADA", "AJUSTE_POSITIVO", "TRANSFERENCIA")) destinoId else null,
-                        numeroControl
+                    OutlinedButton(
+                        onClick = { lineas.add(LineaMovimientoFormulario(siguienteId++)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = productos.isNotEmpty()
+                    ) { Text("Añadir producto") }
+                    Text(
+                        "Las transferencias se registran en una sola operación y conservan el costo promedio del almacén de origen.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                },
-                enabled = numeroControl.isNotBlank() && conceptoId != null && conceptoSeleccionado?.activo == true &&
-                    (tipo !in setOf("SALIDA", "AJUSTE_NEGATIVO", "TRANSFERENCIA") || origenId != null) &&
-                    (tipo !in setOf("ENTRADA", "AJUSTE_POSITIVO", "TRANSFERENCIA") || destinoId != null) &&
-                    lineas.isNotEmpty() && lineas.all { it.productoId != null }
-            ) { Text("Registrar") }
-        },
-        dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } }
-    )
+                }
+                HorizontalDivider()
+                Row(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, androidx.compose.ui.Alignment.End)
+                ) {
+                    TextButton(onClick = onCerrar) { Text("Cancelar") }
+                    Button(
+                        onClick = {
+                            val concepto = conceptoId ?: return@Button
+                            onGuardar(
+                                tipo, concepto, lineas.toList(),
+                                if (necesitaOrigen) origenId else null,
+                                if (necesitaDestino) destinoId else null,
+                                numeroControl
+                            )
+                        },
+                        enabled = puedeRegistrar
+                    ) { Text("Registrar movimiento") }
+                }
+            }
+        }
+    }
 }
 
 @Composable
