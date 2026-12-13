@@ -1446,11 +1446,15 @@ private fun ConceptoInventarioDialog(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("La categoría determina el tipo de movimiento.")
                 categorias.forEach { (clave, titulo) ->
-                    androidx.compose.material3.RadioButton(
-                        selected = categoria == clave,
-                        onClick = { categoria = clave }
-                    )
-                    if (categoria == clave) Text(titulo, fontWeight = FontWeight.SemiBold)
+                    Row(
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        androidx.compose.material3.RadioButton(
+                            selected = categoria == clave,
+                            onClick = { categoria = clave }
+                        )
+                        Text(titulo, fontWeight = if (categoria == clave) FontWeight.SemiBold else FontWeight.Normal)
+                    }
                 }
                 OutlinedTextField(
                     value = descripcion,
