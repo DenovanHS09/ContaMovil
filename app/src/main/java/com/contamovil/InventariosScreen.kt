@@ -54,6 +54,7 @@ import com.contamovil.feature.contabilidad.ui.ContaMovilDialog
 import com.contamovil.feature.contabilidad.ui.ContaMovilEmptyState
 import com.contamovil.core.database.dao.AlmacenInventarioDao
 import com.contamovil.core.database.dao.ClienteInventarioDao
+import com.contamovil.core.database.dao.ConceptoInventarioDao
 import com.contamovil.core.database.dao.ExistenciaInventarioDao
 import com.contamovil.core.database.dao.MovimientoInventarioDao
 import com.contamovil.core.database.dao.NuevaLineaMovimiento
@@ -62,6 +63,7 @@ import com.contamovil.core.database.dao.ProductoInventarioDao
 import com.contamovil.core.database.dao.PrecioInventarioDao
 import com.contamovil.core.database.entity.AlmacenEntity
 import com.contamovil.core.database.entity.ClienteInventarioEntity
+import com.contamovil.core.database.entity.ConceptoInventarioEntity
 import com.contamovil.core.database.entity.ListaPrecioEntity
 import com.contamovil.core.database.entity.PrecioProductoEntity
 import com.contamovil.core.database.entity.ProductoEntity
@@ -94,6 +96,7 @@ class InventariosViewModel @Inject constructor(
     private val clientesDao: ClienteInventarioDao,
     private val preciosDao: PrecioInventarioDao,
     private val movimientosDao: MovimientoInventarioDao,
+    private val conceptosDao: ConceptoInventarioDao,
     private val fechaOperativaDao: com.contamovil.core.database.dao.FechaOperativaInventarioDao
 ) : ViewModel() {
     val productos = productosDao.observarTodos()
@@ -111,6 +114,8 @@ class InventariosViewModel @Inject constructor(
     val precios = preciosDao.observarTodosLosPrecios()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val movimientos = movimientosDao.observarTodos()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val conceptos = conceptosDao.observarTodos()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _mensaje = MutableStateFlow<String?>(null)
@@ -249,6 +254,27 @@ class InventariosViewModel @Inject constructor(
         }
     }
 
+    fun crearConcepto(categoria: String, descripcion: String) {
+        viewModelScope.launch {
+            try {
+                val categorias = setOf("ENTRADA", "SALIDA", "AJUSTE_POSITIVO", "AJUSTE_NEGATIVO", "TRANSFERENCIA")
+                require(categoria in categorias) { "Selecciona una categoría válida." }
+                require(descripcion.isNotBlank()) { "Escribe la descripción del concepto." }
+                conceptosDao.insertar(
+                    ConceptoInventarioEntity(
+                        categoria = categoria,
+                        descripcion = descripcion.trim(),
+                        creadoEn = System.currentTimeMillis()
+                    )
+                )
+                _mensaje.value = "Concepto registrado."
+            } catch (e: Exception) {
+                _mensaje.value = e.message?.takeIf { it.isNotBlank() }
+                    ?: "No se pudo registrar el concepto. Comprueba que no esté repetido."
+            }
+        }
+    }
+
     fun crearCliente(nombre: String, identificacion: String, telefono: String) {
         viewModelScope.launch {
             try {
@@ -355,13 +381,16 @@ fun InventariosScreen(
     val precios by vm.precios.collectAsState()
     val mensaje by vm.mensaje.collectAsState()
     val fechaOperativa by vm.fechaOperativa.collectAsState()
+    val conceptos by vm.conceptos.collectAsState()
     var pestana by rememberSaveable { mutableStateOf("Resumen") }
+    var configuracionPestana by rememberSaveable { mutableStateOf("Productos") }
     var dialogoProducto by rememberSaveable { mutableStateOf(false) }
     var dialogoAlmacen by rememberSaveable { mutableStateOf(false) }
     var dialogoMovimiento by rememberSaveable { mutableStateOf(false) }
     var dialogoCliente by rememberSaveable { mutableStateOf(false) }
     var dialogoListaPrecio by rememberSaveable { mutableStateOf(false) }
     var dialogoPrecio by rememberSaveable { mutableStateOf(false) }
+    var dialogoConcepto by rememberSaveable { mutableStateOf(false) }
     var editarMinimo by remember { mutableStateOf<com.contamovil.core.database.dao.ExistenciaResumen?>(null) }
 
     Scaffold(
@@ -417,7 +446,7 @@ fun InventariosScreen(
             Modifier.fillMaxSize().padding(padding),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            val pestanas = listOf("Resumen", "Productos", "Almacenes", "Existencias", "Movimientos", "Clientes", "Precios")
+            val pestanas = listOf("Resumen", "Movimientos", "Existencias", "Configuración")
             ScrollableTabRow(
                 selectedTabIndex = pestanas.indexOf(pestana),
                 containerColor = MaterialTheme.colorScheme.surface,
@@ -442,28 +471,47 @@ fun InventariosScreen(
                     productos.size, almacenes.size, existencias.size, bajoMinimo.size,
                     existencias, onMovimiento = { dialogoMovimiento = true }
                 )
-                "Productos" -> CatalogoProductos(
-                    productos, onAgregar = { dialogoProducto = true }
-                )
-                "Almacenes" -> CatalogoAlmacenes(
-                    almacenes, onAgregar = { dialogoAlmacen = true }
-                )
-                "Existencias" -> ExistenciasScreen(
-                    existencias, onEditarMinimo = { editarMinimo = it }
-                )
-                "Clientes" -> ClientesScreen(clientes, onAgregar = { dialogoCliente = true })
-                "Precios" -> PreciosScreen(
-                    listasPrecios, precios, productos,
-                    onNuevaLista = { dialogoListaPrecio = true },
-                    onNuevoPrecio = { dialogoPrecio = true }
-                )
                 "Movimientos" -> MovimientosOperativosScreen(
                     movimientos = movimientos,
                     fechaOperativa = fechaOperativa,
                     onCambiarFecha = vm::avanzarFechaOperativa,
                     onNuevoMovimiento = { dialogoMovimiento = true }
                 )
-                else -> HistorialMovimientos(movimientos)
+                "Existencias" -> ExistenciasScreen(
+                    existencias, onEditarMinimo = { editarMinimo = it }
+                )
+                "Configuración" -> {
+                    val secciones = listOf("Productos", "Almacenes", "Conceptos")
+                    Column(Modifier.fillMaxSize()) {
+                        ScrollableTabRow(
+                            selectedTabIndex = secciones.indexOf(configuracionPestana),
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.secondary,
+                            edgePadding = 12.dp
+                        ) {
+                            secciones.forEach { seccion ->
+                                Tab(
+                                    selected = configuracionPestana == seccion,
+                                    onClick = { configuracionPestana = seccion },
+                                    text = {
+                                        Text(
+                                            seccion,
+                                            fontWeight = if (configuracionPestana == seccion) FontWeight.Bold else FontWeight.Medium
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                        when (configuracionPestana) {
+                            "Productos" -> CatalogoProductos(productos, onAgregar = { dialogoProducto = true })
+                            "Almacenes" -> CatalogoAlmacenes(almacenes, onAgregar = { dialogoAlmacen = true })
+                            else -> ConceptosInventarioScreen(
+                                conceptos = conceptos,
+                                onAgregar = { dialogoConcepto = true }
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -474,6 +522,15 @@ fun InventariosScreen(
             onGuardar = { codigo, nombre, unidad, fraccion ->
                 vm.crearProducto(codigo, nombre, unidad, fraccion)
                 dialogoProducto = false
+            }
+        )
+    }
+    if (dialogoConcepto) {
+        ConceptoInventarioDialog(
+            onCerrar = { dialogoConcepto = false },
+            onGuardar = { categoria, descripcion ->
+                vm.crearConcepto(categoria, descripcion)
+                dialogoConcepto = false
             }
         )
     }
@@ -1307,3 +1364,109 @@ private fun cantidadTextoE5(escala: Long): String =
 
 private fun dineroTexto(centavos: Long): String =
     BigDecimal.valueOf(centavos, 2).setScale(2, RoundingMode.HALF_UP).toPlainString()
+
+@Composable
+private fun ConceptosInventarioScreen(
+    conceptos: List<ConceptoInventarioEntity>,
+    onAgregar: () -> Unit
+) {
+    val categorias = listOf(
+        "ENTRADA" to "Entrada",
+        "SALIDA" to "Salida",
+        "AJUSTE_POSITIVO" to "Ajuste (+)",
+        "AJUSTE_NEGATIVO" to "Ajuste (-)",
+        "TRANSFERENCIA" to "Transferencia"
+    )
+    var categoria by rememberSaveable { mutableStateOf("ENTRADA") }
+    val filtrados = conceptos.filter { it.categoria == categoria }
+    Column(Modifier.fillMaxSize()) {
+        ScrollableTabRow(
+            selectedTabIndex = categorias.indexOfFirst { it.first == categoria }.coerceAtLeast(0),
+            edgePadding = 12.dp
+        ) {
+            categorias.forEach { (clave, titulo) ->
+                Tab(
+                    selected = categoria == clave,
+                    onClick = { categoria = clave },
+                    text = { Text(titulo, fontWeight = if (categoria == clave) FontWeight.Bold else FontWeight.Medium) }
+                )
+            }
+        }
+        Column(Modifier.fillMaxSize().padding(16.dp)) {
+            Button(onClick = onAgregar, modifier = Modifier.fillMaxWidth()) {
+                ContaMovilIcon("add", modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(8.dp))
+                Text("Nuevo concepto")
+            }
+            Spacer(Modifier.height(10.dp))
+            if (filtrados.isEmpty()) {
+                TextoVacio("Todavía no hay conceptos para esta operación.")
+            } else {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(filtrados, key = { it.id }) { concepto ->
+                        Card(Modifier.fillMaxWidth()) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(14.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                            ) {
+                                Text(concepto.descripcion, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    if (concepto.activo) "Activo" else "Inactivo",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConceptoInventarioDialog(
+    onCerrar: () -> Unit,
+    onGuardar: (String, String) -> Unit
+) {
+    val categorias = listOf(
+        "ENTRADA" to "Entrada",
+        "SALIDA" to "Salida",
+        "AJUSTE_POSITIVO" to "Ajuste (+)",
+        "AJUSTE_NEGATIVO" to "Ajuste (-)",
+        "TRANSFERENCIA" to "Transferencia"
+    )
+    var categoria by rememberSaveable { mutableStateOf("ENTRADA") }
+    var descripcion by rememberSaveable { mutableStateOf("") }
+    ContaMovilDialog(
+        onDismissRequest = onCerrar,
+        title = { Text("Nuevo concepto") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("La categoría determina el tipo de movimiento.")
+                categorias.forEach { (clave, titulo) ->
+                    androidx.compose.material3.RadioButton(
+                        selected = categoria == clave,
+                        onClick = { categoria = clave }
+                    )
+                    if (categoria == clave) Text(titulo, fontWeight = FontWeight.SemiBold)
+                }
+                OutlinedTextField(
+                    value = descripcion,
+                    onValueChange = { descripcion = it },
+                    label = { Text("Descripción del concepto") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onGuardar(categoria, descripcion) },
+                enabled = descripcion.isNotBlank()
+            ) { Text("Guardar") }
+        },
+        dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } }
+    )
+}
