@@ -84,9 +84,9 @@ fun InicioScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(20.dp * spacingScale)) {
-                    Text("COMPROBANTES REGISTRADOS", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.82f), style = MaterialTheme.typography.labelMedium)
+                    Text("COMPROBANTES VIGENTES", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.82f), style = MaterialTheme.typography.labelMedium)
                     Spacer(Modifier.height(6.dp * spacingScale))
-                    Text(comprobantes.size.toString(), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
+                    Text(comprobantes.count { it.anuladoEn == null }.toString(), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
                     Text("Documentos contables registrados", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall)
                 }
             }
