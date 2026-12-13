@@ -105,8 +105,8 @@ class MigracionesInstrumentedTest {
     }
 
     @Test
-    fun cadena9A12RoomValidaEsquemaFinalYConservaHistorialDeInventario() {
-        val nombre = "migracion-9-12-room-validada"
+    fun cadena9A13RoomValidaEsquemaFinalYConservaHistorialDeInventario() {
+        val nombre = "migracion-9-13-room-validada"
         val legacy = helper.createDatabase(nombre, 9)
         MIGRACION_9_10.migrate(legacy)
         legacy.execSQL("INSERT INTO almacenes (id,codigo,nombre,activo,creadoEn) VALUES (1,'A-09','Almacén legado',1,900)")
@@ -126,20 +126,20 @@ class MigracionesInstrumentedTest {
         legacy.version = 10
         legacy.close()
 
-        // La apertura con Room ejecuta 10->11 y 11->12, y compara el esquema
+        // La apertura con Room ejecuta 10->11, 11->12 y 12->13, y compara el esquema
         // resultante con AppDatabase (incluidos índices, columnas y FK).
         val room = Room.databaseBuilder(
             InstrumentationRegistry.getInstrumentation().targetContext,
             AppDatabase::class.java,
             nombre
         )
-            .addMigrations(MIGRACION_10_11, MIGRACION_11_12)
+            .addMigrations(MIGRACION_10_11, MIGRACION_11_12, MIGRACION_12_13)
             .allowMainThreadQueries()
             .build()
 
         try {
             val database = room.openHelper.writableDatabase
-            assertEquals(12, database.version)
+            assertEquals(13, database.version)
 
             database.query(
                 "SELECT numero, tipo, fecha, numeroControl, conceptoId FROM movimientos_inventario WHERE id = 1"
