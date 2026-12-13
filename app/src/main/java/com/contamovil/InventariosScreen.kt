@@ -1323,8 +1323,8 @@ private fun MovimientoDialog(
             }
         },
         confirmButton = {
-            Button(onClick = {
-                onGuardar(
+            Button(
+                onClick = {
                     val categoria = tipo
                     val concepto = conceptoId ?: return@Button
                     if (categoria.isBlank()) return@Button
