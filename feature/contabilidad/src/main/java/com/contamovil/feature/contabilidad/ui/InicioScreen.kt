@@ -56,8 +56,8 @@ fun InicioScreen(
     val activos = filasConTipo.filter { it.first == TipoCuenta.ACTIVO }
         .sumOf { it.second.saldoInicial + it.second.debitos - it.second.creditos }
     val pasivos = filasConTipo.filter { it.first == TipoCuenta.PASIVO || it.first == TipoCuenta.PATRIMONIO }
-        .sumOf { it.second.creditos - it.second.debitos - it.second.saldoInicial }
-    val balanceCuadra = balance.sumOf { it.debitos } == balance.sumOf { it.creditos }
+        .sumOf { -(it.second.saldoInicial + it.second.debitos - it.second.creditos) }
+    val balanceCuadra = balance.isNotEmpty() && balance.sumOf { it.debitos } == balance.sumOf { it.creditos }
     val spacingScale = LocalContaMovilSpacingScale.current
     val fecha = LocalDate.now().format(
         DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale("es"))
