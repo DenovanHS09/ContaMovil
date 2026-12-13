@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.contamovil.core.database.dao.ExistenciaResumen
+import com.contamovil.feature.contabilidad.ui.ContaMovilEmptyState
 import com.contamovil.core.database.entity.AlmacenEntity
 import java.time.LocalDate
 import java.math.BigDecimal

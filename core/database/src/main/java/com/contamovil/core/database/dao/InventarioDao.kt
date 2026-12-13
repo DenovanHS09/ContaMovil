@@ -276,8 +276,8 @@ abstract class MovimientoInventarioDao {
         val tipos = setOf("ENTRADA", "SALIDA", "AJUSTE_POSITIVO", "AJUSTE_NEGATIVO", "TRANSFERENCIA")
         require(nuevo.tipo in tipos) { "Tipo de movimiento no válido." }
         require(nuevo.lineas.isNotEmpty()) { "El movimiento debe contener al menos un producto." }
-        require(!nuevo.numeroControl.isNullOrBlank()) {
-            "El número de control es obligatorio."
+        require(nuevo.numeroControl == null || nuevo.numeroControl.trim().isNotEmpty()) {
+            "El número de control no puede estar vacío."
         }
         require(nuevo.numeroControl == null || nuevo.numeroControl.trim().length <= 64) {
             "El número de control no puede superar 64 caracteres."
@@ -360,9 +360,12 @@ abstract class MovimientoInventarioDao {
             )
         }
 
+        val numeroSecuencial = siguienteNumero()
+        val numeroControl = nuevo.numeroControl?.trim()?.takeIf { it.isNotEmpty() }
+            ?: numeroSecuencial.toString().padStart(5, '0')
         val id = insertarCabecera(
             MovimientoInventarioEntity(
-                numero = siguienteNumero(),
+                numero = numeroSecuencial,
                 tipo = nuevo.tipo,
                 fecha = nuevo.fecha,
                 almacenOrigenId = nuevo.almacenOrigenId,
@@ -372,7 +375,7 @@ abstract class MovimientoInventarioDao {
                 referencia = nuevo.referencia?.trim()?.takeIf { it.isNotEmpty() },
                 observaciones = nuevo.observaciones?.trim()?.takeIf { it.isNotEmpty() },
                 creadoEn = ahora,
-                numeroControl = nuevo.numeroControl?.trim()?.takeIf { it.isNotEmpty() },
+                numeroControl = numeroControl,
                 conceptoId = nuevo.conceptoId
             )
         )
