@@ -36,8 +36,8 @@ data class ResumenEconomico(
                 }
                 val saldoDeudor = fila.saldoInicial + fila.debitos - fila.creditos
                 when (cuenta.tipo) {
-                    TipoCuenta.INGRESO -> ingresos += -saldoDeudor
-                    TipoCuenta.GASTO -> gastos += saldoDeudor
+                    TipoCuenta.INGRESO -> ingresos += fila.creditos - fila.debitos
+                    TipoCuenta.GASTO -> gastos += fila.debitos - fila.creditos
                     TipoCuenta.ACTIVO -> activos += saldoDeudor
                     TipoCuenta.PASIVO, TipoCuenta.PATRIMONIO -> pasivosPatrimonio += -saldoDeudor
                     TipoCuenta.PRODUCCION, TipoCuenta.CIERRE -> Unit

@@ -6,7 +6,6 @@ import com.contamovil.core.database.dao.FilaBalance
 import com.contamovil.core.database.dao.LineaDiario
 import com.contamovil.core.database.dao.LineaMayor
 import com.contamovil.core.database.entity.CuentaEntity
-import com.contamovil.core.database.entity.TipoCuenta
 import com.contamovil.feature.contabilidad.data.CuentaRepository
 import com.contamovil.feature.contabilidad.data.FORMATO_FECHA
 import com.contamovil.feature.contabilidad.data.InformeRepository
