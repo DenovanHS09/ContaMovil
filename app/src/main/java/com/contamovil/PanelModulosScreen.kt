@@ -15,15 +15,23 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -42,10 +50,27 @@ import java.util.Locale
 /** Inicio resume flujos locales reales: no inventa importes ni tendencias. */
 @Composable
 fun PanelModulosScreen(
-    onAbrirContabilidad: () -> Unit,
-    onAbrirInventarios: () -> Unit,
-    onAbrirAjustes: () -> Unit
+    onAbrirDestino: (String) -> Unit
 ) {
+    val context = LocalContext.current
+    val preferencias = remember { context.getSharedPreferences("contamovil_accesos_inicio", Context.MODE_PRIVATE) }
+    val destinos = listOf(
+        "contabilidad" to ("Contabilidad" to "accounting"),
+        "nuevo_comprobante" to ("Nuevo comprobante" to "invoice"),
+        "plan_cuentas" to ("Plan de cuentas" to "accounting"),
+        "comprobantes" to ("Comprobantes" to "invoice"),
+        "informes" to ("Informes" to "analytics"),
+        "inventarios" to ("Inventarios" to "inventory"),
+        "ajustes" to ("Configuración" to "settings")
+    )
+    val predeterminados = listOf("contabilidad", "inventarios", "ajustes")
+    var accesos by remember {
+        mutableStateOf(preferencias.getString("orden", null)?.split(",")
+            ?.filter { id -> destinos.any { it.first == id } }?.distinct()
+            ?.takeIf { it.isNotEmpty() } ?: predeterminados)
+    }
+    var editarAccesos by remember { mutableStateOf(false) }
+    var seleccionEditor by remember { mutableStateOf(accesos) }
     val comprobantesVm: ComprobantesViewModel = hiltViewModel()
     val inventariosVm: InventariosViewModel = hiltViewModel()
     val comprobantes by comprobantesVm.comprobantes.collectAsState()
@@ -157,17 +182,26 @@ fun PanelModulosScreen(
 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    "Accesos rápidos",
-                    modifier = Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    AccesoInicio("Contabilidad", "accounting", onAbrirContabilidad, Modifier.weight(1f))
-                    AccesoInicio("Inventarios", "inventory", onAbrirInventarios, Modifier.weight(1f))
-                    AccesoInicio("Configuración", "settings", onAbrirAjustes, Modifier.weight(1f))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Mis accesos", modifier = Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground)
+                    TextButton(onClick = { seleccionEditor = accesos; editarAccesos = true }) {
+                        Text("Personalizar")
+                    }
+                }
+                accesos.chunked(3).forEach { fila ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        fila.forEach { id ->
+                            val destino = destinos.first { it.first == id }.second
+                            AccesoInicio(destino.first, destino.second, { onAbrirDestino(id) }, Modifier.weight(1f))
+                        }
+                        repeat(3 - fila.size) { Spacer(Modifier.weight(1f)) }
+                    }
                 }
             }
         }
@@ -272,6 +306,63 @@ fun PanelModulosScreen(
             }
         }
     }
+    if (editarAccesos) {
+        AlertDialog(
+            onDismissRequest = { editarAccesos = false },
+            title = { Text("Personalizar accesos") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Selecciona las opciones que quieres ver en Inicio y ajusta su orden.")
+                    destinos.forEach { (id, destino) ->
+                        val activo = id in seleccionEditor
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(
+                                checked = activo,
+                                onCheckedChange = { marcado ->
+                                    seleccionEditor = if (marcado) (seleccionEditor + id).take(7) else seleccionEditor - id
+                                },
+                                enabled = activo || seleccionEditor.size < 7
+                            )
+                            Text(destino.first, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            val posicion = seleccionEditor.indexOf(id)
+                            if (posicion >= 0) {
+                                TextButton(onClick = {
+                                    if (posicion > 0) {
+                                        val lista = seleccionEditor.toMutableList()
+                                        val anterior = lista[posicion - 1]
+                                        lista[posicion - 1] = lista[posicion]
+                                        lista[posicion] = anterior
+                                        seleccionEditor = lista
+                                    }
+                                }, enabled = posicion > 0) { Text("↑") }
+                                TextButton(onClick = {
+                                    if (posicion < seleccionEditor.lastIndex) {
+                                        val lista = seleccionEditor.toMutableList()
+                                        val siguiente = lista[posicion + 1]
+                                        lista[posicion + 1] = lista[posicion]
+                                        lista[posicion] = siguiente
+                                        seleccionEditor = lista
+                                    }
+                                }, enabled = posicion < seleccionEditor.lastIndex) { Text("↓") }
+                            }
+                        }
+                    }
+                    TextButton(onClick = { seleccionEditor = predeterminados }) {
+                        Text("Restaurar predeterminados")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    accesos = seleccionEditor
+                    preferencias.edit().putString("orden", accesos.joinToString(",")).apply()
+                    editarAccesos = false
+                }, enabled = seleccionEditor.isNotEmpty()) { Text("Guardar") }
+            },
+            dismissButton = { TextButton(onClick = { editarAccesos = false }) { Text("Cancelar") } }
+        )
+    }
+
 }
 
 @Composable
