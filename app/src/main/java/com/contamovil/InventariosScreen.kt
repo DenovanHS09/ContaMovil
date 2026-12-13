@@ -1394,7 +1394,11 @@ private fun ConceptosInventarioScreen(
         }
         Column(Modifier.fillMaxSize().padding(16.dp)) {
             Button(onClick = onAgregar, modifier = Modifier.fillMaxWidth()) {
-                ContaMovilIcon("add", modifier = Modifier.size(18.dp))
+                ContaMovilIcon(
+                    "add",
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onPrimary
+                )
                 Spacer(Modifier.size(8.dp))
                 Text("Nuevo concepto")
             }
