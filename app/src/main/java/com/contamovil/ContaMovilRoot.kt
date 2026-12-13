@@ -129,7 +129,7 @@ fun ContaMovilRoot() {
                         )
                         NavigationBarItem(
                             selected = seccionSeleccionada == SECCION_CONTABILIDAD,
-                            onClick = { seleccionarSeccion(SECCION_CONTABILIDAD) },
+                            onClick = { destinoContabilidad = null; seleccionarSeccion(SECCION_CONTABILIDAD) },
                             icon = { ContaMovilIcon("accounting", tint = if (seccionSeleccionada == SECCION_CONTABILIDAD) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
                             label = { Text("Contabilidad") },
                             colors = colores
