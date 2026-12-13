@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -28,6 +29,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.contamovil.core.database.entity.TipoCuenta
 import com.contamovil.feature.contabilidad.data.formatCentavos
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -41,6 +44,20 @@ fun InicioScreen(
     onInformes: () -> Unit
 ) {
     val comprobantes by vm.comprobantes.collectAsStateWithLifecycle()
+    val informesVm: InformesViewModel = hiltViewModel()
+    val balance by informesVm.balance.collectAsStateWithLifecycle()
+    val cuentas by informesVm.cuentas.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { informesVm.actualizar(2) }
+    val cuentasPorCodigo = cuentas.associateBy { it.codigo }
+    val filasConTipo = balance.mapNotNull { fila -> cuentasPorCodigo[fila.codigo]?.let { it.tipo to fila } }
+    val ingresos = filasConTipo.filter { it.first == TipoCuenta.INGRESO }.sumOf { it.second.creditos - it.second.debitos }
+    val gastos = filasConTipo.filter { it.first == TipoCuenta.GASTO }.sumOf { it.second.debitos - it.second.creditos }
+    val resultado = ingresos - gastos
+    val activos = filasConTipo.filter { it.first == TipoCuenta.ACTIVO }
+        .sumOf { it.second.saldoInicial + it.second.debitos - it.second.creditos }
+    val pasivos = filasConTipo.filter { it.first == TipoCuenta.PASIVO || it.first == TipoCuenta.PATRIMONIO }
+        .sumOf { it.second.creditos - it.second.debitos - it.second.saldoInicial }
+    val balanceCuadra = balance.sumOf { it.debitos } == balance.sumOf { it.creditos }
     val spacingScale = LocalContaMovilSpacingScale.current
     val fecha = LocalDate.now().format(
         DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale("es"))
@@ -71,6 +88,67 @@ fun InicioScreen(
                     Spacer(Modifier.height(6.dp * spacingScale))
                     Text(comprobantes.size.toString(), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
                     Text("Documentos contables registrados", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Panorama económico", modifier = Modifier.semantics { heading() },
+                    color = MaterialTheme.colorScheme.onBackground,
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.weight(1f)) {
+                                Text("INGRESOS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(formatCentavos(ingresos) + " CUP", style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text("GASTOS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(formatCentavos(gastos) + " CUP", style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
+                            }
+                        }
+                        androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.weight(1f)) {
+                                Text("RESULTADO DEL PERÍODO", style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(formatCentavos(resultado) + " CUP", style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (resultado >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text("ACTIVOS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(formatCentavos(activos) + " CUP", style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                            Text("Pasivos y patrimonio", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(formatCentavos(pasivos) + " CUP", style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                        }
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = if (balanceCuadra) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
+                            ) {
+                                Text(if (balanceCuadra) "Balance equilibrado" else "Revisar balance",
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    color = if (balanceCuadra) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer,
+                                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                            }
+                            Spacer(Modifier.weight(1f))
+                            TextButton(onClick = onInformes) { Text("Ver informes") }
+                        }
+                    }
                 }
             }
         }
