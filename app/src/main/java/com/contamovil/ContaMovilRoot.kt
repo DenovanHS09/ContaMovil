@@ -47,6 +47,7 @@ private const val SECCION_MAS = "mas"
 @Composable
 fun ContaMovilRoot() {
     var seccionSeleccionada by rememberSaveable { mutableStateOf(SECCION_INICIO) }
+    var destinoContabilidad by rememberSaveable { mutableStateOf<String?>(null) }
     var abrirRespaldos by rememberSaveable { mutableStateOf(false) }
     var confirmarSalida by rememberSaveable { mutableStateOf(false) }
     var mostrarBarraPrincipal by rememberSaveable { mutableStateOf(true) }
@@ -171,14 +172,11 @@ fun ContaMovilRoot() {
                     else -> saveableStateHolder.SaveableStateProvider(seccionSeleccionada) {
                         when (seccionSeleccionada) {
                             SECCION_CONTABILIDAD -> ContabilidadScreen(
+                                destinoInicial = destinoContabilidad,
                                 onMostrarNavegacionPrincipal = { mostrarBarraPrincipal = it }
                             )
                             SECCION_INVENTARIOS -> InventariosScreen()
-                            else -> PanelModulosScreen(
-                                onAbrirContabilidad = { seleccionarSeccion(SECCION_CONTABILIDAD) },
-                                onAbrirInventarios = { seleccionarSeccion(SECCION_INVENTARIOS) },
-                                onAbrirAjustes = { seleccionarSeccion(SECCION_MAS) }
-                            )
+                            else -> PanelModulosScreen(onAbrirDestino = { destino -> when (destino) { "inventarios" -> seleccionarSeccion(SECCION_INVENTARIOS); "ajustes" -> seleccionarSeccion(SECCION_MAS); else -> { destinoContabilidad = destino; seleccionarSeccion(SECCION_CONTABILIDAD) } } })
                         }
                     }
                 }
