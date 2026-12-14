@@ -32,6 +32,8 @@ interface ProductoInventarioDao {
 
     @Query("UPDATE productos SET activo = 0, actualizadoEn = :ahora WHERE id = :id")
     suspend fun desactivar(id: Long, ahora: Long): Int
+    @Query("UPDATE productos SET activo = 1, actualizadoEn = :ahora WHERE id = :id")
+    suspend fun activar(id: Long, ahora: Long): Int
 }
 
 @Dao
@@ -50,6 +52,8 @@ interface AlmacenInventarioDao {
 
     @Query("UPDATE almacenes SET activo = 0, actualizadoEn = :ahora WHERE id = :id")
     suspend fun desactivar(id: Long, ahora: Long): Int
+    @Query("UPDATE almacenes SET activo = 1, actualizadoEn = :ahora WHERE id = :id")
+    suspend fun activar(id: Long, ahora: Long): Int
 }
 
 data class ExistenciaResumen(
@@ -458,6 +462,8 @@ abstract class ConceptoInventarioDao {
 
     @Query("UPDATE conceptos_inventario SET activo = 0, actualizadoEn = :ahora WHERE id = :id")
     abstract suspend fun desactivar(id: Long, ahora: Long): Int
+    @Query("UPDATE conceptos_inventario SET activo = 1, actualizadoEn = :ahora WHERE id = :id")
+    abstract suspend fun activar(id: Long, ahora: Long): Int
 }
 
 @Dao

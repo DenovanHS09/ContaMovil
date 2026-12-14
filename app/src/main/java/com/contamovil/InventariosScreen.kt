@@ -173,6 +173,63 @@ class InventariosViewModel @Inject constructor(
         }
     }
 
+    fun editarProducto(producto: ProductoEntity, codigo: String, nombre: String, unidad: String, permiteFraccion: Boolean) {
+        viewModelScope.launch {
+            try {
+                require(codigo.isNotBlank() && nombre.isNotBlank() && unidad.isNotBlank()) { "Completa código, nombre y unidad." }
+                productosDao.actualizar(producto.copy(codigo=codigo.trim(), nombre=nombre.trim(),
+                    unidadMedida=unidad.trim(), permiteFraccion=permiteFraccion, actualizadoEn=System.currentTimeMillis()))
+                _mensaje.value = "Producto actualizado. La cuenta contable histórica se conserva."
+            } catch (e: Exception) { _mensaje.value = e.message ?: "No se pudo actualizar el producto." }
+        }
+    }
+    fun cambiarEstadoProducto(producto: ProductoEntity) {
+        viewModelScope.launch {
+            try {
+                val ahora=System.currentTimeMillis()
+                val filas=if(producto.activo) productosDao.desactivar(producto.id,ahora) else productosDao.activar(producto.id,ahora)
+                check(filas==1); _mensaje.value=if(producto.activo) "Producto desactivado." else "Producto activado."
+            } catch(e:Exception){ _mensaje.value=e.message ?: "No se pudo cambiar el estado del producto." }
+        }
+    }
+    fun editarAlmacen(almacen: AlmacenEntity, codigo:String, nombre:String, ubicacion:String) {
+        viewModelScope.launch {
+            try {
+                require(codigo.isNotBlank() && nombre.isNotBlank()) { "Completa código y nombre." }
+                almacenesDao.actualizar(almacen.copy(codigo=codigo.trim(),nombre=nombre.trim(),
+                    ubicacion=ubicacion.trim().ifBlank{null},actualizadoEn=System.currentTimeMillis()))
+                _mensaje.value="Almacén actualizado."
+            } catch(e:Exception){ _mensaje.value=e.message ?: "No se pudo actualizar el almacén." }
+        }
+    }
+    fun cambiarEstadoAlmacen(almacen:AlmacenEntity) {
+        viewModelScope.launch {
+            try {
+                val ahora=System.currentTimeMillis()
+                val filas=if(almacen.activo) almacenesDao.desactivar(almacen.id,ahora) else almacenesDao.activar(almacen.id,ahora)
+                check(filas==1); _mensaje.value=if(almacen.activo) "Almacén desactivado." else "Almacén activado."
+            } catch(e:Exception){ _mensaje.value=e.message ?: "No se pudo cambiar el estado del almacén." }
+        }
+    }
+    fun editarConcepto(concepto:ConceptoInventarioEntity, descripcion:String) {
+        viewModelScope.launch {
+            try {
+                require(descripcion.isNotBlank()) { "Escribe la descripción." }
+                conceptosDao.actualizar(concepto.copy(descripcion=descripcion.trim(),actualizadoEn=System.currentTimeMillis()))
+                _mensaje.value="Concepto actualizado; su categoría histórica se conserva."
+            } catch(e:Exception){ _mensaje.value=e.message ?: "No se pudo actualizar el concepto." }
+        }
+    }
+    fun cambiarEstadoConcepto(concepto:ConceptoInventarioEntity) {
+        viewModelScope.launch {
+            try {
+                val ahora=System.currentTimeMillis()
+                val filas=if(concepto.activo) conceptosDao.desactivar(concepto.id,ahora) else conceptosDao.activar(concepto.id,ahora)
+                check(filas==1); _mensaje.value=if(concepto.activo) "Concepto desactivado." else "Concepto activado."
+            } catch(e:Exception){ _mensaje.value=e.message ?: "No se pudo cambiar el estado del concepto." }
+        }
+    }
+
     fun crearProducto(codigo: String, nombre: String, unidad: String, permiteFraccion: Boolean, cuentaId: Long) {
         viewModelScope.launch {
             try {
@@ -929,7 +986,9 @@ private fun IndicadorInventario(
 private fun CatalogoProductos(
     productos: List<ProductoEntity>,
     cuentas: List<CuentaEntity>,
-    onAgregar: () -> Unit
+    onAgregar: () -> Unit,
+    onEditar: (ProductoEntity) -> Unit,
+    onCambiarEstado: (ProductoEntity) -> Unit
 ) {
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Button(onClick = onAgregar, modifier = Modifier.fillMaxWidth()) { Text("Nuevo producto") }
@@ -954,9 +1013,12 @@ private fun CatalogoProductos(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Text(if (producto.activo) "Activo" else "Inactivo",
-                            style = MaterialTheme.typography.labelSmall,
+                        Text(if (producto.activo) "Activo" else "Inactivo", style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { onEditar(producto) }) { Text("Editar") }
+                            TextButton(onClick = { onCambiarEstado(producto) }) { Text(if(producto.activo) "Desactivar" else "Activar") }
+                        }
                     }
                 }
             }
@@ -967,7 +1029,9 @@ private fun CatalogoProductos(
 @Composable
 private fun CatalogoAlmacenes(
     almacenes: List<AlmacenEntity>,
-    onAgregar: () -> Unit
+    onAgregar: () -> Unit,
+    onEditar: (AlmacenEntity) -> Unit,
+    onCambiarEstado: (AlmacenEntity) -> Unit
 ) {
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Button(onClick = onAgregar, modifier = Modifier.fillMaxWidth()) { Text("Nuevo almacén") }
@@ -981,9 +1045,12 @@ private fun CatalogoAlmacenes(
                             fontWeight = FontWeight.SemiBold)
                         Text("${almacen.codigo} · ${almacen.ubicacion ?: "Sin ubicación"}",
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(if (almacen.activo) "Activo" else "Inactivo",
-                            style = MaterialTheme.typography.labelSmall,
+                        Text(if (almacen.activo) "Activo" else "Inactivo", style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { onEditar(almacen) }) { Text("Editar") }
+                            TextButton(onClick = { onCambiarEstado(almacen) }) { Text(if(almacen.activo) "Desactivar" else "Activar") }
+                        }
                     }
                 }
             }
@@ -1657,7 +1724,9 @@ private fun dineroTexto(centavos: Long): String =
 @Composable
 private fun ConceptosInventarioScreen(
     conceptos: List<ConceptoInventarioEntity>,
-    onAgregar: () -> Unit
+    onAgregar: () -> Unit,
+    onEditar: (ConceptoInventarioEntity) -> Unit,
+    onCambiarEstado: (ConceptoInventarioEntity) -> Unit
 ) {
     val categorias = listOf(
         "ENTRADA" to "Entrada",
@@ -1704,11 +1773,11 @@ private fun ConceptosInventarioScreen(
                                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                             ) {
                                 Text(concepto.descripcion, fontWeight = FontWeight.SemiBold)
-                                Text(
-                                    if (concepto.activo) "Activo" else "Inactivo",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                                    Text(if (concepto.activo) "Activo" else "Inactivo", style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Row { TextButton(onClick={onEditar(concepto)}) { Text("Editar") }; TextButton(onClick={onCambiarEstado(concepto)}) { Text(if(concepto.activo) "Desactivar" else "Activar") } }
+                                }
                             }
                         }
                     }
