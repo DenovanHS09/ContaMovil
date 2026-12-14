@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.TabRow
@@ -573,6 +574,8 @@ fun InventariosScreen(
     val conceptos by vm.conceptos.collectAsState()
     var pestana by rememberSaveable { mutableStateOf("Resumen") }
     var configuracionPestana by rememberSaveable { mutableStateOf("Productos") }
+    val context = LocalContext.current
+    var mostrarCincoDecimales by rememberSaveable { mutableStateOf(context.getSharedPreferences("inventario_formato", android.content.Context.MODE_PRIVATE).getBoolean("mostrar_cinco", true)) }
     var dialogoProducto by rememberSaveable { mutableStateOf(false) }
     var dialogoAlmacen by rememberSaveable { mutableStateOf(false) }
     var dialogoMovimiento by rememberSaveable { mutableStateOf(false) }
@@ -584,6 +587,8 @@ fun InventariosScreen(
     var productoEnEdicion by remember { mutableStateOf<ProductoEntity?>(null) }
     var almacenEnEdicion by remember { mutableStateOf<AlmacenEntity?>(null) }
     var conceptoEnEdicion by remember { mutableStateOf<ConceptoInventarioEntity?>(null) }
+
+    InventarioFormato.mostrarCincoDecimales = mostrarCincoDecimales
 
     Scaffold(
         topBar = {
@@ -694,7 +699,7 @@ fun InventariosScreen(
                     vm = vm
                 )
                 "Configuración" -> {
-                    val secciones = listOf("Productos", "Almacenes", "Conceptos")
+                    val secciones = listOf("Productos", "Almacenes", "Conceptos", "Formato")
                     Column(Modifier.fillMaxSize()) {
                         ScrollableTabRow(
                             selectedTabIndex = secciones.indexOf(configuracionPestana),
@@ -718,12 +723,17 @@ fun InventariosScreen(
                         when (configuracionPestana) {
                             "Productos" -> CatalogoProductos(productos, cuentas, onAgregar = { dialogoProducto = true }, onEditar = { productoEnEdicion = it }, onCambiarEstado = vm::cambiarEstadoProducto)
                             "Almacenes" -> CatalogoAlmacenes(almacenes, onAgregar = { dialogoAlmacen = true }, onEditar = { almacenEnEdicion = it }, onCambiarEstado = vm::cambiarEstadoAlmacen)
-                            else -> ConceptosInventarioScreen(
+                            "Conceptos" -> ConceptosInventarioScreen(
                                 conceptos = conceptos,
                                 onAgregar = { dialogoConcepto = true },
                                 onEditar = { conceptoEnEdicion = it },
                                 onCambiarEstado = vm::cambiarEstadoConcepto
                             )
+                            else -> FormatoInventarioScreen(mostrarCincoDecimales) { valor ->
+                                mostrarCincoDecimales = valor
+                                context.getSharedPreferences("inventario_formato", android.content.Context.MODE_PRIVATE)
+                                    .edit().putBoolean("mostrar_cinco", valor).apply()
+                            }
                         }
                     }
                 }
@@ -1737,8 +1747,13 @@ private fun SelectorIdInventario(
 
 private fun cantidadTexto(milli: Long): String = BigDecimal.valueOf(milli, 3).stripTrailingZeros().toPlainString()
 
-private fun cantidadTextoE5(escala: Long): String =
-    BigDecimal.valueOf(escala, 5).stripTrailingZeros().toPlainString()
+private fun cantidadTextoE5(escala: Long): String {
+    val valor = BigDecimal.valueOf(escala, 5)
+    return if (InventarioFormato.mostrarCincoDecimales) valor.stripTrailingZeros().toPlainString()
+    else valor.setScale(2, RoundingMode.HALF_UP).toPlainString()
+}
+
+private object InventarioFormato { var mostrarCincoDecimales: Boolean = true }
 
 private fun dineroTexto(centavos: Long): String =
     BigDecimal.valueOf(centavos, 2).setScale(2, RoundingMode.HALF_UP).toPlainString()
@@ -1901,4 +1916,27 @@ private fun EditarConceptoDialog(concepto:ConceptoInventarioEntity,onCerrar:()->
             OutlinedTextField(descripcion,{descripcion=it},label={Text("Descripción")},singleLine=true)
         }
     },confirmButton={TextButton(onClick={onGuardar(descripcion)}){Text("Guardar")}},dismissButton={TextButton(onClick=onCerrar){Text("Cancelar")}})
+}
+
+
+@Composable
+private fun FormatoInventarioScreen(mostrarCincoDecimales: Boolean, onCambiar: (Boolean) -> Unit) {
+    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Precisión de cantidades", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("La cantidad se conserva internamente con cinco decimales. Esta opción solo cambia su presentación.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f)) {
+                        Text(if (mostrarCincoDecimales) "Mostrar valor completo" else "Redondear a 2 decimales", fontWeight = FontWeight.SemiBold)
+                        Text(if (mostrarCincoDecimales) "Ejemplo: 12,34567" else "Ejemplo: 12,35",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(checked = mostrarCincoDecimales, onCheckedChange = onCambiar)
+                }
+            }
+        }
+    }
 }
