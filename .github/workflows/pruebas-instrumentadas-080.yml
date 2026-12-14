@@ -155,3 +155,5 @@ jobs:
           path: core/database/schemas/com.contamovil.core.database.AppDatabase/13.json
           if-no-files-found: warn
           retention-days: 14
+
+# Validación explícita del bloque de interfaz, catálogos y precisión de inventarios.

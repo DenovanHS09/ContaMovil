@@ -672,10 +672,26 @@ fun InventariosScreen(
                     Tab(
                         selected = pestana == item,
                         onClick = { pestana = item },
+                        icon = {
+                            ContaMovilIcon(
+                                when (item) {
+                                    "Resumen" -> "analytics"
+                                    "Movimientos" -> "refresh"
+                                    "Existencias" -> "inventory"
+                                    else -> "settings"
+                                },
+                                modifier = Modifier.size(18.dp),
+                                tint = if (pestana == item) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                contentDescription = null
+                            )
+                        },
                         text = {
                             Text(
                                 item,
-                                fontWeight = if (pestana == item) FontWeight.Bold else FontWeight.Medium
+                                fontWeight = if (pestana == item) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                style = MaterialTheme.typography.labelMedium
                             )
                         }
                     )
