@@ -158,9 +158,9 @@ private val GoogleSansFlex = FontFamily(
 )
 
 /**
- * Manrope necesita un peso visual mayor en pantallas pequeñas.
- * Se refuerza solo cuando esa familia está seleccionada; las demás tipografías
- * y las preferencias de personalización conservan sus pesos originales.
+ * Manrope usa pesos reforzados para mantener contraste de trazo y lectura,
+ * especialmente sobre superficies claras. El refuerzo solo se aplica cuando
+ * esa familia está seleccionada; las demás fuentes conservan sus pesos originales.
  */
 private fun Typography.conFuente(fuente: FontFamily, reforzarManrope: Boolean = false) = copy(
     displayLarge = displayLarge.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else displayLarge.fontWeight),
@@ -170,14 +170,14 @@ private fun Typography.conFuente(fuente: FontFamily, reforzarManrope: Boolean = 
     headlineMedium = headlineMedium.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else headlineMedium.fontWeight),
     headlineSmall = headlineSmall.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else headlineSmall.fontWeight),
     titleLarge = titleLarge.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else titleLarge.fontWeight),
-    titleMedium = titleMedium.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.SemiBold else titleMedium.fontWeight),
-    titleSmall = titleSmall.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.SemiBold else titleSmall.fontWeight),
-    bodyLarge = bodyLarge.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Medium else bodyLarge.fontWeight),
-    bodyMedium = bodyMedium.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Medium else bodyMedium.fontWeight),
-    bodySmall = bodySmall.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Medium else bodySmall.fontWeight),
-    labelLarge = labelLarge.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.SemiBold else labelLarge.fontWeight),
-    labelMedium = labelMedium.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.SemiBold else labelMedium.fontWeight),
-    labelSmall = labelSmall.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.SemiBold else labelSmall.fontWeight)
+    titleMedium = titleMedium.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else titleMedium.fontWeight),
+    titleSmall = titleSmall.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else titleSmall.fontWeight),
+    bodyLarge = bodyLarge.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.SemiBold else bodyLarge.fontWeight),
+    bodyMedium = bodyMedium.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.SemiBold else bodyMedium.fontWeight),
+    bodySmall = bodySmall.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.SemiBold else bodySmall.fontWeight),
+    labelLarge = labelLarge.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else labelLarge.fontWeight),
+    labelMedium = labelMedium.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else labelMedium.fontWeight),
+    labelSmall = labelSmall.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else labelSmall.fontWeight)
 )
 
 
