@@ -48,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -857,14 +858,68 @@ private fun AjustesCategoriaScreen(
 private fun LicenciasCodigoAbiertoScreen(onVolver: () -> Unit) {
     val context = LocalContext.current
     var licenciaSeleccionadaId by rememberSaveable { mutableStateOf<String?>(null) }
-    data class LicenciaUi(val id: String, val nombre: String, val componentes: String, val archivo: String)
+    data class LicenciaUi(
+        val id: String,
+        val nombre: String,
+        val componentes: String,
+        val archivo: String,
+        val url: String
+    )
+    val uriHandler = LocalUriHandler.current
     val licencias = listOf(
-        LicenciaUi("MIT", "MIT License", "ContaMovil", "licenses/MIT-LICENSE.txt"),
-        LicenciaUi("Apache", "Apache License 2.0", "AndroidX, Jetpack Compose, Room, Hilt y Kotlin", "licenses/Apache-2.0.txt"),
-        LicenciaUi("BSD", "BSD 3-Clause · Zetetic LLC", "SQLCipher for Android", "licenses/BSD-3-Clause-Zetetic.txt"),
-        LicenciaUi("GoogleSans", "SIL Open Font License 1.1 · Google Sans Flex", "Tipografía incluida en la aplicación", "licenses/Google-Sans-Flex-OFL.txt"),
-        LicenciaUi("Inter", "SIL Open Font License 1.1 · Inter", "Tipografía incluida en la aplicación", "licenses/Inter-OFL.txt"),
-        LicenciaUi("SourceSans", "SIL Open Font License 1.1 · Source Sans Pro", "Tipografía incluida en la aplicación", "licenses/Source-Sans-Pro-OFL.txt")
+        LicenciaUi(
+            "MIT", "MIT License · ContaMovil", "Código fuente de ContaMovil.",
+            "licenses/MIT-LICENSE.txt",
+            "https://github.com/DenovanHS09/ContaMovil/blob/main/LICENSE"
+        ),
+        LicenciaUi(
+            "Tabler", "MIT License · Tabler Icons",
+            "Iconografía Tabler Outline/Filled distribuida mediante RikkaIcons.",
+            "licenses/Tabler-MIT.txt",
+            "https://github.com/tabler/tabler-icons/blob/main/LICENSE"
+        ),
+        LicenciaUi(
+            "Apache", "Apache License 2.0",
+            "RikkaUI Foundation/Components 0.3.0; RikkaIcons Core, Tokens Core y Pack Tabler 0.1.0; AndroidX Core KTX 1.15.0, Activity Compose 1.9.3, Lifecycle 2.8.7, Jetpack Compose UI/Animation/Material 3 (BOM 2025.12.00), Room 2.8.5, AndroidX SQLite 2.6.2, Hilt 2.58, Hilt Navigation Compose 1.2.0, Kotlin 2.3.20 y Coroutines 1.9.0.",
+            "licenses/Apache-2.0.txt",
+            "https://www.apache.org/licenses/LICENSE-2.0"
+        ),
+        LicenciaUi(
+            "BSD", "BSD 3-Clause · Zetetic LLC",
+            "SQLCipher for Android 4.17.0, utilizado para el cifrado de la base de datos.",
+            "licenses/BSD-3-Clause-Zetetic.txt",
+            "https://github.com/sqlcipher/sqlcipher-android"
+        ),
+        LicenciaUi(
+            "GoogleSans", "SIL Open Font License 1.1 · Google Sans Flex",
+            "Familia tipográfica incluida en la aplicación.",
+            "licenses/Google-Sans-Flex-OFL.txt",
+            "https://github.com/googlefonts/googlesans-flex"
+        ),
+        LicenciaUi(
+            "Inter", "SIL Open Font License 1.1 · Inter",
+            "Familia tipográfica incluida en la aplicación.",
+            "licenses/Inter-OFL.txt",
+            "https://github.com/rsms/inter"
+        ),
+        LicenciaUi(
+            "Manrope", "SIL Open Font License 1.1 · Manrope",
+            "Familia tipográfica incluida en la aplicación.",
+            "licenses/Manrope-OFL.txt",
+            "https://github.com/google/fonts/tree/main/ofl/manrope"
+        ),
+        LicenciaUi(
+            "SourceSans", "SIL Open Font License 1.1 · Source Sans Pro",
+            "Familia tipográfica incluida en la aplicación.",
+            "licenses/Source-Sans-Pro-OFL.txt",
+            "https://github.com/adobe-fonts/source-sans"
+        ),
+        LicenciaUi(
+            "SQLite", "SQLite · Dominio público",
+            "Motor SQLite integrado; no requiere una licencia de copyright. AndroidX SQLite se reconoce bajo Apache 2.0.",
+            "licenses/SQLite-Public-Domain.txt",
+            "https://www.sqlite.org/copyright.html"
+        )
     )
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -900,6 +955,14 @@ private fun LicenciasCodigoAbiertoScreen(onVolver: () -> Unit) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Text(
+                            "Proyecto y licencia original ↗",
+                            modifier = Modifier.clickable {
+                                runCatching { uriHandler.openUri(licencia.url) }
+                            }.padding(top = 4.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
                     ContaMovilIcon(
                         "chevron-right",
@@ -911,7 +974,7 @@ private fun LicenciasCodigoAbiertoScreen(onVolver: () -> Unit) {
             }
         }
         Text(
-            "Cada tarjeta abre el aviso y el texto íntegro distribuido por el titular correspondiente. SQLCipher for Android conserva el aviso BSD de Zetetic; las tipografías incluyen sus avisos individuales y la licencia OFL 1.1.",
+            "Consulta los textos legales incluidos sin conexión o abre el proyecto y su licencia original. Se muestran las licencias del código de la aplicación, las bibliotecas incorporadas, los iconos y las tipografías. Las dependencias usadas únicamente para pruebas o compilación no forman parte del APK distribuido.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
