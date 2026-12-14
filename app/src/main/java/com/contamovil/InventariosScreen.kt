@@ -253,7 +253,7 @@ class InventariosViewModel @Inject constructor(
                     val valorTotalCentavos = if (tipo == "ENTRADA" || tipo == "AJUSTE_POSITIVO") {
                         BigDecimal(linea.costo.replace(',', '.'))
                             .multiply(BigDecimal(100))
-                            .setScale(0, RoundingMode.UNNECESSARY)
+                            .setScale(0, RoundingMode.HALF_UP)
                             .longValueExact()
                     } else null
                     require(valorTotalCentavos == null || valorTotalCentavos >= 0L) {
@@ -1515,11 +1515,27 @@ private fun MovimientoDialog(
                                     modifier = Modifier.fillMaxWidth()
                                 )
                                 if (tipo in setOf("ENTRADA", "AJUSTE_POSITIVO")) {
+                                    val costoUnitarioCalculado = runCatching {
+                                        val cantidad = BigDecimal(linea.cantidad.replace(',', '.'))
+                                        require(cantidad.signum() > 0)
+                                        BigDecimal(linea.costo.replace(',', '.'))
+                                            .divide(cantidad, 5, RoundingMode.HALF_UP)
+                                            .stripTrailingZeros().toPlainString()
+                                    }.getOrDefault("")
                                     OutlinedTextField(
                                         value = linea.costo,
                                         onValueChange = { lineas[index] = linea.copy(costo = it) },
                                         label = { Text("Valor total (CUP)") },
-                                        supportingText = { Text("El costo unitario se calcula a partir de la cantidad y el valor total.") },
+                                        supportingText = { Text("Importe total; se contabiliza redondeado a centavos.") },
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    OutlinedTextField(
+                                        value = costoUnitarioCalculado,
+                                        onValueChange = {},
+                                        readOnly = true,
+                                        label = { Text("Costo unitario calculado (CUP)") },
+                                        supportingText = { Text("Calculado según cantidad e importe total, hasta cinco decimales.") },
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth()
                                     )

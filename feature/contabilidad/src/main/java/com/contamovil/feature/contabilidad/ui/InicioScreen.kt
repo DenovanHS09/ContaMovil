@@ -188,36 +188,34 @@ fun InicioScreen(
                         }
                         if (evolucion.isNotEmpty()) {
                             androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            var mesSeleccionado by rememberSaveable { mutableStateOf(evolucion.last().periodo) }
+                            var desplegarMes by rememberSaveable { mutableStateOf(false) }
                             Text("Evolución mensual", style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold)
-                            evolucion.forEach { punto ->
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(punto.periodo, style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("Ingresos ${formatCentavos(punto.ingresos)}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.primary)
-                                        Text("Gastos ${formatCentavos(punto.gastos)}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.secondary)
+                            androidx.compose.foundation.layout.Box {
+                                TextButton(onClick = { desplegarMes = true }) { Text("Mes: $mesSeleccionado") }
+                                DropdownMenu(expanded = desplegarMes, onDismissRequest = { desplegarMes = false }) {
+                                    evolucion.forEach { punto ->
+                                        DropdownMenuItem(text = { Text(punto.periodo) }, onClick = {
+                                            mesSeleccionado = punto.periodo
+                                            desplegarMes = false
+                                        })
                                     }
-                                    Text("Resultado ${formatCentavos(punto.resultado)} CUP",
-                                        style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
                                 }
+                            }
+                            evolucion.firstOrNull { it.periodo == mesSeleccionado }?.let { punto ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("Ingresos ${formatCentavos(punto.ingresos)}",
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                                    Text("Gastos ${formatCentavos(punto.gastos)}",
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                                }
+                                Text("Resultado ${formatCentavos(punto.resultado)} CUP",
+                                    style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
                 }
-            }
-        }
-        item {
-            Text("Accesos rápidos", modifier = Modifier.semantics { heading() }, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(10.dp * spacingScale))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                QuickAction("Plan de\ncuentas", "accounting", Modifier.weight(1f), onCuentas)
-                QuickAction("Nuevo\ncomprobante", "invoice", Modifier.weight(1f), onNuevo)
-                QuickAction("Informes", "analytics", Modifier.weight(1f), onInformes)
             }
         }
         item {
