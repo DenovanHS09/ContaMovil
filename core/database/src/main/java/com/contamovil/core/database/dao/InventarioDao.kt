@@ -441,6 +441,10 @@ abstract class MovimientoInventarioDao {
 
     /** Ledger completo con detalles para reconstruir saldos históricos desde la foto actual. */
     @Transaction
+    @Query("SELECT * FROM movimientos_inventario WHERE id = :movimientoId LIMIT 1")
+    abstract suspend fun obtenerConDetalles(movimientoId: Long): MovimientoInventarioConDetalles?
+
+    @Transaction
     @Query("SELECT * FROM movimientos_inventario ORDER BY fecha DESC, numero DESC")
     abstract suspend fun obtenerTodosConDetalles(): List<MovimientoInventarioConDetalles>
 }
