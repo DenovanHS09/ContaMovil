@@ -3,6 +3,7 @@ package com.contamovil
 import android.app.DatePickerDialog as PlatformDatePickerDialog
 
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -64,6 +65,7 @@ import com.contamovil.core.database.dao.ClienteInventarioDao
 import com.contamovil.core.database.dao.ConceptoInventarioDao
 import com.contamovil.core.database.dao.ExistenciaInventarioDao
 import com.contamovil.core.database.dao.MovimientoInventarioDao
+import com.contamovil.core.database.dao.MovimientoInventarioConDetalles
 import com.contamovil.core.database.dao.NuevaLineaMovimiento
 import com.contamovil.core.database.dao.NuevoMovimientoInventario
 import com.contamovil.core.database.dao.ProductoInventarioDao
@@ -139,6 +141,21 @@ class InventariosViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val conceptos = conceptosDao.observarTodos()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _movimientoDetalle = MutableStateFlow<MovimientoInventarioConDetalles?>(null)
+    val movimientoDetalle: StateFlow<MovimientoInventarioConDetalles?> = _movimientoDetalle
+
+    fun abrirDetalleMovimiento(movimientoId: Long) {
+        viewModelScope.launch {
+            _movimientoDetalle.value = runCatching {
+                movimientosDao.obtenerTodosConDetalles().firstOrNull { it.movimiento.id == movimientoId }
+            }.getOrNull()
+        }
+    }
+
+    fun cerrarDetalleMovimiento() {
+        _movimientoDetalle.value = null
+    }
 
     private val _existenciasHistoricas = MutableStateFlow<List<ExistenciaHistorica>>(emptyList())
     val existenciasHistoricas: StateFlow<List<ExistenciaHistorica>> = _existenciasHistoricas
@@ -572,6 +589,7 @@ fun InventariosScreen(
     val mensaje by vm.mensaje.collectAsState()
     val fechaOperativa by vm.fechaOperativa.collectAsState()
     val conceptos by vm.conceptos.collectAsState()
+    val movimientoDetalle by vm.movimientoDetalle.collectAsState()
     var pestana by rememberSaveable { mutableStateOf("Resumen") }
     var configuracionPestana by rememberSaveable { mutableStateOf("Productos") }
     val context = LocalContext.current
@@ -704,13 +722,19 @@ fun InventariosScreen(
                 )
                 "Movimientos" -> MovimientosOperativosScreen(
                     movimientos = movimientos,
+                    productos = productos,
+                    almacenes = almacenes,
+                    conceptos = conceptos,
                     fechaOperativa = fechaOperativa,
                     onCambiarFecha = vm::avanzarFechaOperativa,
-                    onNuevoMovimiento = { dialogoMovimiento = true }
+                    onNuevoMovimiento = { dialogoMovimiento = true },
+                    onAbrirDetalle = vm::abrirDetalleMovimiento
                 )
                 "Existencias" -> ExistenciasHistoricasScreen(
                     almacenes = almacenes,
                     existenciasActuales = existencias,
+                    listasPrecios = listasPrecios,
+                    precios = precios,
                     onEditarMinimo = { editarMinimo = it },
                     vm = vm
                 )
@@ -863,6 +887,15 @@ fun InventariosScreen(
             confirmButton = {
                 TextButton(onClick = vm::limpiarMensaje) { Text("Aceptar") }
             }
+        )
+    }
+    movimientoDetalle?.let { detalle ->
+        MovimientoDetalleDialog(
+            detalle = detalle,
+            productos = productos,
+            almacenes = almacenes,
+            conceptos = conceptos,
+            onCerrar = vm::cerrarDetalleMovimiento
         )
     }
 }
@@ -1319,9 +1352,13 @@ private fun PrecioDialog(
 @Composable
 private fun MovimientosOperativosScreen(
     movimientos: List<com.contamovil.core.database.entity.MovimientoInventarioEntity>,
+    productos: List<ProductoEntity>,
+    almacenes: List<AlmacenEntity>,
+    conceptos: List<ConceptoInventarioEntity>,
     fechaOperativa: Long?,
     onCambiarFecha: (Long) -> Unit,
-    onNuevoMovimiento: () -> Unit
+    onNuevoMovimiento: () -> Unit,
+    onAbrirDetalle: (Long) -> Unit
 ) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
@@ -1376,20 +1413,23 @@ private fun MovimientosOperativosScreen(
             Text("Nuevo movimiento", fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.height(8.dp))
-        HistorialMovimientos(movimientos)
+        HistorialMovimientos(movimientos, onAbrirDetalle)
     }
 }
 
 @Composable
 private fun HistorialMovimientos(
-    movimientos: List<com.contamovil.core.database.entity.MovimientoInventarioEntity>
+    movimientos: List<com.contamovil.core.database.entity.MovimientoInventarioEntity>,
+    onAbrirDetalle: (Long) -> Unit
 ) {
     if (movimientos.isEmpty()) {
         TextoVacio("Los movimientos de entrada, salida, ajustes y transferencias aparecerán aquí.")
     } else {
         LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(movimientos, key = { it.id }) { movimiento ->
-                Card(Modifier.fillMaxWidth()) {
+                Card(
+                    Modifier.fillMaxWidth().clickable { onAbrirDetalle(movimiento.id) }
+                ) {
                     Row(
                         Modifier.fillMaxWidth().padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -1403,6 +1443,88 @@ private fun HistorialMovimientos(
                         Text(LocalDate.ofEpochDay(movimiento.fecha).toString(),
                             style = MaterialTheme.typography.bodySmall)
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MovimientoDetalleDialog(
+    detalle: MovimientoInventarioConDetalles,
+    productos: List<ProductoEntity>,
+    almacenes: List<AlmacenEntity>,
+    conceptos: List<ConceptoInventarioEntity>,
+    onCerrar: () -> Unit
+) {
+    val movimiento = detalle.movimiento
+    val concepto = conceptos.firstOrNull { it.id == movimiento.conceptoId }?.descripcion ?: "Concepto no disponible"
+    val origen = almacenes.firstOrNull { it.id == movimiento.almacenOrigenId }?.nombre
+    val destino = almacenes.firstOrNull { it.id == movimiento.almacenDestinoId }?.nombre
+    Dialog(
+        onDismissRequest = onCerrar,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        androidx.compose.material3.Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(0.dp)
+        ) {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Detalle de operación", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("Control ${movimiento.numeroControl ?: "—"} · Sec. #${movimiento.numero}",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    TextButton(onClick = onCerrar) { Text("Cerrar") }
+                }
+                HorizontalDivider()
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(movimiento.tipo.replace('_', ' '), style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                            Text("Fecha: ${LocalDate.ofEpochDay(movimiento.fecha)}")
+                            Text("Concepto: $concepto")
+                            origen?.let { Text("Almacén de origen: $it") }
+                            destino?.let { Text("Almacén de destino: $it") }
+                            movimiento.referencia?.takeIf { it.isNotBlank() }?.let { Text("Referencia: $it") }
+                            movimiento.observaciones?.takeIf { it.isNotBlank() }?.let { Text("Observaciones: $it") }
+                        }
+                    }
+                    Text("PRODUCTOS DE LA OPERACIÓN", style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    detalle.detalles.forEachIndexed { index, linea ->
+                        val producto = productos.firstOrNull { it.id == linea.productoId }
+                        val cantidadE5 = if (linea.cantidadE5 != 0L) linea.cantidadE5 else linea.cantidadMilli * 100L
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text("${index + 1}. ${producto?.nombre ?: "Producto no disponible"}",
+                                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text(producto?.codigo ?: "Código no disponible",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall)
+                                Text("Cantidad: ${BigDecimal.valueOf(cantidadE5, 5).stripTrailingZeros().toPlainString()} ${producto?.unidadMedida.orEmpty()}",
+                                    fontWeight = FontWeight.Bold)
+                                Text("Costo unitario aplicado: ${dineroTexto(linea.costoUnitarioCentavos)} CUP",
+                                    style = MaterialTheme.typography.bodySmall)
+                                linea.precioUnitarioCentavos?.let {
+                                    Text("Precio unitario registrado: ${dineroTexto(it)} CUP",
+                                        style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
+                    Text("${detalle.detalles.size} línea(s) de producto",
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
