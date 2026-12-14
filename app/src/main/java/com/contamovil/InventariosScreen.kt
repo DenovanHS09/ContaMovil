@@ -149,7 +149,7 @@ class InventariosViewModel @Inject constructor(
         _movimientoDetalle.value = null
         viewModelScope.launch {
             _movimientoDetalle.value = runCatching {
-                movimientosDao.obtenerTodosConDetalles().firstOrNull { it.movimiento.id == movimientoId }
+                movimientosDao.obtenerConDetalles(movimientoId)
             }.getOrNull()
         }
     }
