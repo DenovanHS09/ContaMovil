@@ -581,6 +581,9 @@ fun InventariosScreen(
     var dialogoPrecio by rememberSaveable { mutableStateOf(false) }
     var dialogoConcepto by rememberSaveable { mutableStateOf(false) }
     var editarMinimo by remember { mutableStateOf<com.contamovil.core.database.dao.ExistenciaResumen?>(null) }
+    var productoEnEdicion by remember { mutableStateOf<ProductoEntity?>(null) }
+    var almacenEnEdicion by remember { mutableStateOf<AlmacenEntity?>(null) }
+    var conceptoEnEdicion by remember { mutableStateOf<ConceptoInventarioEntity?>(null) }
 
     Scaffold(
         topBar = {
@@ -713,11 +716,13 @@ fun InventariosScreen(
                             }
                         }
                         when (configuracionPestana) {
-                            "Productos" -> CatalogoProductos(productos, cuentas, onAgregar = { dialogoProducto = true })
-                            "Almacenes" -> CatalogoAlmacenes(almacenes, onAgregar = { dialogoAlmacen = true })
+                            "Productos" -> CatalogoProductos(productos, cuentas, onAgregar = { dialogoProducto = true }, onEditar = { productoEnEdicion = it }, onCambiarEstado = vm::cambiarEstadoProducto)
+                            "Almacenes" -> CatalogoAlmacenes(almacenes, onAgregar = { dialogoAlmacen = true }, onEditar = { almacenEnEdicion = it }, onCambiarEstado = vm::cambiarEstadoAlmacen)
                             else -> ConceptosInventarioScreen(
                                 conceptos = conceptos,
-                                onAgregar = { dialogoConcepto = true }
+                                onAgregar = { dialogoConcepto = true },
+                                onEditar = { conceptoEnEdicion = it },
+                                onCambiarEstado = vm::cambiarEstadoConcepto
                             )
                         }
                     }
@@ -754,6 +759,23 @@ fun InventariosScreen(
             }
         )
     }
+
+    productoEnEdicion?.let { producto ->
+        EditarProductoDialog(producto, onCerrar = { productoEnEdicion = null }) { codigo, nombre, unidad, fraccion ->
+            vm.editarProducto(producto, codigo, nombre, unidad, fraccion); productoEnEdicion = null
+        }
+    }
+    almacenEnEdicion?.let { almacen ->
+        EditarAlmacenDialog(almacen, onCerrar = { almacenEnEdicion = null }) { codigo, nombre, ubicacion ->
+            vm.editarAlmacen(almacen, codigo, nombre, ubicacion); almacenEnEdicion = null
+        }
+    }
+    conceptoEnEdicion?.let { concepto ->
+        EditarConceptoDialog(concepto, onCerrar = { conceptoEnEdicion = null }) { descripcion ->
+            vm.editarConcepto(concepto, descripcion); conceptoEnEdicion = null
+        }
+    }
+
     if (editarMinimo != null) {
         editarMinimo?.let { fila ->
             MinimoDialog(
@@ -1835,4 +1857,48 @@ private fun ConceptoInventarioDialog(
         },
         dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } }
     )
+}
+
+
+@Composable
+private fun EditarProductoDialog(producto: ProductoEntity, onCerrar: () -> Unit, onGuardar: (String,String,String,Boolean)->Unit) {
+    var codigo by rememberSaveable(producto.id) { mutableStateOf(producto.codigo) }
+    var nombre by rememberSaveable(producto.id) { mutableStateOf(producto.nombre) }
+    var unidad by rememberSaveable(producto.id) { mutableStateOf(producto.unidadMedida) }
+    var fraccion by rememberSaveable(producto.id) { mutableStateOf(producto.permiteFraccion) }
+    ContaMovilDialog(onDismissRequest=onCerrar,title={Text("Editar producto")},text={
+        Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(codigo,{codigo=it},label={Text("Código")},singleLine=true)
+            OutlinedTextField(nombre,{nombre=it},label={Text("Nombre")},singleLine=true)
+            OutlinedTextField(unidad,{unidad=it},label={Text("Unidad de medida")},singleLine=true)
+            Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+                androidx.compose.material3.Checkbox(checked=fraccion,onCheckedChange={fraccion=it})
+                Text("Permite cantidades fraccionarias")
+            }
+            Text("La cuenta contable asociada se conserva para proteger el historial.",style=MaterialTheme.typography.bodySmall)
+        }
+    },confirmButton={TextButton(onClick={onGuardar(codigo,nombre,unidad,fraccion)}){Text("Guardar")}},dismissButton={TextButton(onClick=onCerrar){Text("Cancelar")}})
+}
+@Composable
+private fun EditarAlmacenDialog(almacen: AlmacenEntity, onCerrar:()->Unit, onGuardar:(String,String,String)->Unit) {
+    var codigo by rememberSaveable(almacen.id){mutableStateOf(almacen.codigo)}
+    var nombre by rememberSaveable(almacen.id){mutableStateOf(almacen.nombre)}
+    var ubicacion by rememberSaveable(almacen.id){mutableStateOf(almacen.ubicacion.orEmpty())}
+    ContaMovilDialog(onDismissRequest=onCerrar,title={Text("Editar almacén")},text={
+        Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+            OutlinedTextField(codigo,{codigo=it},label={Text("Código")},singleLine=true)
+            OutlinedTextField(nombre,{nombre=it},label={Text("Nombre")},singleLine=true)
+            OutlinedTextField(ubicacion,{ubicacion=it},label={Text("Ubicación")},singleLine=true)
+        }
+    },confirmButton={TextButton(onClick={onGuardar(codigo,nombre,ubicacion)}){Text("Guardar")}},dismissButton={TextButton(onClick=onCerrar){Text("Cancelar")}})
+}
+@Composable
+private fun EditarConceptoDialog(concepto:ConceptoInventarioEntity,onCerrar:()->Unit,onGuardar:(String)->Unit){
+    var descripcion by rememberSaveable(concepto.id){mutableStateOf(concepto.descripcion)}
+    ContaMovilDialog(onDismissRequest=onCerrar,title={Text("Editar concepto")},text={
+        Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text("Categoría: ${concepto.categoria}. Se conserva para no reinterpretar movimientos anteriores.")
+            OutlinedTextField(descripcion,{descripcion=it},label={Text("Descripción")},singleLine=true)
+        }
+    },confirmButton={TextButton(onClick={onGuardar(descripcion)}){Text("Guardar")}},dismissButton={TextButton(onClick=onCerrar){Text("Cancelar")}})
 }
