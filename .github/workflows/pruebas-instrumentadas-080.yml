@@ -1,4 +1,5 @@
 name: ContaMovil 0.8.0 - Pruebas instrumentadas F-07 F-14
+# Auditoría Versat stock: mantener activa la validación de cambios operativos.
 
 on:
   workflow_dispatch:

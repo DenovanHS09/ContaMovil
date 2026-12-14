@@ -1,4 +1,5 @@
 name: ContaMovil 0.8.0 - CI
+# Fija launcher e informes stock: validar en cada cambio de este bloque.
 
 on:
   workflow_dispatch:
