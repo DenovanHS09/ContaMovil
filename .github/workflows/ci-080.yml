@@ -31,6 +31,9 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v7
 
+      - name: Validar icono fijo del launcher
+        run: python3 .github/scripts/apply_launcher_icon.py
+
       - name: Configurar JDK 21 para dependencias y Gradle
         uses: actions/setup-java@v6
         with:
