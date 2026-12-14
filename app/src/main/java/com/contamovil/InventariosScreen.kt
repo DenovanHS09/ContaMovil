@@ -578,25 +578,18 @@ fun InventariosScreen(
             Modifier.fillMaxSize().padding(padding).pointerInput(pestana) {
                 var desplazamiento = 0f
                 detectHorizontalDragGestures(
-                    onHorizontalDrag = { change, dragAmount ->
-                        desplazamiento += dragAmount
-                        change.consume()
-                    },
+                    onHorizontalDrag = { change, dragAmount -> desplazamiento += dragAmount; change.consume() },
                     onDragEnd = {
-                        if (desplazamiento <= -64f) {
-                            pestana = when (pestana) {
-                                "Resumen" -> "Movimientos"
-                                "Movimientos" -> "Existencias"
-                                "Existencias" -> "Configuración"
-                                else -> "Configuración"
-                            }
-                        } else if (desplazamiento >= 64f) {
-                            pestana = when (pestana) {
-                                "Configuración" -> "Existencias"
-                                "Existencias" -> "Movimientos"
-                                "Movimientos" -> "Resumen"
-                                else -> "Resumen"
-                            }
+                        if (desplazamiento <= -64f) pestana = when (pestana) {
+                            "Resumen" -> "Movimientos"
+                            "Movimientos" -> "Existencias"
+                            "Existencias" -> "Configuración"
+                            else -> "Configuración"
+                        } else if (desplazamiento >= 64f) pestana = when (pestana) {
+                            "Configuración" -> "Existencias"
+                            "Existencias" -> "Movimientos"
+                            "Movimientos" -> "Resumen"
+                            else -> "Resumen"
                         }
                     }
                 )

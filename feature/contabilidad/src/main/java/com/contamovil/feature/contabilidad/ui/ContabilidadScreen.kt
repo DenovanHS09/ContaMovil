@@ -153,10 +153,7 @@ fun ContabilidadScreen(
             Box(Modifier.padding(padding).pointerInput(pestana) {
                 var desplazamiento = 0f
                 detectHorizontalDragGestures(
-                    onHorizontalDrag = { change, dragAmount ->
-                        desplazamiento += dragAmount
-                        change.consume()
-                    },
+                    onHorizontalDrag = { change, dragAmount -> desplazamiento += dragAmount; change.consume() },
                     onDragEnd = {
                         if (desplazamiento <= -64f) pestana = (pestana + 1).coerceAtMost(4)
                         else if (desplazamiento >= 64f) pestana = (pestana - 1).coerceAtLeast(0)
