@@ -37,7 +37,6 @@ import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -609,53 +608,86 @@ fun InventariosScreen(
 
     InventarioFormato.mostrarCincoDecimales = mostrarCincoDecimales
 
+    val pestanas = listOf("Resumen", "Movimientos", "Existencias", "Configuración")
+    val descripcionesPestana = mapOf(
+        "Resumen" to "Indicadores generales, productos, almacenes y alertas de existencias.",
+        "Movimientos" to "Registra entradas, salidas, ajustes y transferencias; consulta el historial.",
+        "Existencias" to "Consulta saldos por almacén y fecha, y genera informes valorizados en PDF.",
+        "Configuración" to "Administra productos, almacenes, conceptos y preferencias de cantidades."
+    )
+
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+            Column {
+                if (onVolverPanel != null) {
+                    androidx.compose.material3.Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 1.dp
                     ) {
-                        androidx.compose.material3.Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer
+                        Row(
+                            modifier = Modifier.fillMaxWidth().height(56.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                         ) {
-                            ContaMovilIcon(
-                                "inventory",
-                                modifier = Modifier.padding(9.dp).size(24.dp),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                secondaryTint = MaterialTheme.colorScheme.secondary,
-                                contentDescription = "Inventarios"
-                            )
-                        }
-                        Column {
+                            TextButton(onClick = onVolverPanel) {
+                                ContaMovilIcon(
+                                    "back",
+                                    modifier = Modifier.size(19.dp),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    contentDescription = "Volver a módulos"
+                                )
+                            }
                             Text(
                                 "Inventarios",
-                                modifier = Modifier.semantics { heading() },
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.SemiBold
                             )
-                            Text(
-                                "Control de existencias",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                },
-                navigationIcon = {
-                    onVolverPanel?.let { volver ->
-                        TextButton(onClick = volver) {
-                            ContaMovilIcon(
-                                "back",
-                                modifier = Modifier.size(19.dp),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Text("Volver")
                         }
                     }
                 }
-            )
+                ScrollableTabRow(
+                    selectedTabIndex = pestanas.indexOf(pestana),
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.primary,
+                    edgePadding = 12.dp,
+                    divider = {
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                        )
+                    }
+                ) {
+                    pestanas.forEach { item ->
+                        Tab(
+                            selected = pestana == item,
+                            onClick = { pestana = item },
+                            selectedContentColor = MaterialTheme.colorScheme.primary,
+                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            icon = {
+                                ContaMovilIcon(
+                                    when (item) {
+                                        "Resumen" -> "analytics"
+                                        "Movimientos" -> "refresh"
+                                        "Existencias" -> "inventory"
+                                        else -> "settings"
+                                    },
+                                    modifier = Modifier.size(19.dp),
+                                    tint = if (pestana == item) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    secondaryTint = MaterialTheme.colorScheme.secondary,
+                                    contentDescription = null
+                                )
+                            },
+                            text = {
+                                Text(
+                                    item,
+                                    fontWeight = if (pestana == item) FontWeight.Bold else FontWeight.Medium,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1
+                                )
+                            }
+                        )
+                    }
+                }
+            }
         }
     ) { padding ->
         Column(
@@ -680,41 +712,21 @@ fun InventariosScreen(
             },
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            val pestanas = listOf("Resumen", "Movimientos", "Existencias", "Configuración")
-            ScrollableTabRow(
-                selectedTabIndex = pestanas.indexOf(pestana),
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.primary,
-                edgePadding = 16.dp
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                pestanas.forEach { item ->
-                    Tab(
-                        selected = pestana == item,
-                        onClick = { pestana = item },
-                        icon = {
-                            ContaMovilIcon(
-                                when (item) {
-                                    "Resumen" -> "analytics"
-                                    "Movimientos" -> "refresh"
-                                    "Existencias" -> "inventory"
-                                    else -> "settings"
-                                },
-                                modifier = Modifier.size(18.dp),
-                                tint = if (pestana == item) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                                contentDescription = null
-                            )
-                        },
-                        text = {
-                            Text(
-                                item,
-                                fontWeight = if (pestana == item) FontWeight.Bold else FontWeight.Medium,
-                                maxLines = 1,
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
-                    )
-                }
+                Text(
+                    pestana,
+                    modifier = Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    descripcionesPestana[pestana].orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             when (pestana) {
                 "Resumen" -> ResumenInventario(
