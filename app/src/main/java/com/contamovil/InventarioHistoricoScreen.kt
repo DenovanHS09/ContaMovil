@@ -27,7 +27,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -399,59 +398,4 @@ fun ExistenciasHistoricasScreen(
             }
         )
     }
-}
-
-
-    filas: List<ExistenciaHistorica>,
-    fecha: String,
-    almacen: String,
-    output: java.io.OutputStream
-) {
-    val documento = PdfDocument()
-    val ancho = 595
-    val alto = 842
-    val titulo = Paint().apply { textSize = 18f; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD) }
-    val subtitulo = Paint().apply { textSize = 10f; typeface = Typeface.DEFAULT }
-    val cabecera = Paint().apply { textSize = 10f; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD) }
-    val cuerpo = Paint().apply { textSize = 9f; typeface = Typeface.DEFAULT }
-    var paginaNumero = 1
-    var pagina = documento.startPage(PdfDocument.PageInfo.Builder(ancho, alto, paginaNumero).create())
-    var y = 46f
-
-    fun encabezado() {
-        pagina.canvas.drawText("CONTAMOVIL · EXISTENCIAS", 36f, y, titulo)
-        y += 24f
-        pagina.canvas.drawText("Fecha de corte: $fecha", 36f, y, subtitulo)
-        y += 15f
-        pagina.canvas.drawText("Almacén: $almacen", 36f, y, subtitulo)
-        y += 24f
-        pagina.canvas.drawText("Código", 36f, y, cabecera)
-        pagina.canvas.drawText("Producto", 110f, y, cabecera)
-        pagina.canvas.drawText("Almacén", 330f, y, cabecera)
-        pagina.canvas.drawText("Cantidad", 475f, y, cabecera)
-        y += 12f
-        pagina.canvas.drawLine(36f, y, 559f, y, cuerpo)
-        y += 16f
-    }
-    encabezado()
-    filas.forEach { fila ->
-        if (y > 790f) {
-            documento.finishPage(pagina)
-            paginaNumero += 1
-            pagina = documento.startPage(PdfDocument.PageInfo.Builder(ancho, alto, paginaNumero).create())
-            y = 46f
-            encabezado()
-        }
-        val producto = if (fila.producto.length > 34) fila.producto.take(31) + "…" else fila.producto
-        val almacenFila = if (fila.almacen.length > 22) fila.almacen.take(19) + "…" else fila.almacen
-        val cantidad = BigDecimal.valueOf(fila.cantidadE5, 5).stripTrailingZeros().toPlainString()
-        pagina.canvas.drawText(fila.codigo.take(12), 36f, y, cuerpo)
-        pagina.canvas.drawText(producto, 110f, y, cuerpo)
-        pagina.canvas.drawText(almacenFila, 330f, y, cuerpo)
-        pagina.canvas.drawText(cantidad, 475f, y, cuerpo)
-        y += 18f
-    }
-    if (filas.isEmpty()) pagina.canvas.drawText("Sin existencias para los filtros seleccionados.", 36f, y, cuerpo)
-    documento.finishPage(pagina)
-    try { documento.writeTo(output) } finally { documento.close() }
 }
