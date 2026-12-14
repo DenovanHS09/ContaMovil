@@ -146,6 +146,7 @@ class InventariosViewModel @Inject constructor(
     val movimientoDetalle: StateFlow<MovimientoInventarioConDetalles?> = _movimientoDetalle
 
     fun abrirDetalleMovimiento(movimientoId: Long) {
+        _movimientoDetalle.value = null
         viewModelScope.launch {
             _movimientoDetalle.value = runCatching {
                 movimientosDao.obtenerTodosConDetalles().firstOrNull { it.movimiento.id == movimientoId }
@@ -722,9 +723,6 @@ fun InventariosScreen(
                 )
                 "Movimientos" -> MovimientosOperativosScreen(
                     movimientos = movimientos,
-                    productos = productos,
-                    almacenes = almacenes,
-                    conceptos = conceptos,
                     fechaOperativa = fechaOperativa,
                     onCambiarFecha = vm::avanzarFechaOperativa,
                     onNuevoMovimiento = { dialogoMovimiento = true },
@@ -1352,9 +1350,6 @@ private fun PrecioDialog(
 @Composable
 private fun MovimientosOperativosScreen(
     movimientos: List<com.contamovil.core.database.entity.MovimientoInventarioEntity>,
-    productos: List<ProductoEntity>,
-    almacenes: List<AlmacenEntity>,
-    conceptos: List<ConceptoInventarioEntity>,
     fechaOperativa: Long?,
     onCambiarFecha: (Long) -> Unit,
     onNuevoMovimiento: () -> Unit,
