@@ -9,7 +9,7 @@ icon = RES / "mipmap-nodpi" / "ic_launcher.png"
 if not icon.is_file():
     raise SystemExit("Falta el icono PNG oficial en mipmap-nodpi.")
 data = icon.read_bytes()
-if len(data) < 5000 or data[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+if len(data) < 5000 or data[:8] != b"\x89PNG\r\n\x1a\n":
     raise SystemExit("El icono fijo no es un PNG válido o está incompleto.")
 width, height = struct.unpack(">II", data[16:24])
 if width != height or width < 192:

@@ -122,19 +122,6 @@ fun ExistenciasHistoricasScreen(
                         )
                     }
                 }
-                OutlinedTextField(
-                    value = busqueda,
-                    onValueChange = { busqueda = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    label = { Text("Buscar producto, código o almacén") }
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = { agruparPorAlmacen = !agruparPorAlmacen },
-                        modifier = Modifier.weight(1f)
-                    ) { Text(if (agruparPorAlmacen) "Agrupar: almacén" else "Agrupar: producto") }
-                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = { exportar.launch("Existencias_$fechaTexto.pdf") },
