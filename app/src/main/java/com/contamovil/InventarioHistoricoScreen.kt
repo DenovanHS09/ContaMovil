@@ -164,7 +164,20 @@ fun ExistenciasHistoricasScreen(
                 Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(filasFiltradas, key = { "${it.productoId}-${it.almacenId}" }) { fila ->
+                itemsIndexed(filasFiltradas, key = { _, fila -> "${fila.productoId}-${fila.almacenId}" }) { index, fila ->
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val claveActual = if (agruparPorAlmacen) fila.almacen else fila.producto
+                        val claveAnterior = filasFiltradas.getOrNull(index - 1)?.let {
+                            if (agruparPorAlmacen) it.almacen else it.producto
+                        }
+                        if (index == 0 || claveActual != claveAnterior) {
+                            Text(
+                                if (agruparPorAlmacen) "ALMACÉN · $claveActual" else "PRODUCTO · $claveActual",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(fila.producto, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -186,6 +199,7 @@ fun ExistenciasHistoricasScreen(
                                 }
                             }
                         }
+                    }
                     }
                 }
             }
