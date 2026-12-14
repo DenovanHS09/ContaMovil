@@ -1,9 +1,6 @@
 package com.contamovil
 
 import android.app.DatePickerDialog
-import android.graphics.Paint
-import android.graphics.Typeface
-import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -20,13 +17,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -41,6 +42,23 @@ import androidx.compose.ui.unit.dp
 import com.contamovil.core.database.dao.ExistenciaResumen
 import com.contamovil.feature.contabilidad.ui.ContaMovilEmptyState
 import com.contamovil.core.database.entity.AlmacenEntity
+import com.contamovil.core.database.entity.ListaPrecioEntity
+import com.contamovil.core.database.entity.PrecioProductoEntity
+import com.contamovil.feature.contabilidad.export.Celda
+import com.contamovil.feature.contabilidad.export.Columna
+import com.contamovil.feature.contabilidad.export.FilaReporte
+import com.contamovil.feature.contabilidad.export.PDF_A4
+import com.contamovil.feature.contabilidad.export.PDF_CARTA
+import com.contamovil.feature.contabilidad.export.PDF_CLASICA
+import com.contamovil.feature.contabilidad.export.PDF_COMPACTA
+import com.contamovil.feature.contabilidad.export.PDF_INSTITUCIONAL
+import com.contamovil.feature.contabilidad.export.PDF_VERTICAL
+import com.contamovil.feature.contabilidad.export.PDF_HORIZONTAL
+import com.contamovil.feature.contabilidad.export.PdfPreferencias
+import com.contamovil.feature.contabilidad.export.PdfWriter
+import com.contamovil.feature.contabilidad.export.Reporte
+import com.contamovil.feature.contabilidad.ui.PerfilEmpresarialViewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import java.time.LocalDate
 import java.math.BigDecimal
 
@@ -48,16 +66,48 @@ import java.math.BigDecimal
 fun ExistenciasHistoricasScreen(
     almacenes: List<AlmacenEntity>,
     existenciasActuales: List<ExistenciaResumen>,
+    listasPrecios: List<ListaPrecioEntity>,
+    precios: List<PrecioProductoEntity>,
     onEditarMinimo: (ExistenciaResumen) -> Unit,
-    vm: InventariosViewModel
+    vm: InventariosViewModel,
+    perfilVm: PerfilEmpresarialViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val historicas by vm.existenciasHistoricas.collectAsState()
+    val perfil by perfilVm.ui.collectAsState()
+    val pdf = PdfPreferencias.config
+    LaunchedEffect(context) { PdfPreferencias.cargar(context) }
+    var mostrarPersonalizacion by rememberSaveable { mutableStateOf(false) }
+    var listaMenu by rememberSaveable { mutableStateOf(false) }
+    var listaPrecioId by rememberSaveable { mutableStateOf<Long?>(null) }
     var fechaCorte by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
     var almacenId by rememberSaveable { mutableStateOf<Long?>(null) }
     var selectorAlmacen by remember { mutableStateOf(false) }
     var busqueda by rememberSaveable { mutableStateOf("") }
     var agruparPorAlmacen by rememberSaveable { mutableStateOf(true) }
+
+    val listasDisponibles = listasPrecios.filter { lista ->
+        lista.activo &&
+            (lista.activaDesde == null || lista.activaDesde <= fechaCorte) &&
+            (lista.activaHasta == null || lista.activaHasta >= fechaCorte)
+    }
+    LaunchedEffect(listasDisponibles, listaPrecioId) {
+        if (listasDisponibles.none { it.id == listaPrecioId }) {
+            listaPrecioId = listasDisponibles.firstOrNull()?.id
+        }
+    }
+    val listaSeleccionada = listasDisponibles.firstOrNull { it.id == listaPrecioId }
+    fun precioVigente(productoId: Long): Long? = listaSeleccionada?.let { lista ->
+        precios.asSequence()
+            .filter { it.listaPrecioId == lista.id && it.productoId == productoId }
+            .filter { it.vigenteDesde <= fechaCorte && (it.vigenteHasta == null || it.vigenteHasta >= fechaCorte) }
+            .maxByOrNull { it.vigenteDesde }?.precioCentavos
+    }
+    fun valorExistencia(precioCentavos: Long, cantidadE5: Long): Long =
+        BigDecimal.valueOf(precioCentavos).multiply(BigDecimal.valueOf(cantidadE5))
+            .divide(BigDecimal.valueOf(100_000L), 0, java.math.RoundingMode.HALF_UP).longValueExact()
+    fun dinero(cantidadCentavos: Long): String =
+        BigDecimal.valueOf(cantidadCentavos, 2).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
 
     LaunchedEffect(fechaCorte, almacenId) {
         vm.consultarExistenciasHistoricas(fechaCorte, almacenId)
@@ -70,13 +120,72 @@ fun ExistenciasHistoricasScreen(
     }
     val fechaTexto = LocalDate.ofEpochDay(fechaCorte).toString()
     val almacenTexto = almacenes.firstOrNull { it.id == almacenId }?.nombre ?: "Todos los almacenes"
+    fun crearReporte(): Reporte {
+        val valores = filasFiltradas.map { fila ->
+            val precio = precioVigente(fila.productoId)
+            val total = precio?.let { valorExistencia(it, fila.cantidadE5) }
+            precio to total
+        }
+        val totalValorizado = valores.mapNotNull { it.second }.sum()
+        val filasPdf = filasFiltradas.mapIndexed { index, fila ->
+            val (precio, total) = valores[index]
+            FilaReporte(
+                listOf(
+                    Celda(fila.codigo),
+                    Celda(fila.producto),
+                    Celda(fila.almacen),
+                    Celda(BigDecimal.valueOf(fila.cantidadE5, 5).stripTrailingZeros().toPlainString()),
+                    Celda(precio?.let(::dinero) ?: "—"),
+                    Celda(total?.let(::dinero) ?: "—")
+                )
+            )
+        }.toMutableList()
+        if (valores.any { it.second != null }) {
+            filasPdf += FilaReporte(
+                listOf(Celda(""), Celda(""), Celda(""), Celda(""), Celda("Total valorizado"),
+                    Celda(dinero(totalValorizado))),
+                negrita = true, lineaArriba = true
+            )
+        }
+        val identidad = perfil
+        val preferencias = PdfPreferencias.config
+        return Reporte(
+            hoja = "Existencias",
+            titulo = "Informe de existencias",
+            lineasInfo = listOf(
+                "Fecha de corte: $fechaTexto",
+                "Almacén: $almacenTexto",
+                "Lista de precios: ${listaSeleccionada?.let { "${it.nombre} · ${it.moneda}" } ?: "Sin lista seleccionada"}",
+                "Precios vigentes a la fecha de corte · Importes en CUP"
+            ),
+            columnas = listOf(
+                Columna("Código", 48f),
+                Columna("Producto", 160f),
+                Columna("Almacén", 105f),
+                Columna("Cantidad", 72f, derecha = true),
+                Columna("Precio unitario", 82f, derecha = true),
+                Columna("Valor total", 82f, derecha = true)
+            ),
+            filas = filasPdf,
+            nombreArchivo = "contamovil-existencias-${fechaTexto.replace("-", "")}",
+            generado = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")),
+            nombreEmpresa = identidad.nombre.takeIf { it.isNotBlank() },
+            direccionEmpresa = if (preferencias.mostrarDireccion) identidad.direccion.takeIf { it.isNotBlank() } else null,
+            logoEmpresa = if (preferencias.mostrarLogo) identidad.logo else null,
+            plantillaPdf = preferencias.plantilla,
+            tamanoPapel = preferencias.tamanoPapel,
+            orientacionPdf = preferencias.orientacion
+        )
+    }
+
     val exportar = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf")
     ) { uri: Uri? ->
         if (uri != null) {
             runCatching {
+                val reporte = crearReporte()
                 context.contentResolver.openOutputStream(uri)?.use { output ->
-                    crearPdfExistencias(filasFiltradas, fechaTexto, almacenTexto, output)
+                    PdfWriter.escribir(reporte, output)
                 } ?: error("No se pudo abrir el destino del PDF.")
             }.onSuccess {
                 Toast.makeText(context, "Informe PDF guardado.", Toast.LENGTH_SHORT).show()
@@ -134,16 +243,36 @@ fun ExistenciasHistoricasScreen(
                         )
                     }
                 }
+                OutlinedButton(
+                    onClick = { listaMenu = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Lista de precios: ${listaSeleccionada?.nombre ?: "Sin lista disponible"}") }
+                androidx.compose.material3.DropdownMenu(
+                    expanded = listaMenu,
+                    onDismissRequest = { listaMenu = false }
+                ) {
+                    listasDisponibles.forEach { lista ->
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text("${lista.nombre} · ${lista.moneda}") },
+                            onClick = { listaPrecioId = lista.id; listaMenu = false }
+                        )
+                    }
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = { exportar.launch("Existencias_$fechaTexto.pdf") },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        enabled = !perfil.cargando && filasFiltradas.isNotEmpty()
                     ) { Text("Exportar PDF") }
                     OutlinedButton(
-                        onClick = { fechaCorte = LocalDate.now().toEpochDay(); almacenId = null; busqueda = ""; agruparPorAlmacen = true },
+                        onClick = { mostrarPersonalizacion = true },
                         modifier = Modifier.weight(1f)
-                    ) { Text("Restablecer") }
+                    ) { Text("Personalizar PDF") }
                 }
+                OutlinedButton(
+                    onClick = { fechaCorte = LocalDate.now().toEpochDay(); almacenId = null; busqueda = ""; agruparPorAlmacen = true; listaPrecioId = null },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Restablecer filtros") }
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -188,6 +317,13 @@ fun ExistenciasHistoricasScreen(
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.Bold
                             )
+                            precioVigente(fila.productoId)?.let { precio ->
+                                Text("Precio unitario: ${dinero(precio)} CUP · Valor de existencia: ${dinero(valorExistencia(precio, fila.cantidadE5))} CUP",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            } ?: Text("Sin precio vigente en la lista seleccionada",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (fechaCorte == LocalDate.now().toEpochDay()) {
                                 val actual = existenciasActuales.firstOrNull {
                                     it.productoId == fila.productoId && it.almacenId == fila.almacenId
@@ -205,9 +341,67 @@ fun ExistenciasHistoricasScreen(
             }
         }
     }
+
+    if (mostrarPersonalizacion) {
+        AlertDialog(
+            onDismissRequest = { mostrarPersonalizacion = false },
+            title = { Text("Personalizar PDF de existencias") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Tamaño de papel", style = MaterialTheme.typography.titleSmall)
+                    listOf(PDF_A4 to "A4", PDF_CARTA to "Carta").forEach { (valor, etiqueta) ->
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            RadioButton(selected = pdf.tamanoPapel == valor,
+                                onClick = { PdfPreferencias.guardarTamanoPapel(context, valor) })
+                            Text(etiqueta)
+                        }
+                    }
+                    androidx.compose.material3.HorizontalDivider()
+                    Text("Orientación", style = MaterialTheme.typography.titleSmall)
+                    listOf(PDF_VERTICAL to "Vertical", PDF_HORIZONTAL to "Horizontal").forEach { (valor, etiqueta) ->
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            RadioButton(selected = pdf.orientacion == valor,
+                                onClick = { PdfPreferencias.guardarOrientacion(context, valor) })
+                            Text(etiqueta)
+                        }
+                    }
+                    androidx.compose.material3.HorizontalDivider()
+                    Text("Plantilla", style = MaterialTheme.typography.titleSmall)
+                    listOf(
+                        PDF_CLASICA to "Clásica",
+                        PDF_INSTITUCIONAL to "Institucional",
+                        PDF_COMPACTA to "Compacta"
+                    ).forEach { (valor, etiqueta) ->
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            RadioButton(selected = pdf.plantilla == valor,
+                                onClick = { PdfPreferencias.guardarPlantilla(context, valor) })
+                            Text(etiqueta)
+                        }
+                    }
+                    androidx.compose.material3.HorizontalDivider()
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Checkbox(checked = pdf.mostrarLogo,
+                            onCheckedChange = { PdfPreferencias.guardarMostrarLogo(context, it) })
+                        Text("Mostrar logotipo de la empresa")
+                    }
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Checkbox(checked = pdf.mostrarDireccion,
+                            onCheckedChange = { PdfPreferencias.guardarMostrarDireccion(context, it) })
+                        Text("Mostrar dirección de la empresa")
+                    }
+                    Text("El nombre y el logotipo se toman de Empresa → Perfil empresarial. Estas preferencias son compartidas con los PDF de Contabilidad.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            confirmButton = {
+                Button(onClick = { mostrarPersonalizacion = false }) { Text("Listo") }
+            }
+        )
+    }
 }
 
-private fun crearPdfExistencias(
+
     filas: List<ExistenciaHistorica>,
     fecha: String,
     almacen: String,
