@@ -87,8 +87,8 @@ fun ExistenciasHistoricasScreen(
 
     val listasDisponibles = listasPrecios.filter { lista ->
         lista.activo &&
-            (lista.activaDesde == null || lista.activaDesde <= fechaCorte) &&
-            (lista.activaHasta == null || lista.activaHasta >= fechaCorte)
+            (lista.activaDesde?.let { it <= fechaCorte } ?: true) &&
+            (lista.activaHasta?.let { it >= fechaCorte } ?: true)
     }
     LaunchedEffect(listasDisponibles, listaPrecioId) {
         if (listasDisponibles.none { it.id == listaPrecioId }) {
@@ -99,7 +99,7 @@ fun ExistenciasHistoricasScreen(
     fun precioVigente(productoId: Long): Long? = listaSeleccionada?.let { lista ->
         precios.asSequence()
             .filter { it.listaPrecioId == lista.id && it.productoId == productoId }
-            .filter { it.vigenteDesde <= fechaCorte && (it.vigenteHasta == null || it.vigenteHasta >= fechaCorte) }
+            .filter { it.vigenteDesde <= fechaCorte && (it.vigenteHasta?.let { fechaFin -> fechaFin >= fechaCorte } ?: true) }
             .maxByOrNull { it.vigenteDesde }?.precioCentavos
     }
     fun valorExistencia(precioCentavos: Long, cantidadE5: Long): Long =
