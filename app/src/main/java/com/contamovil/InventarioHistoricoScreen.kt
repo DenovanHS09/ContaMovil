@@ -141,7 +141,7 @@ fun ExistenciasHistoricasScreen(
         }.toMutableList()
         if (valores.any { it.second != null }) {
             filasPdf += FilaReporte(
-                listOf(Celda(""), Celda(""), Celda(""), Celda(""), Celda("Total valorizado"),
+                listOf(Celda(""), Celda(""), Celda(""), Celda(""), Celda("Total valorizado*"),
                     Celda(dinero(totalValorizado))),
                 negrita = true, lineaArriba = true
             )
@@ -155,7 +155,7 @@ fun ExistenciasHistoricasScreen(
                 "Fecha de corte: $fechaTexto",
                 "Almacén: $almacenTexto",
                 "Lista de precios: ${listaSeleccionada?.let { "${it.nombre} · ${it.moneda}" } ?: "Sin lista seleccionada"}",
-                "Precios vigentes a la fecha de corte · Importes en CUP"
+                "Precios vigentes a la fecha de corte · Importes en ${listaSeleccionada?.moneda ?: "CUP"}"
             ),
             columnas = listOf(
                 Columna("Código", 48f),
@@ -165,7 +165,9 @@ fun ExistenciasHistoricasScreen(
                 Columna("Precio unitario", 82f, derecha = true),
                 Columna("Valor total", 82f, derecha = true)
             ),
-            filas = filasPdf,
+            filas = filasPdf + if (valores.any { it.second == null }) listOf(
+                FilaReporte(listOf(Celda("*"), Celda("Hay productos sin precio vigente en la lista seleccionada."), Celda(""), Celda(""), Celda(""), Celda("")))
+            ) else emptyList(),
             nombreArchivo = "contamovil-existencias-${fechaTexto.replace("-", "")}",
             generado = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")),
             nombreEmpresa = identidad.nombre.takeIf { it.isNotBlank() },
@@ -246,6 +248,11 @@ fun ExistenciasHistoricasScreen(
                     onClick = { listaMenu = true },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Lista de precios: ${listaSeleccionada?.nombre ?: "Sin lista disponible"}") }
+                if (listasDisponibles.isEmpty()) {
+                    Text("No hay listas activas para la fecha de corte. Configura una lista y sus precios en Inventarios → Configuración.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 androidx.compose.material3.DropdownMenu(
                     expanded = listaMenu,
                     onDismissRequest = { listaMenu = false }
@@ -317,7 +324,7 @@ fun ExistenciasHistoricasScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             precioVigente(fila.productoId)?.let { precio ->
-                                Text("Precio unitario: ${dinero(precio)} CUP · Valor de existencia: ${dinero(valorExistencia(precio, fila.cantidadE5))} CUP",
+                                Text("Precio unitario: ${dinero(precio)} ${listaSeleccionada?.moneda ?: "CUP"} · Valor de existencia: ${dinero(valorExistencia(precio, fila.cantidadE5))} ${listaSeleccionada?.moneda ?: "CUP"}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             } ?: Text("Sin precio vigente en la lista seleccionada",
