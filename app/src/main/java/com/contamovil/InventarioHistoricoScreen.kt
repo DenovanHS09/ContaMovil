@@ -91,6 +91,17 @@ fun ExistenciasHistoricasScreen(
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("CONSULTA DE EXISTENCIAS", style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                androidx.compose.material3.OutlinedTextField(
+                    value = busqueda,
+                    onValueChange = { busqueda = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Buscar producto, código o almacén") }
+                )
+                OutlinedButton(
+                    onClick = { agruparPorAlmacen = !agruparPorAlmacen },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (agruparPorAlmacen) "Agrupación: almacén" else "Agrupación: producto") }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = {
