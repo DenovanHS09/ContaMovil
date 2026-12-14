@@ -477,6 +477,13 @@ class InventarioDaoInstrumentedTest {
         assertEquals(movimientoId, movimiento.id)
         assertEquals(entrada, movimiento.conceptoId)
 
+        val ficha = requireNotNull(dao.obtenerConDetalles(movimientoId))
+        assertEquals(movimientoId, ficha.movimiento.id)
+        assertEquals(entrada, ficha.movimiento.conceptoId)
+        assertEquals(1, ficha.detalles.size)
+        assertEquals(producto, ficha.detalles.single().productoId)
+        assertEquals(100_000L, ficha.detalles.single().cantidadE5)
+
         val incompatible = runCatching {
             dao.registrar(
                 NuevoMovimientoInventario(
