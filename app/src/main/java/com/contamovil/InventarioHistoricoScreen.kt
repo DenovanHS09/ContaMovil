@@ -23,6 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,11 +55,18 @@ fun ExistenciasHistoricasScreen(
     var fechaCorte by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
     var almacenId by rememberSaveable { mutableStateOf<Long?>(null) }
     var selectorAlmacen by remember { mutableStateOf(false) }
+    var busqueda by rememberSaveable { mutableStateOf("") }
+    var agruparPorAlmacen by rememberSaveable { mutableStateOf(true) }
 
     LaunchedEffect(fechaCorte, almacenId) {
         vm.consultarExistenciasHistoricas(fechaCorte, almacenId)
     }
 
+    val filasFiltradas = remember(historicas, busqueda, agruparPorAlmacen) {
+        val termino = busqueda.trim().lowercase()
+        historicas.filter { termino.isBlank() || it.codigo.lowercase().contains(termino) || it.producto.lowercase().contains(termino) || it.almacen.lowercase().contains(termino) }
+            .let { filas -> if (agruparPorAlmacen) filas.sortedWith(compareBy<ExistenciaHistorica> { it.almacen.lowercase() }.thenBy { it.producto.lowercase() }) else filas.sortedBy { it.producto.lowercase() } }
+    }
     val fechaTexto = LocalDate.ofEpochDay(fechaCorte).toString()
     val almacenTexto = almacenes.firstOrNull { it.id == almacenId }?.nombre ?: "Todos los almacenes"
     val exportar = rememberLauncherForActivityResult(
@@ -67,7 +75,7 @@ fun ExistenciasHistoricasScreen(
         if (uri != null) {
             runCatching {
                 context.contentResolver.openOutputStream(uri)?.use { output ->
-                    crearPdfExistencias(historicas, fechaTexto, almacenTexto, output)
+                    crearPdfExistencias(filasFiltradas, fechaTexto, almacenTexto, output)
                 } ?: error("No se pudo abrir el destino del PDF.")
             }.onSuccess {
                 Toast.makeText(context, "Informe PDF guardado.", Toast.LENGTH_SHORT).show()
@@ -120,7 +128,7 @@ fun ExistenciasHistoricasScreen(
                         modifier = Modifier.weight(1f)
                     ) { Text("Exportar PDF") }
                     OutlinedButton(
-                        onClick = { fechaCorte = LocalDate.now().toEpochDay(); almacenId = null },
+                        onClick = { fechaCorte = LocalDate.now().toEpochDay(); almacenId = null; busqueda = ""; agruparPorAlmacen = true },
                         modifier = Modifier.weight(1f)
                     ) { Text("Restablecer") }
                 }
@@ -128,12 +136,12 @@ fun ExistenciasHistoricasScreen(
         }
         Spacer(Modifier.height(10.dp))
         Text(
-            "${historicas.size} productos · $almacenTexto · corte $fechaTexto",
+            "${filasFiltradas.size} registros · $almacenTexto · corte $fechaTexto",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(6.dp))
-        if (historicas.isEmpty()) {
+        if (filasFiltradas.isEmpty()) {
             ContaMovilEmptyState(
                 title = "Sin existencias en esta fecha",
                 description = "No hay saldos positivos para el almacén y la fecha seleccionados.",
@@ -144,7 +152,7 @@ fun ExistenciasHistoricasScreen(
                 Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(historicas, key = { "${it.productoId}-${it.almacenId}" }) { fila ->
+                items(filasFiltradas, key = { "${it.productoId}-${it.almacenId}" }) { fila ->
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(fila.producto, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

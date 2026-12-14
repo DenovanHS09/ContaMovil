@@ -77,3 +77,32 @@ Cuando Manrope esté seleccionada, la jerarquía tipográfica reforzará la lect
 - Exportación/restauración CMBK probada con el nuevo esquema.
 - Pruebas unitarias, instrumentadas y compilación Release.
 - Verificación física en Android de legibilidad, navegación, filtros y PDF.
+
+
+## Funciones de control a incorporar tomando Versat como referencia
+
+### Consulta tipo mapa de stock
+- Filtros por almacén, período, producto/código y tipo de movimiento.
+- Agrupación intercambiable por almacén y por producto.
+- Entradas y salidas separadas, con cantidades de salida representadas como disminuciones.
+- Saldo final reconstruido por movimientos, sin confundir stock físico con valor contable.
+- Acceso desde cada saldo al historial de movimientos que lo forman.
+
+### Inventario físico por hojas de conteo
+- Crear hoja para un almacén y fecha de corte.
+- Incluir productos con existencia o seleccionados por el usuario; permitir conteos parciales por ciclos.
+- Registrar cantidad contada y observación por producto.
+- Calcular cantidad esperada a la fecha del conteo y diferencia.
+- Estados: En preparación, Con diferencias, Validada y Terminada.
+- La validación debe comprobar movimientos del día de conteo según una regla explícita y mostrar las diferencias antes de confirmar.
+- Al terminar, bloquear la hoja; nunca borrar el historial.
+- Confirmar diferencias como ajustes de inventario en una transacción atómica, conservando costo promedio y referencia a la hoja.
+
+### Integridad y control
+- Evitar saldos negativos y doble confirmación de una hoja.
+- Registrar número de control, fechas, usuario/autor disponible y motivo.
+- Mantener la distinción entre existencia física y valoración/costo.
+- Cubrir conteos parciales, diferencias positivas/negativas, transferencias durante conteo, reversión y restauración CMBK con pruebas instrumentadas.
+
+### Alcance de esta actualización
+La consulta histórica incorpora búsqueda por código, descripción y almacén, además de alternar agrupación por almacén/producto. La hoja de inventario físico requiere modelo persistente y migración Room/CMBK coordinada; no debe simularse con dos movimientos separados ni confirmarse parcialmente.

@@ -64,3 +64,18 @@ Las cantidades se almacenan como enteros en milésimas de unidad y los importes 
 6. Revisión funcional de la interfaz en el dispositivo y corrección de cualquier problema detectado.
 
 La disponibilidad del módulo en el panel durante esta PR es para validación. No debe considerarse una entrega cerrada ni fusionarse hasta completar las comprobaciones anteriores.
+
+ 
+## Evolución funcional inspirada en Versat
+
+La revisión del manual de usuario del Subsistema Inventarios de Versat Sarasola y de sus flujos de almacenes/custodios aporta criterios funcionales, no una dependencia técnica. ContaMovil adapta estos principios a Android:
+
+- Consultas de existencias por almacén o todos, con búsqueda por código y descripción.
+- Agrupación de resultados por almacén o producto para facilitar conciliaciones.
+- Inventario físico mediante hojas de conteo con fecha de corte, cantidad del sistema, cantidad contada, diferencia y estados de revisión.
+- Validación de diferencias antes de generar ajustes; las hojas terminadas deben quedar bloqueadas y auditables.
+- Trazabilidad desde una diferencia hasta el movimiento que la explica.
+- Reportes de stock físico con período, almacén, producto y saldo final.
+- Alertas de saldos negativos, mínimos y movimientos que requieran revisión.
+
+La implementación debe conservar movimientos inmutables y no permitir que una hoja de conteo altere saldos hasta que sea validada y confirmada. La confirmación de ajustes debe ser transaccional, con un documento de ajuste vinculado a la hoja física. No se copiarán pantallas ni dependencias de Versat/SQL Server.
