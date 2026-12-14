@@ -78,7 +78,7 @@ fun ContaMovilIcon(
         modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
-        val iconSize = minOf(maxWidth, maxHeight)
+        val iconSize = minOf(maxWidth, maxHeight, 48.dp)
         DecorativeAppIcon(
             token = token,
             modifier = Modifier.offset(x = 0.35.dp, y = 0.35.dp),
