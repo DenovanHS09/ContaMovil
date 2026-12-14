@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -149,7 +150,19 @@ fun ContabilidadScreen(
                 }
             }
         ) { padding ->
-            Box(Modifier.padding(padding)) {
+            Box(Modifier.padding(padding).pointerInput(pestana) {
+                var desplazamiento = 0f
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { change, dragAmount ->
+                        desplazamiento += dragAmount
+                        change.consume()
+                    },
+                    onDragEnd = {
+                        if (desplazamiento <= -64f) pestana = (pestana + 1).coerceAtMost(4)
+                        else if (desplazamiento >= 64f) pestana = (pestana - 1).coerceAtLeast(0)
+                    }
+                )
+            }) {
                 when (pestana) {
                     0 -> InicioScreen(
                         vm = vm,

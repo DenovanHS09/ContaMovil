@@ -2,6 +2,7 @@ package com.contamovil
 
 import android.app.DatePickerDialog as PlatformDatePickerDialog
 
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -573,7 +575,32 @@ fun InventariosScreen(
         }
     ) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding),
+            Modifier.fillMaxSize().padding(padding).pointerInput(pestana) {
+                var desplazamiento = 0f
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { change, dragAmount ->
+                        desplazamiento += dragAmount
+                        change.consume()
+                    },
+                    onDragEnd = {
+                        if (desplazamiento <= -64f) {
+                            pestana = when (pestana) {
+                                "Resumen" -> "Movimientos"
+                                "Movimientos" -> "Existencias"
+                                "Existencias" -> "Configuración"
+                                else -> "Configuración"
+                            }
+                        } else if (desplazamiento >= 64f) {
+                            pestana = when (pestana) {
+                                "Configuración" -> "Existencias"
+                                "Existencias" -> "Movimientos"
+                                "Movimientos" -> "Resumen"
+                                else -> "Resumen"
+                            }
+                        }
+                    }
+                )
+            },
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             val pestanas = listOf("Resumen", "Movimientos", "Existencias", "Configuración")
