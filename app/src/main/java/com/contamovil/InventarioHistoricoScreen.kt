@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -152,25 +153,39 @@ fun ExistenciasHistoricasScreen(
                 Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(filasFiltradas, key = { "${it.productoId}-${it.almacenId}" }) { fila ->
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(fila.producto, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Text("${fila.codigo} · ${fila.almacen} · ${fila.unidadMedida}",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                itemsIndexed(filasFiltradas, key = { _, fila -> "${fila.productoId}-${fila.almacenId}" }) { index, fila ->
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val claveActual = if (agruparPorAlmacen) fila.almacen else fila.producto
+                        val claveAnterior = filasFiltradas.getOrNull(index - 1)?.let {
+                            if (agruparPorAlmacen) it.almacen else it.producto
+                        }
+                        if (index == 0 || claveActual != claveAnterior) {
                             Text(
-                                "Existencia al corte: ${BigDecimal.valueOf(fila.cantidadE5, 5).stripTrailingZeros().toPlainString()} ${fila.unidadMedida}",
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Bold
+                                if (agruparPorAlmacen) "ALMACÉN · $claveActual" else "PRODUCTO · $claveActual",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
                             )
-                            if (fechaCorte == LocalDate.now().toEpochDay()) {
-                                val actual = existenciasActuales.firstOrNull {
-                                    it.productoId == fila.productoId && it.almacenId == fila.almacenId
-                                }
-                                if (actual != null) {
-                                    Text("Mínimo: ${BigDecimal.valueOf(actual.minimoE5, 5).stripTrailingZeros().toPlainString()}",
-                                        style = MaterialTheme.typography.bodySmall)
-                                    OutlinedButton(onClick = { onEditarMinimo(actual) }) { Text("Configurar mínimo") }
+                        }
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(fila.producto, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text("${fila.codigo} · ${fila.almacen} · ${fila.unidadMedida}",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    "Existencia al corte: ${BigDecimal.valueOf(fila.cantidadE5, 5).stripTrailingZeros().toPlainString()} ${fila.unidadMedida}",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                if (fechaCorte == LocalDate.now().toEpochDay()) {
+                                    val actual = existenciasActuales.firstOrNull {
+                                        it.productoId == fila.productoId && it.almacenId == fila.almacenId
+                                    }
+                                    if (actual != null) {
+                                        Text("Mínimo: ${BigDecimal.valueOf(actual.minimoE5, 5).stripTrailingZeros().toPlainString()}",
+                                            style = MaterialTheme.typography.bodySmall)
+                                        OutlinedButton(onClick = { onEditarMinimo(actual) }) { Text("Configurar mínimo") }
+                                    }
                                 }
                             }
                         }
