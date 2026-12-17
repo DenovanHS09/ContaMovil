@@ -4,6 +4,7 @@ import androidx.compose.animation.animateContentSize
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -93,6 +95,16 @@ private fun fechaUi(iso: String?, vacio: String = "no verificada"): String =
             iso
         }
     }
+
+@Composable
+private fun EstadoCargaNormativa() {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = androidx.compose.ui.Alignment.Center
+    ) {
+        CircularProgressIndicator()
+    }
+}
 
 /** Consulta de solo lectura de la normativa del nomenclador y del historial de cada cuenta. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -183,7 +195,8 @@ private fun NormasVista(vm: NormativaViewModel) {
     var busqueda by rememberSaveable { mutableStateOf("") }
     var ambito by rememberSaveable { mutableStateOf("Todos") }
     val ambitos = listOf("Todos", "Empresarial", "MIPYMES", "Cuenta propia", "Presupuesto", "Teneduría", "Relacionadas")
-    val filtradas = normas.filter { n ->
+    val listaNormas = normas.orEmpty()
+    val filtradas = listaNormas.filter { n ->
         (ambito == "Todos" || ambitoNorma(n) == ambito) &&
             (busqueda.isBlank() || listOf(
                 n.codigo, "${n.numero}/${n.anio}", n.titulo, n.gaceta,
@@ -191,8 +204,10 @@ private fun NormasVista(vm: NormativaViewModel) {
             ).any { it.contains(busqueda.trim(), ignoreCase = true) })
     }
 
-    if (normas.isEmpty()) {
-        ContaMovilEmptyState("Sin disposiciones disponibles", "No hay disposiciones cargadas o todavía se están consultando.", icon = "document")
+    if (normas == null) {
+        EstadoCargaNormativa()
+    } else if (listaNormas.isEmpty()) {
+        ContaMovilEmptyState("Sin disposiciones registradas", "No hay disposiciones normativas cargadas en la base de datos.", icon = "document")
     } else {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -240,7 +255,7 @@ private fun NormasVista(vm: NormativaViewModel) {
                     }
                 }
                 Text(
-                    "${filtradas.size} disposiciones · ${normas.count { it.estado.name == "VIGENTE" }} marcadas vigentes",
+                    "${filtradas.size} disposiciones · ${listaNormas.count { it.estado.name == "VIGENTE" }} registradas como vigentes",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -304,11 +319,14 @@ private fun NormasVista(vm: NormativaViewModel) {
 @Composable
 private fun CambiosVista(vm: NormativaViewModel) {
     val cambios by vm.cambios.collectAsStateWithLifecycle()
-    if (cambios.isEmpty()) {
-        Text("Cargando cambios…")
+    val lista = cambios
+    if (lista == null) {
+        EstadoCargaNormativa()
+    } else if (lista.isEmpty()) {
+        ContaMovilEmptyState("Sin cambios registrados", "Las modificaciones del nomenclador aparecerán aquí cuando existan registros.", icon = "document")
     } else {
-        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            items(cambios, key = { it.id }) { c ->
+        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            items(lista, key = { it.id }) { c ->
                 val pendiente = c.estado.name.startsWith("PENDIENTE")
                 ContaMovilRikkaOutlinedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -435,11 +453,14 @@ private fun CuentaVista(vm: NormativaViewModel) {
 @Composable
 private fun RevisionesVista(vm: NormativaViewModel) {
     val revisiones by vm.revisiones.collectAsStateWithLifecycle()
-    if (revisiones.isEmpty()) {
+    val lista = revisiones
+    if (lista == null) {
+        EstadoCargaNormativa()
+    } else if (lista.isEmpty()) {
         ContaMovilEmptyState("Sin revisiones registradas", "Cada corrección de datos normativos quedará anotada aquí junto con su valor anterior.", icon = "document")
     } else {
-        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            items(revisiones, key = { it.id }) { r ->
+        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            items(lista, key = { it.id }) { r ->
                 ContaMovilRikkaOutlinedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text("${r.tabla} · ${r.registro}", style = MaterialTheme.typography.titleSmall)

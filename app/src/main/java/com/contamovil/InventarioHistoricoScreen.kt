@@ -22,6 +22,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -204,11 +207,16 @@ fun ExistenciasHistoricasScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 6.dp)) {
-        ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 4.dp)) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+        ) {
             Column(
-                Modifier.fillMaxWidth().padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                Modifier.fillMaxWidth().padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 OutlinedTextField(
                     value = busqueda,
@@ -280,13 +288,13 @@ fun ExistenciasHistoricasScreen(
                 }
             }
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(6.dp))
         Text(
             "${filasFiltradas.size} registros · $almacenTexto · corte $fechaTexto",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
         if (filasFiltradas.isEmpty()) {
             ContaMovilEmptyState(
                 title = "Sin existencias en esta fecha",
@@ -296,10 +304,10 @@ fun ExistenciasHistoricasScreen(
         } else {
             LazyColumn(
                 Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 itemsIndexed(filasFiltradas, key = { _, fila -> "${fila.productoId}-${fila.almacenId}" }) { index, fila ->
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         val claveActual = if (agruparPorAlmacen) fila.almacen else fila.producto
                         val claveAnterior = filasFiltradas.getOrNull(index - 1)?.let {
                             if (agruparPorAlmacen) it.almacen else it.producto
@@ -312,14 +320,19 @@ fun ExistenciasHistoricasScreen(
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
-                    ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(fila.producto, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(fila.producto, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Text("${fila.codigo} · ${fila.almacen} · ${fila.unidadMedida}",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
                                 "Existencia al corte: ${BigDecimal.valueOf(fila.cantidadE5, 5).stripTrailingZeros().toPlainString()} ${fila.unidadMedida}",
-                                style = MaterialTheme.typography.bodyLarge,
+                                style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
@@ -334,7 +347,7 @@ fun ExistenciasHistoricasScreen(
                                 if (actual != null) {
                                     Text("Mínimo: ${BigDecimal.valueOf(actual.minimoE5, 5).stripTrailingZeros().toPlainString()}",
                                         style = MaterialTheme.typography.bodySmall)
-                                    OutlinedButton(onClick = { onEditarMinimo(actual) }) { Text("Configurar mínimo") }
+                                    OutlinedButton(onClick = { onEditarMinimo(actual) }, modifier = Modifier.height(38.dp)) { Text("Configurar mínimo") }
                                 }
                             }
                         }

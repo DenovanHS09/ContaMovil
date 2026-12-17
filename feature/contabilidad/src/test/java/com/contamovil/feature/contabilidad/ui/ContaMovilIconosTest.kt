@@ -11,6 +11,7 @@ class ContaMovilIconosTest {
         assertEquals("users", tokenContaMovilIcon("people").name)
         assertEquals("credit-card", tokenContaMovilIcon("payments").name)
         assertEquals("settings", tokenContaMovilIcon("settings").name)
+        assertEquals("grip-vertical", tokenContaMovilIcon("grip-vertical").name)
         assertEquals("arrow-left", tokenContaMovilIcon("back").name)
         assertEquals("grid", tokenContaMovilIcon("clave-desconocida").name)
     }

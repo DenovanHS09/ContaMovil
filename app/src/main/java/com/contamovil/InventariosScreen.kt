@@ -31,6 +31,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Tab
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.TabRow
@@ -700,9 +702,10 @@ fun InventariosScreen(
                         }
                     }
                 }
-                TabRow(
+                ScrollableTabRow(
                     selectedTabIndex = pestanas.indexOf(pestana),
-                    modifier = Modifier.fillMaxWidth().height(88.dp),
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                    edgePadding = 8.dp,
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.primary,
                     divider = {
@@ -725,7 +728,7 @@ fun InventariosScreen(
                                         "Existencias" -> "inventory"
                                         else -> "settings"
                                     },
-                                    modifier = Modifier.size(23.dp),
+                                    modifier = Modifier.size(20.dp),
                                     tint = if (pestana == item) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.onSurfaceVariant,
                                     secondaryTint = MaterialTheme.colorScheme.secondary,
@@ -768,41 +771,14 @@ fun InventariosScreen(
             },
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
+                verticalArrangement = Arrangement.spacedBy(1.dp)
             ) {
-                androidx.compose.material3.Surface(
-                    modifier = Modifier.size(52.dp),
-                    shape = RoundedCornerShape(15.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    androidx.compose.foundation.layout.Box(
-                        contentAlignment = androidx.compose.ui.Alignment.Center
-                    ) {
-                        ContaMovilIcon(
-                            when (pestana) {
-                                "Resumen" -> "analytics"
-                                "Movimientos" -> "refresh"
-                                "Existencias" -> "inventory"
-                                else -> "settings"
-                            },
-                            modifier = Modifier.size(29.dp),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            secondaryTint = MaterialTheme.colorScheme.primary,
-                            contentDescription = null
-                        )
-                    }
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
                     Text(
                         pestana,
                         modifier = Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1
                     )
@@ -812,7 +788,6 @@ fun InventariosScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2
                     )
-                }
             }
             when (pestana) {
                 "Resumen" -> ResumenInventario(
@@ -841,31 +816,44 @@ fun InventariosScreen(
                         Triple("PDF", "document", "Plantilla, papel, orientación y datos empresariales del informe.")
                     )
                     if (configuracionPestana == "Inicio") {
-                        LazyColumn(
-                            Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        Surface(
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 5.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            shape = RoundedCornerShape(20.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                         ) {
-                            items(opciones, key = { it.first }) { (titulo, icono, descripcion) ->
-                                ContaMovilRikkaCard(
-                                    modifier = Modifier.fillMaxWidth().clickable { configuracionPestana = titulo },
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                                ) {
+                            LazyColumn {
+                                items(opciones, key = { it.first }) { (titulo, icono, descripcion) ->
                                     Row(
-                                        Modifier.fillMaxWidth().padding(16.dp),
+                                        Modifier.fillMaxWidth().clickable { configuracionPestana = titulo }
+                                            .padding(horizontal = 13.dp, vertical = 9.dp),
                                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(11.dp)
                                     ) {
-                                        ContaMovilIcon(
-                                            icono,
-                                            modifier = Modifier.size(25.dp),
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            secondaryTint = MaterialTheme.colorScheme.secondary
-                                        )
-                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                            Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                        Surface(
+                                            shape = RoundedCornerShape(50),
+                                            color = MaterialTheme.colorScheme.primaryContainer,
+                                            modifier = Modifier.size(38.dp)
+                                        ) {
+                                            androidx.compose.foundation.layout.Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                                ContaMovilIcon(
+                                                    icono, Modifier.size(20.dp),
+                                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                    secondaryTint = MaterialTheme.colorScheme.secondary
+                                                )
+                                            }
+                                        }
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                            Text(titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                                             Text(descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
-                                        ContaMovilIcon("chevron-right", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        ContaMovilIcon("chevron-right", Modifier.size(19.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    if (titulo != opciones.last().first) {
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(start = 62.dp, end = 14.dp),
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                        )
                                     }
                                 }
                             }
@@ -1197,36 +1185,50 @@ private fun CatalogoProductos(
     onEditar: (ProductoEntity) -> Unit,
     onCambiarEstado: (ProductoEntity) -> Unit
 ) {
-    Column(Modifier.fillMaxSize().padding(12.dp)) {
-        Button(onClick = onAgregar, modifier = Modifier.fillMaxWidth()) { Text("Nuevo producto") }
-        Spacer(Modifier.height(10.dp))
+    Column(Modifier.fillMaxSize().padding(10.dp)) {
+        Button(onClick = onAgregar, modifier = Modifier.fillMaxWidth().height(42.dp)) { Text("Nuevo producto") }
+        Spacer(Modifier.height(6.dp))
         if (productos.isEmpty()) TextoVacio("Registra el catálogo de productos para comenzar.")
-        else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        else LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(0.dp)
+        ) {
             items(productos, key = { it.id }) { producto ->
-                ContaMovilRikkaCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(producto.nombre, style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold)
-                        Text("${producto.codigo} · ${producto.unidadMedida}",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        val cuenta = cuentas.firstOrNull { it.id == producto.cuentaContableId }
-                        Text(
-                            cuenta?.let { "Cuenta: ${it.codigo} · ${it.nombre}" }
-                                ?: "Cuenta contable pendiente de asignar",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(if (producto.activo) "Activo" else "Inactivo", style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Surface(
+                            modifier = Modifier.size(36.dp),
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            androidx.compose.foundation.layout.Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                ContaMovilIcon("package", Modifier.size(19.dp), MaterialTheme.colorScheme.onPrimaryContainer)
+                            }
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(producto.nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text("${producto.codigo} · ${producto.unidadMedida}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            val cuenta = cuentas.firstOrNull { it.id == producto.cuentaContableId }
+                            Text(
+                                cuenta?.let { "Cuenta: ${it.codigo} · ${it.nombre}" } ?: "Cuenta contable pendiente de asignar",
+                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                            Text(if (producto.activo) "Activo" else "Inactivo", style = MaterialTheme.typography.labelSmall,
+                                color = if (producto.activo) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                        }
+                        Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
                             TextButton(onClick = { onEditar(producto) }) { Text("Editar") }
                             TextButton(onClick = { onCambiarEstado(producto) }) { Text(if(producto.activo) "Desactivar" else "Activar") }
                         }
                     }
+                    if (producto != productos.lastOrNull()) HorizontalDivider(
+                        modifier = Modifier.padding(start = 56.dp, end = 8.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    )
                 }
             }
         }
@@ -1240,25 +1242,38 @@ private fun CatalogoAlmacenes(
     onEditar: (AlmacenEntity) -> Unit,
     onCambiarEstado: (AlmacenEntity) -> Unit
 ) {
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Button(onClick = onAgregar, modifier = Modifier.fillMaxWidth()) { Text("Nuevo almacén") }
-        Spacer(Modifier.height(10.dp))
+    Column(Modifier.fillMaxSize().padding(10.dp)) {
+        Button(onClick = onAgregar, modifier = Modifier.fillMaxWidth().height(42.dp)) { Text("Nuevo almacén") }
+        Spacer(Modifier.height(6.dp))
         if (almacenes.isEmpty()) TextoVacio("Registra al menos un almacén para controlar las existencias.")
-        else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        else LazyColumn(verticalArrangement = Arrangement.spacedBy(0.dp)) {
             items(almacenes, key = { it.id }) { almacen ->
-                ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(almacen.nombre, style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold)
-                        Text("${almacen.codigo} · ${almacen.ubicacion ?: "Sin ubicación"}",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(if (almacen.activo) "Activo" else "Inactivo", style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Surface(modifier = Modifier.size(36.dp), shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.secondaryContainer) {
+                            androidx.compose.foundation.layout.Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                ContaMovilIcon("warehouse", Modifier.size(19.dp), MaterialTheme.colorScheme.onSecondaryContainer)
+                            }
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(almacen.nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text("${almacen.codigo} · ${almacen.ubicacion ?: "Sin ubicación"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(if (almacen.activo) "Activo" else "Inactivo", style = MaterialTheme.typography.labelSmall,
+                                color = if (almacen.activo) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                        }
+                        Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
                             TextButton(onClick = { onEditar(almacen) }) { Text("Editar") }
                             TextButton(onClick = { onCambiarEstado(almacen) }) { Text(if(almacen.activo) "Desactivar" else "Activar") }
                         }
                     }
+                    if (almacen != almacenes.lastOrNull()) HorizontalDivider(
+                        modifier = Modifier.padding(start = 56.dp, end = 8.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    )
                 }
             }
         }
@@ -1512,7 +1527,7 @@ private fun MovimientosOperativosScreen(
             shape = RoundedCornerShape(14.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
         ) {
-            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1523,7 +1538,7 @@ private fun MovimientosOperativosScreen(
                             fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
                         Text(
                             fechaOperativa?.let { LocalDate.ofEpochDay(it).toString() } ?: "Preparando fecha…",
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
@@ -1547,7 +1562,7 @@ private fun MovimientosOperativosScreen(
                     ) { Text("Cambiar") }
                 }
                 Text(
-                    "Los nuevos movimientos utilizarán esta fecha. Solo puede avanzar y nunca superar el día actual.",
+                    "Fecha aplicada a los nuevos movimientos · solo permite avanzar hasta hoy.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
@@ -1555,7 +1570,7 @@ private fun MovimientosOperativosScreen(
         }
         Button(
             onClick = onNuevoMovimiento,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 16.dp),
             enabled = fechaOperativa != null
         ) {
             ContaMovilIcon("add", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onPrimary)
@@ -1565,7 +1580,7 @@ private fun MovimientosOperativosScreen(
         OutlinedTextField(
             value = busqueda,
             onValueChange = { busqueda = it },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
             singleLine = true,
             label = { Text("Buscar por control, número o tipo") }
         )
@@ -1589,7 +1604,7 @@ private fun MovimientosOperativosScreen(
             }
         }
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
         ) {
@@ -1609,18 +1624,21 @@ private fun HistorialMovimientos(
     if (movimientos.isEmpty()) {
         TextoVacio("Los movimientos de entrada, salida, ajustes y transferencias aparecerán aquí.")
     } else {
-        LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(movimientos, key = { it.id }) { movimiento ->
-                ContaMovilRikkaCard(
-                    Modifier.fillMaxWidth().clickable { onAbrirDetalle(movimiento.id) }
+                Surface(
+                    modifier = Modifier.fillMaxWidth().clickable { onAbrirDetalle(movimiento.id) },
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
                 ) {
                     Row(
-                        Modifier.fillMaxWidth().padding(14.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 9.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text("Control ${movimiento.numeroControl ?: "—"} · Sec. #${movimiento.numero}",
-                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Text(movimiento.tipo.replace('_', ' '),
                                 color = MaterialTheme.colorScheme.primary)
                         }

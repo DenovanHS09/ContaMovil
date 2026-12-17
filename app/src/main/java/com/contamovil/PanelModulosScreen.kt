@@ -2,6 +2,7 @@ package com.contamovil
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,12 +28,14 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -76,6 +79,7 @@ fun PanelModulosScreen(
     }
     var editarAccesos by remember { mutableStateOf(false) }
     var seleccionEditor by remember { mutableStateOf(accesos) }
+    val seleccionEditorActual by rememberUpdatedState(seleccionEditor)
     val comprobantesVm: ComprobantesViewModel = hiltViewModel()
     val inventariosVm: InventariosViewModel = hiltViewModel()
     val comprobantes by comprobantesVm.comprobantes.collectAsState()
@@ -311,9 +315,13 @@ fun PanelModulosScreen(
             title = { Text("Personalizar accesos") },
             text = {
                 Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Selecciona las opciones que quieres ver en Inicio y ajusta su orden.")
-                    destinos.forEach { (id, destino) ->
+                    Text("Selecciona los accesos y ordénalos arrastrando el asa de cada fila o usando las flechas.")
+                    val destinosOrdenados = seleccionEditor.mapNotNull { id ->
+                        destinos.firstOrNull { it.first == id }
+                    } + destinos.filter { it.first !in seleccionEditor }
+                    destinosOrdenados.forEach { (id, destino) ->
                         val activo = id in seleccionEditor
+                        var desplazamientoArrastre by remember(id) { mutableStateOf(0f) }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(
                                 checked = activo,
@@ -325,6 +333,47 @@ fun PanelModulosScreen(
                             Text(destino.first, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                             val posicion = seleccionEditor.indexOf(id)
                             if (posicion >= 0) {
+                                androidx.compose.foundation.layout.Box(
+                                    modifier = Modifier.size(40.dp).pointerInput(id) {
+                                        detectDragGesturesAfterLongPress(
+                                            onDragEnd = { desplazamientoArrastre = 0f },
+                                            onDragCancel = { desplazamientoArrastre = 0f }
+                                        ) { change, dragAmount ->
+                                            change.consume()
+                                            desplazamientoArrastre += dragAmount.y
+                                            val paso = 48.dp.toPx()
+                                            if (desplazamientoArrastre >= paso) {
+                                                val lista = seleccionEditorActual.toMutableList()
+                                                val indice = lista.indexOf(id)
+                                                if (indice >= 0 && indice < lista.lastIndex) {
+                                                    val temporal = lista[indice + 1]
+                                                    lista[indice + 1] = lista[indice]
+                                                    lista[indice] = temporal
+                                                    seleccionEditor = lista
+                                                }
+                                                desplazamientoArrastre -= paso
+                                            } else if (desplazamientoArrastre <= -paso) {
+                                                val lista = seleccionEditorActual.toMutableList()
+                                                val indice = lista.indexOf(id)
+                                                if (indice > 0) {
+                                                    val temporal = lista[indice - 1]
+                                                    lista[indice - 1] = lista[indice]
+                                                    lista[indice] = temporal
+                                                    seleccionEditor = lista
+                                                }
+                                                desplazamientoArrastre += paso
+                                            }
+                                        }
+                                    },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    ContaMovilIcon(
+                                        "grip-vertical",
+                                        modifier = Modifier.size(20.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        contentDescription = "Mantener pulsado y arrastrar para ordenar"
+                                    )
+                                }
                                 TextButton(onClick = {
                                     if (posicion > 0) {
                                         val lista = seleccionEditor.toMutableList()

@@ -96,7 +96,7 @@ fun ContaMovilActionCard(
     onClick: () -> Unit,
     content: @Composable () -> Unit
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(14.dp)
     RikkaCard(
         modifier = modifier.clip(shape).clickable(onClick = onClick),
         variant = CardVariant.Elevated,
@@ -107,7 +107,7 @@ fun ContaMovilActionCard(
             modifier = Modifier.fillMaxWidth(),
             shape = shape,
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
         ) {
             content()
         }
@@ -120,7 +120,7 @@ fun ContaMovilSurfaceCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(14.dp)
     RikkaCard(
         modifier = modifier.fillMaxWidth().clip(shape),
         variant = CardVariant.Elevated,
@@ -131,7 +131,7 @@ fun ContaMovilSurfaceCard(
             modifier = Modifier.fillMaxWidth(),
             shape = shape,
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
         ) {
             content()
         }
@@ -145,7 +145,7 @@ fun ContaMovilInfoCard(
     content: @Composable () -> Unit
 ) {
     val spacingScale = LocalContaMovilSpacingScale.current
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(14.dp)
     RikkaCard(
         modifier = modifier.fillMaxWidth().clip(shape),
         variant = CardVariant.Elevated,
@@ -156,7 +156,7 @@ fun ContaMovilInfoCard(
             modifier = Modifier.fillMaxWidth(),
             shape = shape,
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
         ) {
             Column(
                 Modifier.padding(12.dp * spacingScale),
@@ -178,7 +178,7 @@ fun ContaMovilRikkaCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
-    shape: Shape = RoundedCornerShape(22.dp),
+    shape: Shape = RoundedCornerShape(14.dp),
     colors: androidx.compose.material3.CardColors = androidx.compose.material3.CardDefaults.cardColors(),
     elevation: androidx.compose.material3.CardElevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = 0.dp),
     border: BorderStroke? = null,
@@ -198,7 +198,7 @@ fun ContaMovilRikkaCard(
             shape = shape,
             color = colors.containerColor,
             contentColor = colors.contentColor,
-            border = border ?: BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
+            border = border ?: BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
         ) {
             Column(content = content)
         }
@@ -270,7 +270,7 @@ fun ContaMovilEmptyState(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(14.dp * spacingScale),
+            modifier = Modifier.fillMaxWidth().padding(12.dp * spacingScale),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp * spacingScale)
         ) {
@@ -321,7 +321,7 @@ fun ContaMovilDialog(
     icon: (@Composable () -> Unit)? = null,
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
-    shape: Shape = RoundedCornerShape(20.dp),
+    shape: Shape = RoundedCornerShape(16.dp),
     containerColor: Color = MaterialTheme.colorScheme.surface,
     iconContentColor: Color = MaterialTheme.colorScheme.primary,
     titleContentColor: Color = MaterialTheme.colorScheme.onSurface,

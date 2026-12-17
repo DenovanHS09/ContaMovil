@@ -920,64 +920,71 @@ private fun LicenciasCodigoAbiertoScreen(onVolver: () -> Unit) {
             "https://www.sqlite.org/copyright.html"
         )
     )
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BotonVolverCircular(onClick = onVolver)
-            Text("Licencias de código abierto", style = MaterialTheme.typography.titleLarge)
-        }
-        Text(
-            "Selecciona un componente para consultar el texto íntegro de su licencia. Los avisos se incluyen con la aplicación para poder consultarlos sin conexión.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        licencias.forEach { licencia ->
-            ContaMovilRikkaCard(
-                modifier = Modifier.fillMaxWidth().clickable {
-                    licenciaSeleccionadaId = licencia.id
-                },
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ContaMovilDialog(
+        onDismissRequest = onVolver,
+        title = { Text("Licencias de código abierto") },
+        text = {
+            Column(
+                Modifier.fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            licencia.nombre,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            licencia.componentes,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            "Proyecto y licencia original ↗",
-                            modifier = Modifier.clickable {
-                                runCatching { uriHandler.openUri(licencia.url) }
-                            }.padding(top = 4.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
+                Text(
+                    "Selecciona un componente para consultar el texto íntegro de su licencia. Los avisos se incluyen con la aplicación para poder consultarlos sin conexión.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                licencias.forEachIndexed { index, licencia ->
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clickable { licenciaSeleccionadaId = licencia.id }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                licencia.nombre,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                licencia.componentes,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                "Proyecto y licencia original",
+                                modifier = Modifier.clickable {
+                                    runCatching { uriHandler.openUri(licencia.url) }
+                                }.padding(top = 3.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        ContaMovilIcon(
+                            "chevron-right",
+                            Modifier.size(20.dp),
+                            MaterialTheme.colorScheme.onSurfaceVariant,
+                            contentDescription = "Leer licencia"
                         )
                     }
-                    ContaMovilIcon(
-                        "chevron-right",
-                        Modifier.size(22.dp),
-                        MaterialTheme.colorScheme.onSurfaceVariant,
-                        contentDescription = "Leer licencia"
-                    )
+                    if (index < licencias.lastIndex) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                    }
                 }
+                Text(
+                    "Se muestran las licencias del código de la aplicación, bibliotecas incorporadas, iconos y tipografías. Las dependencias usadas únicamente para pruebas o compilación no forman parte del APK distribuido.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
+        },
+        confirmButton = {
+            TextButton(onClick = onVolver) { Text("Cerrar") }
         }
-        Text(
-            "Consulta los textos legales incluidos sin conexión o abre el proyecto y su licencia original. Se muestran las licencias del código de la aplicación, las bibliotecas incorporadas, los iconos y las tipografías. Las dependencias usadas únicamente para pruebas o compilación no forman parte del APK distribuido.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    )
 
     val licenciaSeleccionada = licencias.firstOrNull { it.id == licenciaSeleccionadaId }
     licenciaSeleccionada?.let { licencia ->
@@ -1084,24 +1091,87 @@ fun AjustesScreen(
         }) { padding ->
             Crossfade(targetState = categoria, label = "ajustes-categoria") { categoriaActual ->
                 if (categoriaActual == null) {
-                Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Organiza y personaliza ContaMovil desde estas categorías.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    categoriasAjustes.forEach { item ->
-                        ContaMovilRikkaCard(modifier = Modifier.fillMaxWidth().animateContentSize().clickable { if (item.titulo == EMPRESA) editarPerfil = true else categoria = item.titulo }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(14.dp), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
-                            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Box(Modifier.size(48.dp).clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primaryContainer),
-                                    contentAlignment = Alignment.Center) {
-                                    ContaMovilIcon(item.icono, Modifier.size(25.dp),
-                                        MaterialTheme.colorScheme.onSecondaryContainer,
-                                        contentDescription = item.titulo, strokeWidth = 1.9.dp)
+                Column(
+                    Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        "Organiza y personaliza ContaMovil desde estas categorías.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    val grupos = listOf(
+                        "General" to categoriasAjustes.filter { it.titulo == EMPRESA || it.titulo == APARIENCIA },
+                        "Datos y sistema" to categoriasAjustes.filter { it.titulo == ACTUALIZACIONES || it.titulo == RESPALDOS || it.titulo == ACERCA }
+                    )
+                    grupos.forEach { (tituloGrupo, elementos) ->
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                tituloGrupo,
+                                modifier = Modifier.padding(start = 8.dp),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.secondary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(20.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                )
+                            ) {
+                                Column {
+                                    elementos.forEachIndexed { index, item ->
+                                        Row(
+                                            Modifier.fillMaxWidth().clickable {
+                                                if (item.titulo == EMPRESA) editarPerfil = true else categoria = item.titulo
+                                            }.padding(horizontal = 13.dp, vertical = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                        ) {
+                                            Box(
+                                                Modifier.size(40.dp).clip(CircleShape)
+                                                    .background(
+                                                        if (index % 2 == 0) MaterialTheme.colorScheme.primaryContainer
+                                                        else MaterialTheme.colorScheme.secondaryContainer
+                                                    ),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                ContaMovilIcon(
+                                                    item.icono,
+                                                    Modifier.size(21.dp),
+                                                    if (index % 2 == 0) MaterialTheme.colorScheme.onPrimaryContainer
+                                                    else MaterialTheme.colorScheme.onSecondaryContainer,
+                                                    contentDescription = item.titulo,
+                                                    strokeWidth = 1.9.dp
+                                                )
+                                            }
+                                            Column(
+                                                Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.spacedBy(1.dp)
+                                            ) {
+                                                Text(item.titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                                Text(
+                                                    item.descripcion,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            ContaMovilIcon(
+                                                "chevron-right",
+                                                Modifier.size(20.dp),
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        if (index < elementos.lastIndex) {
+                                            HorizontalDivider(
+                                                modifier = Modifier.padding(start = 65.dp, end = 14.dp),
+                                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                                            )
+                                        }
+                                    }
                                 }
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(item.titulo, style = MaterialTheme.typography.titleMedium)
-                                    Text(item.descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                ContaMovilIcon("chevron-right", Modifier.size(22.dp), MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -1167,46 +1237,68 @@ fun AjustesContabilidadScreen() {
     }) { padding ->
         if (categoria == null) {
             Column(
-                Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+                Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
                     "Configura únicamente las opciones propias del módulo Contabilidad.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                listOf(
-                    CONTABILIDAD to "Plan de cuentas, nomencladores y normativa",
-                    INFORMES to "Formato, orientación y presentación de informes PDF"
-                ).forEach { (titulo, descripcion) ->
-                    ContaMovilRikkaCard(
-                        modifier = Modifier.fillMaxWidth().clickable { categoria = titulo },
-                        shape = RoundedCornerShape(14.dp),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer
+                Text(
+                    "Contabilidad y documentos",
+                    modifier = Modifier.padding(start = 8.dp),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                    )
+                ) {
+                    Column {
+                        listOf(
+                            Triple(CONTABILIDAD, "Plan de cuentas, nomencladores y normativa", "accounting"),
+                            Triple(INFORMES, "Formato, orientación y presentación de informes PDF", "document")
+                        ).forEachIndexed { index, (titulo, descripcion, icono) ->
+                            Row(
+                                Modifier.fillMaxWidth().clickable { categoria = titulo }
+                                    .padding(horizontal = 13.dp, vertical = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                ContaMovilIcon(
-                                    if (titulo == CONTABILIDAD) "accounting" else "document",
-                                    Modifier.padding(10.dp).size(23.dp),
-                                    MaterialTheme.colorScheme.onPrimaryContainer,
-                                    secondaryTint = MaterialTheme.colorScheme.secondary,
-                                    contentDescription = titulo
+                                Box(
+                                    Modifier.size(40.dp).clip(CircleShape)
+                                        .background(
+                                            if (index == 0) MaterialTheme.colorScheme.primaryContainer
+                                            else MaterialTheme.colorScheme.secondaryContainer
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    ContaMovilIcon(
+                                        icono, Modifier.size(21.dp),
+                                        if (index == 0) MaterialTheme.colorScheme.onPrimaryContainer
+                                        else MaterialTheme.colorScheme.onSecondaryContainer,
+                                        secondaryTint = MaterialTheme.colorScheme.secondary,
+                                        contentDescription = titulo
+                                    )
+                                }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Text(titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                    Text(descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                ContaMovilIcon("chevron-right", Modifier.size(20.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (index == 0) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(start = 65.dp, end = 14.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                                 )
                             }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                Text(descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            ContaMovilIcon("chevron-right", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
