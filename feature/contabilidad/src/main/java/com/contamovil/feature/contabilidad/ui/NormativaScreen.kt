@@ -66,6 +66,13 @@ private fun verificacionNormaUi(nombre: String): String = when (nombre) {
     else -> etiqueta(nombre).replaceFirstChar { it.uppercase() }
 }
 
+private fun estadoCuentaUi(nombre: String): String = when (nombre) {
+    "CONFIRMADO" -> "Confirmado"
+    "PENDIENTE_INTERPRETACION" -> "Pendiente de interpretación"
+    "PENDIENTE_VERIFICACION" -> "Pendiente de verificación"
+    else -> etiqueta(nombre).replaceFirstChar { it.uppercase() }
+}
+
 private fun instrumentoNormaUi(nombre: String): String = when (nombre) {
     "NOMENCLADOR_EMPRESARIAL" -> "Nomenclador de cuentas empresarial"
     "NOMENCLADOR_PRESUPUESTADO" -> "Nomenclador presupuestado"
@@ -243,7 +250,7 @@ private fun NormasVista(vm: NormativaViewModel) {
                 var expandida by rememberSaveable(n.id) { mutableStateOf(false) }
                 val fuente = n.gaceta + (n.identificador?.let { " ($it)" } ?: "")
                 ContaMovilActionCard(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().semantics { stateDescription = if (expandida) "Ficha expandida" else "Ficha contraída" },
                     onClick = { expandida = !expandida }
                 ) {
                     Column(Modifier.fillMaxWidth().padding(12.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -312,7 +319,7 @@ private fun CambiosVista(vm: NormativaViewModel) {
                         )
                         Text(etiqueta(c.tipoCambio.name))
                         Text(
-                            "Estado: ${etiqueta(c.estado.name)}",
+                            "Estado: ${estadoCuentaUi(c.estado.name)}",
                             color = if (pendiente) MaterialTheme.colorScheme.error
                             else MaterialTheme.colorScheme.onSurface
                         )
@@ -392,7 +399,7 @@ private fun CuentaVista(vm: NormativaViewModel) {
                                 style = MaterialTheme.typography.bodySmall
                             )
                             Text(
-                                "Estado: ${etiqueta(v.estadoNormativo.name)}",
+                                "Estado: ${estadoCuentaUi(v.estadoNormativo.name)}",
                                 color = if (pendiente) MaterialTheme.colorScheme.error
                                 else MaterialTheme.colorScheme.onSurface
                             )
@@ -414,10 +421,10 @@ private fun RevisionesVista(vm: NormativaViewModel) {
     if (revisiones.isEmpty()) {
         ContaMovilEmptyState("Sin revisiones registradas", "Cada corrección de datos normativos quedará anotada aquí junto con su valor anterior.", icon = "document")
     } else {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             items(revisiones, key = { it.id }) { r ->
                 ContaMovilRikkaOutlinedCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text("${r.tabla} · ${r.registro}", style = MaterialTheme.typography.titleSmall)
                         Text("Campo: ${r.campo}")
                         Text("Antes: ${r.valorAnterior ?: "(vacío)"}", style = MaterialTheme.typography.bodySmall)
