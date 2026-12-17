@@ -39,12 +39,12 @@ El tema Quantum global ya está conectado a RikkaTheme y Tabler Outline. Sin emb
 - PlanCuentasScreen.kt (2)
 - InventariosScreen.kt (18)
 - InventarioHistoricoScreen.kt (2)
-- PanelModulosScreen.kt (1)
+- PanelModulosScreen.kt (0; actividad reciente migrada a ContaMovilSurfaceCard)
 
-Total observado: 54 usos directos de Card/OutlinedCard/ElevatedCard en esos archivos. Estos usos heredan los colores Quantum, por lo que no prueban que la pantalla tenga una paleta antigua; sí muestran que la migración a componentes RikkaUI compartidos todavía no está cerrada.
+Total observado inicialmente: 54 usos directos de Card/OutlinedCard/ElevatedCard en esos archivos. Estos usos heredan los colores Quantum, por lo que no prueban que la pantalla tenga una paleta antigua; sí muestran que la migración a componentes RikkaUI compartidos todavía no está cerrada.
 
-La siguiente migración debe hacerse por familias de componentes y verificarse con CI y pruebas visuales en dispositivos reales. No se debe reemplazar masivamente tarjetas con colores, acciones, bordes o estados distintos mediante una sustitución textual, porque podría alterar jerarquía, accesibilidad o comportamiento.
+Después de migrar la tarjeta de actividad reciente del panel, quedan 53 usos directos detectados. La siguiente migración debe hacerse por familias de componentes y verificarse con CI y pruebas visuales en dispositivos reales. No se debe reemplazar masivamente tarjetas con colores, acciones, bordes o estados distintos mediante una sustitución textual, porque podría alterar jerarquía, accesibilidad o comportamiento.
 
 ## Resultado
 
-La evaluación externa no justifica incorporar ahora una dependencia funcional nueva. Los mejores aportes son patrones de diseño y pruebas. La tarea pendiente prioritaria sigue siendo completar la migración de los 54 usos de tarjetas identificados, además de auditar botones, campos, diálogos, selectores, tablas, navegación, estados vacíos y superficies nativas restantes. La modernización no se considera cerrada hasta terminar esa migración y validar la app en CI y en el Redmi A2 Plus.
+La evaluación externa no justifica incorporar ahora una dependencia funcional nueva. Los mejores aportes son patrones de diseño y pruebas. La tarea pendiente prioritaria sigue siendo completar la migración de los 53 usos de tarjetas identificados, además de auditar botones, campos, diálogos, selectores, tablas, navegación, estados vacíos y superficies nativas restantes. La modernización no se considera cerrada hasta terminar esa migración y validar la app en CI y en el Redmi A2 Plus.
