@@ -95,7 +95,7 @@ fun PanelModulosScreen(
             end = 18.dp * spacingScale,
             bottom = 22.dp * spacingScale
         ),
-        verticalArrangement = Arrangement.spacedBy(16.dp * spacingScale)
+        verticalArrangement = Arrangement.spacedBy(11.dp * spacingScale)
     ) {
         item {
             Row(
@@ -169,7 +169,7 @@ fun PanelModulosScreen(
         }
 
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     IndicadorInicio("COMPROBANTES", comprobantes.size.toString(), "Documentos registrados", "invoice",
                         MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, Modifier.weight(1f))
@@ -236,11 +236,11 @@ fun PanelModulosScreen(
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(15.dp),
                     color = MaterialTheme.colorScheme.surface,
                     tonalElevation = 1.dp
                 ) {
-                    Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.padding(13.dp * spacingScale), verticalArrangement = Arrangement.spacedBy(3.dp * spacingScale)) {
                         Text("Todavía no hay actividad contable", fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface)
                         Text("Los comprobantes que registres aparecerán aquí.",
@@ -399,7 +399,7 @@ private fun IndicadorInicio(
 private fun AccesoInicio(titulo: String, icono: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     ContaMovilActionCard(modifier = modifier, onClick = onClick) {
         Column(
-            modifier = Modifier.fillMaxWidth().height(88.dp).padding(12.dp),
+            modifier = Modifier.fillMaxWidth().height(76.dp).padding(9.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
