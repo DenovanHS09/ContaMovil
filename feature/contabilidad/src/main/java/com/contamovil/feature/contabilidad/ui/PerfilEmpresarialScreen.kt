@@ -87,14 +87,14 @@ fun PerfilEmpresarialScreen(
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(13.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         ContaMovilRikkaCard(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
         ) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ContaMovilIcon("company", modifier = Modifier.size(26.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer, secondaryTint = MaterialTheme.colorScheme.secondary)
                     Text("PERFIL DE EMPRESA", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
@@ -120,7 +120,7 @@ fun PerfilEmpresarialScreen(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 ContaMovilSectionHeader("Identidad visual", "Logotipo utilizado en el perfil empresarial")
                 Text("Logotipo de la empresa", style = MaterialTheme.typography.labelLarge)
                 val logoBitmap = s.logo?.let { bytes ->
