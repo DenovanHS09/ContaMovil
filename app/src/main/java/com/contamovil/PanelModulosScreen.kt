@@ -339,7 +339,7 @@ fun PanelModulosScreen(
                                             change.consume()
                                             desplazamientoArrastre += dragAmount.y
                                             val paso = 48.dp.toPx()
-                                            while (desplazamientoArrastre >= paso) {
+                                            if (desplazamientoArrastre >= paso) {
                                                 val lista = seleccionEditorActual.toMutableList()
                                                 val indice = lista.indexOf(id)
                                                 if (indice >= 0 && indice < lista.lastIndex) {
@@ -349,8 +349,7 @@ fun PanelModulosScreen(
                                                     seleccionEditor = lista
                                                 }
                                                 desplazamientoArrastre -= paso
-                                            }
-                                            while (desplazamientoArrastre <= -paso) {
+                                            } else if (desplazamientoArrastre <= -paso) {
                                                 val lista = seleccionEditorActual.toMutableList()
                                                 val indice = lista.indexOf(id)
                                                 if (indice > 0) {
