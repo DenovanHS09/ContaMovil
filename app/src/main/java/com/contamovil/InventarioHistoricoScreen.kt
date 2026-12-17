@@ -109,9 +109,11 @@ fun ExistenciasHistoricasScreen(
         val filasPdf = mutableListOf<FilaReporte>()
         val grupos = filasFiltradas
             .groupBy { it.almacenId }
-            .toSortedMap(compareBy<Long> { id ->
-                filasFiltradas.firstOrNull { it.almacenId == id }?.almacen.orEmpty().lowercase()
-            })
+            .toSortedMap(
+                compareBy<Long> { id ->
+                    filasFiltradas.firstOrNull { it.almacenId == id }?.almacen.orEmpty().lowercase()
+                }.thenBy { it }
+            )
 
         grupos.forEach { (idAlmacen, filasAlmacen) ->
             val almacen = almacenes.firstOrNull { it.id == idAlmacen }
