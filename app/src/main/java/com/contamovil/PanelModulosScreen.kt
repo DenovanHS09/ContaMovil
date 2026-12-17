@@ -364,8 +364,12 @@ fun PanelModulosScreen(
                                     },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text("⠿", color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        style = MaterialTheme.typography.titleLarge)
+                                    ContaMovilIcon(
+                                        "grip-vertical",
+                                        modifier = Modifier.size(20.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        contentDescription = "Mantener pulsado y arrastrar para ordenar"
+                                    )
                                 }
                                 TextButton(onClick = {
                                     if (posicion > 0) {
