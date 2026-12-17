@@ -1230,46 +1230,68 @@ fun AjustesContabilidadScreen() {
     }) { padding ->
         if (categoria == null) {
             Column(
-                Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+                Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
                     "Configura únicamente las opciones propias del módulo Contabilidad.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                listOf(
-                    CONTABILIDAD to "Plan de cuentas, nomencladores y normativa",
-                    INFORMES to "Formato, orientación y presentación de informes PDF"
-                ).forEach { (titulo, descripcion) ->
-                    ContaMovilRikkaCard(
-                        modifier = Modifier.fillMaxWidth().clickable { categoria = titulo },
-                        shape = RoundedCornerShape(14.dp),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer
+                Text(
+                    "Contabilidad y documentos",
+                    modifier = Modifier.padding(start = 8.dp),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                    )
+                ) {
+                    Column {
+                        listOf(
+                            Triple(CONTABILIDAD, "Plan de cuentas, nomencladores y normativa", "accounting"),
+                            Triple(INFORMES, "Formato, orientación y presentación de informes PDF", "document")
+                        ).forEachIndexed { index, (titulo, descripcion, icono) ->
+                            Row(
+                                Modifier.fillMaxWidth().clickable { categoria = titulo }
+                                    .padding(horizontal = 13.dp, vertical = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                ContaMovilIcon(
-                                    if (titulo == CONTABILIDAD) "accounting" else "document",
-                                    Modifier.padding(10.dp).size(23.dp),
-                                    MaterialTheme.colorScheme.onPrimaryContainer,
-                                    secondaryTint = MaterialTheme.colorScheme.secondary,
-                                    contentDescription = titulo
+                                Box(
+                                    Modifier.size(40.dp).clip(CircleShape)
+                                        .background(
+                                            if (index == 0) MaterialTheme.colorScheme.primaryContainer
+                                            else MaterialTheme.colorScheme.secondaryContainer
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    ContaMovilIcon(
+                                        icono, Modifier.size(21.dp),
+                                        if (index == 0) MaterialTheme.colorScheme.onPrimaryContainer
+                                        else MaterialTheme.colorScheme.onSecondaryContainer,
+                                        secondaryTint = MaterialTheme.colorScheme.secondary,
+                                        contentDescription = titulo
+                                    )
+                                }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Text(titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                    Text(descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                ContaMovilIcon("chevron-right", Modifier.size(20.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (index == 0) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(start = 65.dp, end = 14.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                                 )
                             }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                Text(descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            ContaMovilIcon("chevron-right", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
