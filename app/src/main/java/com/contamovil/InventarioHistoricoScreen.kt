@@ -109,7 +109,7 @@ fun ExistenciasHistoricasScreen(
         val filasPdf = mutableListOf<FilaReporte>()
         val grupos = filasFiltradas
             .groupBy { it.almacenId }
-            .toSortedMap(compareBy { id ->
+            .toSortedMap(compareBy<Long> { id ->
                 filasFiltradas.firstOrNull { it.almacenId == id }?.almacen.orEmpty().lowercase()
             })
 
@@ -135,7 +135,8 @@ fun ExistenciasHistoricasScreen(
                         Celda(BigDecimal.valueOf(fila.cantidadE5, 5).stripTrailingZeros().toPlainString()),
                         Celda(dinero(costoUnitarioCentavos(fila))),
                         Celda(dinero(valorExistencia(fila))),
-                        Celda(cuenta?.codigo ?: almacen?.ubicacion.orEmpty())
+                        Celda(cuenta?.codigo.orEmpty()),
+                        Celda(almacen?.ubicacion.orEmpty())
                     )
                 )
             }
@@ -144,7 +145,7 @@ fun ExistenciasHistoricasScreen(
             filasPdf += FilaReporte(
                 listOf(
                     Celda(""), Celda(""), Celda(""), Celda(""),
-                    Celda("Subtotal"), Celda(dinero(subtotalAlmacen)), Celda("")
+                    Celda("Subtotal"), Celda(dinero(subtotalAlmacen)), Celda(""), Celda("")
                 ),
                 negrita = true,
                 lineaArriba = true
@@ -155,7 +156,7 @@ fun ExistenciasHistoricasScreen(
             filasPdf += FilaReporte(
                 listOf(
                     Celda("${filasFiltradas.size} surtidos"), Celda(""), Celda(""), Celda(""),
-                    Celda("TOTAL GENERAL"), Celda(dinero(totalValorizado)), Celda("")
+                    Celda("TOTAL GENERAL"), Celda(dinero(totalValorizado)), Celda(""), Celda("")
                 ),
                 negrita = true,
                 lineaArriba = true
@@ -180,7 +181,8 @@ fun ExistenciasHistoricasScreen(
                 Columna("Cantidad", 62f, derecha = true),
                 Columna("Costo promedio", 72f, derecha = true),
                 Columna("Importe", 72f, derecha = true),
-                Columna("Cuenta / ubicación", 68f)
+                Columna("Cuenta", 42f),
+                Columna("Ubicación", 55f)
             ),
             filas = filasPdf,
             nombreArchivo = "contamovil-existencias-${fechaTexto.replace("-", "")}",
