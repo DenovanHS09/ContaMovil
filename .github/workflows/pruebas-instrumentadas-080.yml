@@ -1,13 +1,19 @@
 name: ContaMovil 0.8.0 - Pruebas instrumentadas F-07 F-14
+# Auditoría Versat stock: mantener activa la validación de cambios operativos.
 
 on:
   workflow_dispatch:
   push:
     branches:
       - stabilization/0.8.0
+      - 'feat/**'
     paths:
       - '.github/workflows/pruebas-instrumentadas-080.yml'
       - 'core/database/**'
+      - 'app/src/main/java/com/contamovil/InventariosScreen.kt'
+      - 'app/src/main/java/com/contamovil/InventarioHistoricoScreen.kt'
+      - 'app/src/main/AndroidManifest.xml'
+      - 'app/src/main/res/mipmap-nodpi/**'
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
       - 'gradle.properties'
@@ -125,14 +131,14 @@ jobs:
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" &&
             adb devices -l &&
             ./gradlew --no-daemon :core:database:connectedDebugAndroidTest
-      - name: Verificar exportación del esquema Room v10
+      - name: Verificar exportación del esquema Room v13
         if: always()
         shell: bash
         run: |
           set -euo pipefail
-          schema="core/database/schemas/com.contamovil.core.database.AppDatabase/10.json"
+          schema="core/database/schemas/com.contamovil.core.database.AppDatabase/13.json"
           test -s "$schema"
-          grep -q '"version"[[:space:]]*:[[:space:]]*10' "$schema"
+          grep -q '"version"[[:space:]]*:[[:space:]]*13' "$schema"
 
       - name: Publicar resultados de pruebas
         if: always()
@@ -149,7 +155,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ContaMovil-Room-schema-v10
-          path: core/database/schemas/com.contamovil.core.database.AppDatabase/10.json
+          name: ContaMovil-Room-schema-v13
+          path: core/database/schemas/com.contamovil.core.database.AppDatabase/13.json
           if-no-files-found: warn
           retention-days: 14
+
+# Validación explícita del bloque de interfaz, catálogos y precisión de inventarios.

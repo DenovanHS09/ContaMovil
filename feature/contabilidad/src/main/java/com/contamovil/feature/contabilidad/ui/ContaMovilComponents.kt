@@ -1,5 +1,7 @@
 package com.contamovil.feature.contabilidad.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Alignment
@@ -87,6 +89,55 @@ fun ContaMovilSectionHeader(
     }
 }
 
+/** Superficie interactiva RikkaUI para accesos y opciones de menú Quantum. */
+@Composable
+fun ContaMovilActionCard(
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    val shape = RoundedCornerShape(22.dp)
+    RikkaCard(
+        modifier = modifier.clip(shape).clickable(onClick = onClick),
+        variant = CardVariant.Elevated,
+        animation = CardAnimation.None,
+        elevation = 0.dp
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = shape,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
+        ) {
+            content()
+        }
+    }
+}
+
+/** Superficie RikkaUI neutra para filas y tarjetas cuyo contenido controla su propio espaciado. */
+@Composable
+fun ContaMovilSurfaceCard(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val shape = RoundedCornerShape(22.dp)
+    RikkaCard(
+        modifier = modifier.fillMaxWidth().clip(shape),
+        variant = CardVariant.Elevated,
+        animation = CardAnimation.None,
+        elevation = 0.dp
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = shape,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
+        ) {
+            content()
+        }
+    }
+}
+
 /** Tarjeta base para información, estados y resúmenes contables. */
 @Composable
 fun ContaMovilInfoCard(
@@ -94,17 +145,84 @@ fun ContaMovilInfoCard(
     content: @Composable () -> Unit
 ) {
     val spacingScale = LocalContaMovilSpacingScale.current
+    val shape = RoundedCornerShape(22.dp)
     RikkaCard(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().clip(shape),
         variant = CardVariant.Elevated,
         animation = CardAnimation.None,
-        elevation = 1.dp
+        elevation = 0.dp
     ) {
-        Column(Modifier.padding(16.dp * spacingScale), verticalArrangement = Arrangement.spacedBy(6.dp * spacingScale)) {
-            content()
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = shape,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
+        ) {
+            Column(
+                Modifier.padding(12.dp * spacingScale),
+                verticalArrangement = Arrangement.spacedBy(4.dp * spacingScale)
+            ) {
+                content()
+            }
         }
     }
 }
+
+
+/**
+ * Adaptador de tarjetas de pantalla: conserva colores, forma, borde y acciones
+ * de las llamadas existentes, usando RikkaUI como superficie base.
+ */
+@Composable
+fun ContaMovilRikkaCard(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
+    shape: Shape = RoundedCornerShape(22.dp),
+    colors: androidx.compose.material3.CardColors = androidx.compose.material3.CardDefaults.cardColors(),
+    elevation: androidx.compose.material3.CardElevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = 0.dp),
+    border: BorderStroke? = null,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+) {
+    val interactiveModifier = if (onClick != null) {
+        modifier.clickable(enabled = enabled, onClick = onClick)
+    } else modifier
+    RikkaCard(
+        modifier = interactiveModifier.clip(shape),
+        variant = CardVariant.Elevated,
+        animation = CardAnimation.None,
+        elevation = 0.dp
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = shape,
+            color = colors.containerColor,
+            contentColor = colors.contentColor,
+            border = border ?: BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
+        ) {
+            Column(content = content)
+        }
+    }
+}
+
+/** Variante delineada para paneles que necesitan separar visualmente su contenido. */
+@Composable
+fun ContaMovilRikkaOutlinedCard(
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(14.dp),
+    colors: androidx.compose.material3.CardColors = androidx.compose.material3.CardDefaults.outlinedCardColors(),
+    border: BorderStroke = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+) {
+    ContaMovilRikkaCard(
+        modifier = modifier,
+        shape = shape,
+        colors = colors,
+        border = border,
+        content = content
+    )
+}
+
 
 /** Etiqueta compacta para estados informativos; no sustituye mensajes de error accesibles. */
 @Composable
@@ -122,7 +240,7 @@ fun ContaMovilStatusLabel(
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 10.dp * spacingScale, vertical = 5.dp * spacingScale),
+            modifier = Modifier.padding(horizontal = 8.dp * spacingScale, vertical = 4.dp * spacingScale),
             style = MaterialTheme.typography.labelMedium,
             color = if (emphasized) MaterialTheme.colorScheme.onPrimaryContainer
             else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -147,17 +265,17 @@ fun ContaMovilEmptyState(
     val spacingScale = LocalContaMovilSpacingScale.current
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(24.dp * spacingScale),
+            modifier = Modifier.fillMaxWidth().padding(14.dp * spacingScale),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp * spacingScale)
         ) {
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(10.dp),
                 color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 ContaMovilIcon(
@@ -165,7 +283,7 @@ fun ContaMovilEmptyState(
                     // El modificador debe imponer un tamaño finito: sin él,
                     // BoxWithConstraints recibe todo el ancho disponible y
                     // convierte el icono del estado vacío en una ilustración gigante.
-                    modifier = Modifier.padding(10.dp).size(44.dp),
+                    modifier = Modifier.padding(8.dp).size(40.dp),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     secondaryTint = MaterialTheme.colorScheme.secondary,
                     contentDescription = null
@@ -203,7 +321,7 @@ fun ContaMovilDialog(
     icon: (@Composable () -> Unit)? = null,
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
-    shape: Shape = RoundedCornerShape(26.dp),
+    shape: Shape = RoundedCornerShape(20.dp),
     containerColor: Color = MaterialTheme.colorScheme.surface,
     iconContentColor: Color = MaterialTheme.colorScheme.primary,
     titleContentColor: Color = MaterialTheme.colorScheme.onSurface,

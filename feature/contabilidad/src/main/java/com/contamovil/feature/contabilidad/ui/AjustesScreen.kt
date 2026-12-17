@@ -21,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -225,7 +225,7 @@ private fun AjustesCategoriaScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                ContaMovilRikkaCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Perfil visual", style = MaterialTheme.typography.titleMedium)
                         Text("Elige una configuración inicial o personaliza cada opción por separado.",
@@ -266,7 +266,7 @@ private fun AjustesCategoriaScreen(
                         }
                     }
                 }
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                ContaMovilRikkaCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Tema", style = MaterialTheme.typography.titleMedium)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -275,7 +275,7 @@ private fun AjustesCategoriaScreen(
                                 TEMA_CLARO to "Claro",
                                 TEMA_OSCURO to "Oscuro"
                             ).forEach { (valor, etiqueta) ->
-                                Card(
+                                ContaMovilRikkaCard(
                                     modifier = Modifier.weight(1f).clickable { AparienciaPreferencias.guardarTema(context, valor) },
                                     colors = CardDefaults.cardColors(
                                         containerColor = if (apariencia.tema == valor) MaterialTheme.colorScheme.secondaryContainer
@@ -290,14 +290,14 @@ private fun AjustesCategoriaScreen(
                                                     modifier = Modifier.weight(1f).height(18.dp),
                                                     color = when (valor) {
                                                         TEMA_OSCURO -> listOf(
-                                                            androidx.compose.ui.graphics.Color(0xFF172229),
-                                                            androidx.compose.ui.graphics.Color(0xFF80D5CE),
-                                                            androidx.compose.ui.graphics.Color(0xFF34434B)
+                                                            androidx.compose.ui.graphics.Color(0xFF111827),
+                                                            androidx.compose.ui.graphics.Color(0xFF24C6D9),
+                                                            androidx.compose.ui.graphics.Color(0xFF34445D)
                                                         )[indice]
                                                         TEMA_CLARO -> listOf(
-                                                            androidx.compose.ui.graphics.Color(0xFFF4F7F8),
-                                                            androidx.compose.ui.graphics.Color(0xFF087F7B),
-                                                            androidx.compose.ui.graphics.Color(0xFFD7E7F8)
+                                                            androidx.compose.ui.graphics.Color(0xFFE8EEF5),
+                                                            androidx.compose.ui.graphics.Color(0xFF24C6D9),
+                                                            androidx.compose.ui.graphics.Color(0xFFDCE4EF)
                                                         )[indice]
                                                         else -> listOf(
                                                             MaterialTheme.colorScheme.surface,
@@ -318,14 +318,14 @@ private fun AjustesCategoriaScreen(
                         }
                     }
                 }
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                ContaMovilRikkaCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Paleta de color", style = MaterialTheme.typography.titleMedium)
                         listOf(
                             PALETA_QUANTUM to ("Quantum" to androidx.compose.ui.graphics.Color(0xFF24C6D9)),
                             PALETA_TURQUESA to ("Turquesa" to androidx.compose.ui.graphics.Color(0xFF087F7B)),
                             PALETA_AZUL to ("Azul" to androidx.compose.ui.graphics.Color(0xFF2864B4)),
-                            PALETA_VIOLETA to ("Violeta" to androidx.compose.ui.graphics.Color(0xFF6654E8)),
+                            PALETA_VIOLETA to ("Violeta" to androidx.compose.ui.graphics.Color(0xFF7867F5)),
                             PALETA_VERDE to ("Verde" to androidx.compose.ui.graphics.Color(0xFF477A39))
                         ).chunked(3).forEach { fila ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -348,7 +348,7 @@ private fun AjustesCategoriaScreen(
                         }
                     }
                 }
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                ContaMovilRikkaCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Tamaño del texto", style = MaterialTheme.typography.titleMedium)
                         listOf(
@@ -406,7 +406,7 @@ private fun AjustesCategoriaScreen(
                 }
             }
             EMPRESA -> {
-                Card { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ContaMovilRikkaCard { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Perfil empresarial", style = MaterialTheme.typography.titleMedium)
                     Text(perfil?.nombreNegocio?.takeIf { it.isNotBlank() } ?: "Sin nombre configurado")
                     Text(perfil?.let { p -> listOfNotNull(p.formaJuridica, p.titularidad, p.organismo).joinToString(" · ").ifBlank { "Clasificación pendiente" } } ?: "Completa los datos de tu entidad.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -415,7 +415,7 @@ private fun AjustesCategoriaScreen(
                 } }
             }
             CONTABILIDAD -> {
-                Card { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ContaMovilRikkaCard { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Plan de cuentas y nomenclador", style = MaterialTheme.typography.titleMedium)
                     Text("La carga del nomenclador se administra desde aquí. La selección depende del perfil empresarial y no sustituye la verificación de las normas aplicables.")
                     OutlinedButton(onClick = { mostrarSelectorNomenclador = true }, modifier = Modifier.fillMaxWidth()) {
@@ -433,7 +433,7 @@ private fun AjustesCategoriaScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Card {
+                    ContaMovilRikkaCard {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Tamaño de papel", style = MaterialTheme.typography.titleMedium)
                             listOf(PDF_A4 to "A4", PDF_CARTA to "Carta").forEach { (valor, etiqueta) ->
@@ -486,7 +486,7 @@ private fun AjustesCategoriaScreen(
                             }
                         }
                     }
-                    Card {
+                    ContaMovilRikkaCard {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text("Identidad empresarial", style = MaterialTheme.typography.titleMedium)
                             Text(
@@ -501,7 +501,7 @@ private fun AjustesCategoriaScreen(
             ACTUALIZACIONES -> ActualizadorGitHub()
             RESPALDOS -> {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                    ContaMovilRikkaCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                         Row(
                             Modifier.fillMaxWidth().padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -520,7 +520,7 @@ private fun AjustesCategoriaScreen(
                         }
                     }
 
-                    Card {
+                    ContaMovilRikkaCard {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                                 Text("Estado de las copias", style = MaterialTheme.typography.titleMedium)
@@ -547,7 +547,7 @@ private fun AjustesCategoriaScreen(
                         }
                     }
 
-                    Card {
+                    ContaMovilRikkaCard {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("Crear una copia", style = MaterialTheme.typography.titleMedium)
                             Text("Genera un archivo con la información contable actual. Podrás guardarlo en el teléfono, una memoria o una ubicación en la nube.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -559,7 +559,7 @@ private fun AjustesCategoriaScreen(
                         }
                     }
 
-                    Card {
+                    ContaMovilRikkaCard {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("Restaurar una copia", style = MaterialTheme.typography.titleMedium)
                             Text("Selecciona un respaldo válido para reemplazar los datos actuales. Antes de hacerlo, ContaMovil conserva una copia interna de seguridad.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -573,7 +573,7 @@ private fun AjustesCategoriaScreen(
                     }
 
                     if (ui.trabajando) {
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                        ContaMovilRikkaCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     CircularProgressIndicator(modifier = Modifier.padding(2.dp))
@@ -586,7 +586,7 @@ private fun AjustesCategoriaScreen(
                     }
                     ui.mensaje?.let { mensaje ->
                         val esError = mensaje.contains("no se pudo", ignoreCase = true) || mensaje.contains("falló", ignoreCase = true) || mensaje.contains("no se completó", ignoreCase = true)
-                        Card(colors = CardDefaults.cardColors(containerColor = if (esError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer)) {
+                        ContaMovilRikkaCard(colors = CardDefaults.cardColors(containerColor = if (esError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer)) {
                             Text(
                                 mensaje,
                                 modifier = Modifier.fillMaxWidth().padding(14.dp),
@@ -602,7 +602,7 @@ private fun AjustesCategoriaScreen(
                     LicenciasCodigoAbiertoScreen(onVolver = { verLicencias = false })
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Card(
+                        ContaMovilRikkaCard(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
                         ) {
                             Column(
@@ -639,7 +639,7 @@ private fun AjustesCategoriaScreen(
                                 }
                             }
                         }
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        ContaMovilRikkaCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                             Column(
                                 Modifier.fillMaxWidth().padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -656,7 +656,7 @@ private fun AjustesCategoriaScreen(
                                 )
                             }
                         }
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        ContaMovilRikkaCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                             Column(
                                 Modifier.fillMaxWidth().padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -857,14 +857,68 @@ private fun AjustesCategoriaScreen(
 private fun LicenciasCodigoAbiertoScreen(onVolver: () -> Unit) {
     val context = LocalContext.current
     var licenciaSeleccionadaId by rememberSaveable { mutableStateOf<String?>(null) }
-    data class LicenciaUi(val id: String, val nombre: String, val componentes: String, val archivo: String)
+    data class LicenciaUi(
+        val id: String,
+        val nombre: String,
+        val componentes: String,
+        val archivo: String,
+        val url: String
+    )
+    val uriHandler = LocalUriHandler.current
     val licencias = listOf(
-        LicenciaUi("MIT", "MIT License", "ContaMovil", "licenses/MIT-LICENSE.txt"),
-        LicenciaUi("Apache", "Apache License 2.0", "AndroidX, Jetpack Compose, Room, Hilt y Kotlin", "licenses/Apache-2.0.txt"),
-        LicenciaUi("BSD", "BSD 3-Clause · Zetetic LLC", "SQLCipher for Android", "licenses/BSD-3-Clause-Zetetic.txt"),
-        LicenciaUi("GoogleSans", "SIL Open Font License 1.1 · Google Sans Flex", "Tipografía incluida en la aplicación", "licenses/Google-Sans-Flex-OFL.txt"),
-        LicenciaUi("Inter", "SIL Open Font License 1.1 · Inter", "Tipografía incluida en la aplicación", "licenses/Inter-OFL.txt"),
-        LicenciaUi("SourceSans", "SIL Open Font License 1.1 · Source Sans Pro", "Tipografía incluida en la aplicación", "licenses/Source-Sans-Pro-OFL.txt")
+        LicenciaUi(
+            "MIT", "MIT License · ContaMovil", "Código fuente de ContaMovil.",
+            "licenses/MIT-LICENSE.txt",
+            "https://github.com/DenovanHS09/ContaMovil/blob/main/LICENSE"
+        ),
+        LicenciaUi(
+            "Tabler", "MIT License · Tabler Icons",
+            "Iconografía Tabler Outline/Filled distribuida mediante RikkaIcons.",
+            "licenses/Tabler-MIT.txt",
+            "https://github.com/tabler/tabler-icons/blob/main/LICENSE"
+        ),
+        LicenciaUi(
+            "Apache", "Apache License 2.0",
+            "RikkaUI Foundation/Components 0.3.0; RikkaIcons Core, Tokens Core y Pack Tabler 0.1.0; AndroidX Core KTX 1.15.0, Activity Compose 1.9.3, Lifecycle 2.8.7, Jetpack Compose UI/Animation/Material 3 (BOM 2025.12.00), Room 2.8.5, AndroidX SQLite 2.6.2, Hilt 2.58, Hilt Navigation Compose 1.2.0, Kotlin 2.3.20 y Coroutines 1.9.0.",
+            "licenses/Apache-2.0.txt",
+            "https://www.apache.org/licenses/LICENSE-2.0"
+        ),
+        LicenciaUi(
+            "BSD", "BSD 3-Clause · Zetetic LLC",
+            "SQLCipher for Android 4.17.0, utilizado para el cifrado de la base de datos.",
+            "licenses/BSD-3-Clause-Zetetic.txt",
+            "https://github.com/sqlcipher/sqlcipher-android"
+        ),
+        LicenciaUi(
+            "GoogleSans", "SIL Open Font License 1.1 · Google Sans Flex",
+            "Familia tipográfica incluida en la aplicación.",
+            "licenses/Google-Sans-Flex-OFL.txt",
+            "https://github.com/googlefonts/googlesans-flex"
+        ),
+        LicenciaUi(
+            "Inter", "SIL Open Font License 1.1 · Inter",
+            "Familia tipográfica incluida en la aplicación.",
+            "licenses/Inter-OFL.txt",
+            "https://github.com/rsms/inter"
+        ),
+        LicenciaUi(
+            "Manrope", "SIL Open Font License 1.1 · Manrope",
+            "Familia tipográfica incluida en la aplicación.",
+            "licenses/Manrope-OFL.txt",
+            "https://github.com/google/fonts/tree/main/ofl/manrope"
+        ),
+        LicenciaUi(
+            "SourceSans", "SIL Open Font License 1.1 · Source Sans Pro",
+            "Familia tipográfica incluida en la aplicación.",
+            "licenses/Source-Sans-Pro-OFL.txt",
+            "https://github.com/adobe-fonts/source-sans"
+        ),
+        LicenciaUi(
+            "SQLite", "SQLite · Dominio público",
+            "Motor SQLite integrado; no requiere una licencia de copyright. AndroidX SQLite se reconoce bajo Apache 2.0.",
+            "licenses/SQLite-Public-Domain.txt",
+            "https://www.sqlite.org/copyright.html"
+        )
     )
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -878,7 +932,7 @@ private fun LicenciasCodigoAbiertoScreen(onVolver: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         licencias.forEach { licencia ->
-            Card(
+            ContaMovilRikkaCard(
                 modifier = Modifier.fillMaxWidth().clickable {
                     licenciaSeleccionadaId = licencia.id
                 },
@@ -900,6 +954,14 @@ private fun LicenciasCodigoAbiertoScreen(onVolver: () -> Unit) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Text(
+                            "Proyecto y licencia original ↗",
+                            modifier = Modifier.clickable {
+                                runCatching { uriHandler.openUri(licencia.url) }
+                            }.padding(top = 4.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
                     ContaMovilIcon(
                         "chevron-right",
@@ -911,7 +973,7 @@ private fun LicenciasCodigoAbiertoScreen(onVolver: () -> Unit) {
             }
         }
         Text(
-            "Cada tarjeta abre el aviso y el texto íntegro distribuido por el titular correspondiente. SQLCipher for Android conserva el aviso BSD de Zetetic; las tipografías incluyen sus avisos individuales y la licencia OFL 1.1.",
+            "Consulta los textos legales incluidos sin conexión o abre el proyecto y su licencia original. Se muestran las licencias del código de la aplicación, las bibliotecas incorporadas, los iconos y las tipografías. Las dependencias usadas únicamente para pruebas o compilación no forman parte del APK distribuido.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -986,7 +1048,7 @@ fun AjustesScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     androidx.compose.material3.Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         ContaMovilIcon(
@@ -1025,7 +1087,7 @@ fun AjustesScreen(
                 Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Organiza y personaliza ContaMovil desde estas categorías.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     categoriasAjustes.forEach { item ->
-                        Card(modifier = Modifier.fillMaxWidth().animateContentSize().clickable { if (item.titulo == EMPRESA) editarPerfil = true else categoria = item.titulo }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
+                        ContaMovilRikkaCard(modifier = Modifier.fillMaxWidth().animateContentSize().clickable { if (item.titulo == EMPRESA) editarPerfil = true else categoria = item.titulo }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(14.dp), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Box(Modifier.size(48.dp).clip(CircleShape)
@@ -1075,7 +1137,7 @@ fun AjustesContabilidadScreen() {
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         ContaMovilIcon(
@@ -1117,9 +1179,9 @@ fun AjustesContabilidadScreen() {
                     CONTABILIDAD to "Plan de cuentas, nomencladores y normativa",
                     INFORMES to "Formato, orientación y presentación de informes PDF"
                 ).forEach { (titulo, descripcion) ->
-                    Card(
+                    ContaMovilRikkaCard(
                         modifier = Modifier.fillMaxWidth().clickable { categoria = titulo },
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(14.dp),
                         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
@@ -1129,7 +1191,7 @@ fun AjustesContabilidadScreen() {
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(14.dp),
                                 color = MaterialTheme.colorScheme.primaryContainer
                             ) {
                                 ContaMovilIcon(

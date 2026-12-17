@@ -40,12 +40,12 @@ private tailrec fun Context.buscarActivity(): Activity? = when (this) {
 
 /** Quantum color system. Legacy user-selected palettes remain supported. */
 internal val ContaMovilLightColors = lightColorScheme(
-    primary = Color(0xFF087F8C),
-    onPrimary = Color.White,
+    primary = Color(0xFF24C6D9),
+    onPrimary = Color(0xFF111827),
     primaryContainer = Color(0xFFC9F6F8),
     onPrimaryContainer = Color(0xFF062B30),
-    secondary = Color(0xFF6654E8),
-    onSecondary = Color.White,
+    secondary = Color(0xFF7867F5),
+    onSecondary = Color(0xFF09051F),
     secondaryContainer = Color(0xFFE6E0FF),
     onSecondaryContainer = Color(0xFF21175B),
     tertiary = Color(0xFF8A5700),
@@ -66,8 +66,8 @@ internal val ContaMovilLightColors = lightColorScheme(
     outlineVariant = Color(0xFFB8C4D4),
     inverseSurface = Color(0xFF202C40),
     inverseOnSurface = Color(0xFFE8EEF5),
-    inversePrimary = Color(0xFF24C6D9),
-    surfaceTint = Color(0xFF087F8C)
+    inversePrimary = Color(0xFF087F8C),
+    surfaceTint = Color(0xFF24C6D9)
 )
 
 internal val ContaMovilDarkColors = darkColorScheme(
@@ -75,8 +75,8 @@ internal val ContaMovilDarkColors = darkColorScheme(
     onPrimary = Color(0xFF111827),
     primaryContainer = Color(0xFF164B58),
     onPrimaryContainer = Color(0xFFC7F7FA),
-    secondary = Color(0xFFB7AAFF),
-    onSecondary = Color(0xFF17152C),
+    secondary = Color(0xFF7867F5),
+    onSecondary = Color(0xFF09051F),
     secondaryContainer = Color(0xFF40366F),
     onSecondaryContainer = Color(0xFFE9E3FF),
     tertiary = Color(0xFFFFC477),
@@ -102,11 +102,11 @@ internal val ContaMovilDarkColors = darkColorScheme(
 )
 
 private val ContaMovilShapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(26.dp),
-    extraLarge = RoundedCornerShape(32.dp)
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(9.dp),
+    medium = RoundedCornerShape(13.dp),
+    large = RoundedCornerShape(17.dp),
+    extraLarge = RoundedCornerShape(21.dp)
 )
 
 /** Tipografía base ligeramente ampliada para mejorar lectura en pantallas pequeñas.
@@ -157,22 +157,27 @@ private val GoogleSansFlex = FontFamily(
     Font(R.font.google_sans_flex_black, FontWeight.Black)
 )
 
-private fun Typography.conFuente(fuente: FontFamily) = copy(
-    displayLarge = displayLarge.copy(fontFamily = fuente),
-    displayMedium = displayMedium.copy(fontFamily = fuente),
-    displaySmall = displaySmall.copy(fontFamily = fuente),
-    headlineLarge = headlineLarge.copy(fontFamily = fuente),
-    headlineMedium = headlineMedium.copy(fontFamily = fuente),
-    headlineSmall = headlineSmall.copy(fontFamily = fuente),
-    titleLarge = titleLarge.copy(fontFamily = fuente),
-    titleMedium = titleMedium.copy(fontFamily = fuente),
-    titleSmall = titleSmall.copy(fontFamily = fuente),
-    bodyLarge = bodyLarge.copy(fontFamily = fuente),
-    bodyMedium = bodyMedium.copy(fontFamily = fuente),
-    bodySmall = bodySmall.copy(fontFamily = fuente),
-    labelLarge = labelLarge.copy(fontFamily = fuente),
-    labelMedium = labelMedium.copy(fontFamily = fuente),
-    labelSmall = labelSmall.copy(fontFamily = fuente)
+/**
+ * Manrope usa pesos reforzados para mantener contraste de trazo y lectura,
+ * especialmente sobre superficies claras. El refuerzo solo se aplica cuando
+ * esa familia está seleccionada; las demás fuentes conservan sus pesos originales.
+ */
+private fun Typography.conFuente(fuente: FontFamily, reforzarManrope: Boolean = false) = copy(
+    displayLarge = displayLarge.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else displayLarge.fontWeight),
+    displayMedium = displayMedium.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else displayMedium.fontWeight),
+    displaySmall = displaySmall.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else displaySmall.fontWeight),
+    headlineLarge = headlineLarge.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else headlineLarge.fontWeight),
+    headlineMedium = headlineMedium.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else headlineMedium.fontWeight),
+    headlineSmall = headlineSmall.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else headlineSmall.fontWeight),
+    titleLarge = titleLarge.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else titleLarge.fontWeight),
+    titleMedium = titleMedium.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else titleMedium.fontWeight),
+    titleSmall = titleSmall.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else titleSmall.fontWeight),
+    bodyLarge = bodyLarge.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.SemiBold else bodyLarge.fontWeight),
+    bodyMedium = bodyMedium.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.SemiBold else bodyMedium.fontWeight),
+    bodySmall = bodySmall.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.SemiBold else bodySmall.fontWeight),
+    labelLarge = labelLarge.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else labelLarge.fontWeight),
+    labelMedium = labelMedium.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else labelMedium.fontWeight),
+    labelSmall = labelSmall.copy(fontFamily = fuente, fontWeight = if (reforzarManrope) FontWeight.Bold else labelSmall.fontWeight)
 )
 
 
@@ -185,6 +190,11 @@ internal data class AcentosPaleta(
     val contenedorOscuro: Color,
     val textoContenedorOscuro: Color
 )
+
+internal fun textoSobrePrimarioClaro(paleta: String): Color = when (paleta) {
+    PALETA_TURQUESA, PALETA_AZUL, PALETA_VIOLETA, PALETA_VERDE -> Color.White
+    else -> Color(0xFF111827)
+}
 
 internal fun acentosParaPaleta(paleta: String): AcentosPaleta = when (paleta) {
     PALETA_TURQUESA -> AcentosPaleta(
@@ -204,7 +214,7 @@ internal fun acentosParaPaleta(paleta: String): AcentosPaleta = when (paleta) {
         Color(0xFFB0D99F), Color(0xFF31542A), Color(0xFFE0F3D7)
     )
     else -> AcentosPaleta(
-        Color(0xFF087F8C), Color(0xFFC9F6F8), Color(0xFF062B30),
+        Color(0xFF24C6D9), Color(0xFFC9F6F8), Color(0xFF062B30),
         Color(0xFF24C6D9), Color(0xFF164B58), Color(0xFFC7F7FA)
     )
 }
@@ -238,6 +248,7 @@ fun ContaMovilTheme(content: @Composable () -> Unit) {
     val acentos = acentosParaPaleta(config.paleta)
     val paletaClara = ContaMovilLightColors.copy(
         primary = acentos.primarioClaro,
+        onPrimary = textoSobrePrimarioClaro(config.paleta),
         primaryContainer = acentos.contenedorClaro,
         onPrimaryContainer = acentos.textoContenedorClaro,
         surfaceTint = acentos.primarioClaro
@@ -322,7 +333,10 @@ fun ContaMovilTheme(content: @Composable () -> Unit) {
             ProvideIconPack(TablerPack.Outline) {
                 MaterialTheme(
                     colorScheme = esquemaColores,
-                    typography = ContaMovilTypography.conFuente(fuente),
+                    typography = ContaMovilTypography.conFuente(
+                        fuente = fuente,
+                        reforzarManrope = config.familiaFuente == FUENTE_MANROPE
+                    ),
                     shapes = ContaMovilShapes,
                     content = content
                 )

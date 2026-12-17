@@ -289,3 +289,103 @@ val MIGRACION_9_10 = object : Migration(9, 10) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_detalles_movimiento_inventario_productoId` ON `detalles_movimiento_inventario` (`productoId`)")
     }
 }
+
+
+/** v10 -> v11: conceptos configurables, fecha operativa persistente y control visible. */
+val MIGRACION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `conceptos_inventario` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `categoria` TEXT NOT NULL,
+            `descripcion` TEXT NOT NULL,
+            `activo` INTEGER NOT NULL,
+            `creadoEn` INTEGER NOT NULL,
+            `actualizadoEn` INTEGER)""")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_conceptos_inventario_categoria_descripcion` ON `conceptos_inventario` (`categoria`, `descripcion`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_conceptos_inventario_activo` ON `conceptos_inventario` (`activo`)")
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `inventario_configuracion` (
+            `id` INTEGER NOT NULL,
+            `fechaOperativa` INTEGER NOT NULL,
+            `actualizadoEn` INTEGER NOT NULL,
+            PRIMARY KEY(`id`))""")
+        db.execSQL("ALTER TABLE `movimientos_inventario` ADD COLUMN `numeroControl` TEXT")
+        db.execSQL("ALTER TABLE `movimientos_inventario` ADD COLUMN `conceptoId` INTEGER REFERENCES `conceptos_inventario`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_movimientos_inventario_numeroControl` ON `movimientos_inventario` (`numeroControl`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_movimientos_inventario_conceptoId` ON `movimientos_inventario` (`conceptoId`)")
+    }
+}
+
+
+/**
+ * v11 -> v12: añade la representación fija de cinco decimales y microcentavos.
+ *
+ * Las columnas históricas se conservan durante esta fase para permitir una
+ * transición controlada de DAO/UI y compatibilidad de lectura. Cada valor se
+ * convierte con aritmética exacta; cualquier dato negativo o desbordamiento
+ * aborta la migración completa en lugar de truncar o corromper saldos.
+ */
+val MIGRACION_11_12 = object : Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `existencias` ADD COLUMN `cantidadE5` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `existencias` ADD COLUMN `minimoE5` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `existencias` ADD COLUMN `costoPromedioMicroCentavos` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `detalles_movimiento_inventario` ADD COLUMN `cantidadE5` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `detalles_movimiento_inventario` ADD COLUMN `costoUnitarioMicroCentavos` INTEGER NOT NULL DEFAULT 0")
+
+        db.query("SELECT `id`, `cantidadMilli`, `minimoMilli`, `costoPromedioCentavos` FROM `existencias`").use { cursor ->
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(0)
+                val cantidad = cursor.getLong(1)
+                val minimo = cursor.getLong(2)
+                val costo = cursor.getLong(3)
+                check(cantidad >= 0L && minimo >= 0L && costo >= 0L) {
+                    "La existencia $id contiene valores negativos; se cancela la migración v12."
+                }
+                val values = android.content.ContentValues().apply {
+                    put("cantidadE5", Math.multiplyExact(cantidad, 100L))
+                    put("minimoE5", Math.multiplyExact(minimo, 100L))
+                    put("costoPromedioMicroCentavos", Math.multiplyExact(costo, 1_000_000L))
+                }
+                check(db.update(
+                    "existencias", android.database.sqlite.SQLiteDatabase.CONFLICT_ABORT,
+                    values, "id = ?", arrayOf(id.toString())
+                ) == 1) { "No se pudo convertir la existencia $id." }
+            }
+        }
+
+        db.query("SELECT `id`, `cantidadMilli`, `costoUnitarioCentavos` FROM `detalles_movimiento_inventario`").use { cursor ->
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(0)
+                val cantidad = cursor.getLong(1)
+                val costo = cursor.getLong(2)
+                check(cantidad >= 0L && costo >= 0L) {
+                    "El detalle $id contiene valores negativos; se cancela la migración v12."
+                }
+                val values = android.content.ContentValues().apply {
+                    put("cantidadE5", Math.multiplyExact(cantidad, 100L))
+                    put("costoUnitarioMicroCentavos", Math.multiplyExact(costo, 1_000_000L))
+                }
+                check(db.update(
+                    "detalles_movimiento_inventario",
+                    android.database.sqlite.SQLiteDatabase.CONFLICT_ABORT,
+                    values, "id = ?", arrayOf(id.toString())
+                ) == 1) { "No se pudo convertir el detalle $id." }
+            }
+        }
+    }
+}
+
+
+/** v12 -> v13: vincula cada producto con una cuenta hoja del plan contable. */
+val MIGRACION_12_13 = object : Migration(12, 13) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "ALTER TABLE `productos` ADD COLUMN `cuentaContableId` INTEGER " +
+                "REFERENCES `cuentas`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_productos_cuentaContableId` " +
+                "ON `productos` (`cuentaContableId`)"
+        )
+    }
+}

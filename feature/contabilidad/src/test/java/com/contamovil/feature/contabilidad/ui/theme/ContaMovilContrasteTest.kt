@@ -19,7 +19,7 @@ class ContaMovilContrasteTest {
         )
         paletas.forEach { nombre ->
             val acentos = acentosParaPaleta(nombre)
-            assertRatio("$nombre claro: texto sobre primario", Color.White, acentos.primarioClaro)
+            assertRatio("$nombre claro: texto sobre primario", textoSobrePrimarioClaro(nombre), acentos.primarioClaro)
             assertRatio("$nombre claro: texto de contenedor", acentos.textoContenedorClaro, acentos.contenedorClaro)
             assertRatio("$nombre oscuro: texto sobre primario", Color(0xFF111827), acentos.primarioOscuro)
             assertRatio("$nombre oscuro: texto de contenedor", acentos.textoContenedorOscuro, acentos.contenedorOscuro)

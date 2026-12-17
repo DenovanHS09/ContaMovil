@@ -1,5 +1,9 @@
 package com.contamovil
 
+import android.app.DatePickerDialog as PlatformDatePickerDialog
+
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,22 +19,23 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,6 +44,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -49,19 +56,34 @@ import androidx.lifecycle.viewModelScope
 import com.contamovil.feature.contabilidad.ui.ContaMovilIcon
 import com.contamovil.feature.contabilidad.ui.ContaMovilDialog
 import com.contamovil.feature.contabilidad.ui.ContaMovilEmptyState
+import com.contamovil.feature.contabilidad.ui.ContaMovilRikkaCard
+import com.contamovil.feature.contabilidad.export.PdfPreferencias
+import com.contamovil.feature.contabilidad.export.PDF_A4
+import com.contamovil.feature.contabilidad.export.PDF_CARTA
+import com.contamovil.feature.contabilidad.export.PDF_CLASICA
+import com.contamovil.feature.contabilidad.export.PDF_INSTITUCIONAL
+import com.contamovil.feature.contabilidad.export.PDF_COMPACTA
+import com.contamovil.feature.contabilidad.export.PDF_VERTICAL
+import com.contamovil.feature.contabilidad.export.PDF_HORIZONTAL
+import com.contamovil.core.database.dao.CuentaDao
+import com.contamovil.core.database.entity.CuentaEntity
 import com.contamovil.core.database.dao.AlmacenInventarioDao
 import com.contamovil.core.database.dao.ClienteInventarioDao
+import com.contamovil.core.database.dao.ConceptoInventarioDao
 import com.contamovil.core.database.dao.ExistenciaInventarioDao
 import com.contamovil.core.database.dao.MovimientoInventarioDao
+import com.contamovil.core.database.dao.MovimientoInventarioConDetalles
 import com.contamovil.core.database.dao.NuevaLineaMovimiento
 import com.contamovil.core.database.dao.NuevoMovimientoInventario
 import com.contamovil.core.database.dao.ProductoInventarioDao
 import com.contamovil.core.database.dao.PrecioInventarioDao
 import com.contamovil.core.database.entity.AlmacenEntity
 import com.contamovil.core.database.entity.ClienteInventarioEntity
+import com.contamovil.core.database.entity.ConceptoInventarioEntity
 import com.contamovil.core.database.entity.ListaPrecioEntity
 import com.contamovil.core.database.entity.PrecioProductoEntity
 import com.contamovil.core.database.entity.ProductoEntity
+import com.contamovil.core.database.inventory.InventarioPrecision
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
 import java.math.BigInteger
@@ -69,11 +91,24 @@ import java.math.RoundingMode
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+data class ExistenciaHistorica(
+    val productoId: Long,
+    val codigo: String,
+    val producto: String,
+    val unidadMedida: String,
+    val almacenId: Long,
+    val almacen: String,
+    val cantidadE5: Long,
+    val minimoE5: Long,
+    val costoPromedioMicroCentavos: Long
+)
 
 data class LineaMovimientoFormulario(
     val id: Int,
@@ -84,13 +119,18 @@ data class LineaMovimientoFormulario(
 
 @HiltViewModel
 class InventariosViewModel @Inject constructor(
+    private val cuentaDao: CuentaDao,
     private val productosDao: ProductoInventarioDao,
     private val almacenesDao: AlmacenInventarioDao,
     private val existenciasDao: ExistenciaInventarioDao,
     private val clientesDao: ClienteInventarioDao,
     private val preciosDao: PrecioInventarioDao,
-    private val movimientosDao: MovimientoInventarioDao
+    private val movimientosDao: MovimientoInventarioDao,
+    private val conceptosDao: ConceptoInventarioDao,
+    private val fechaOperativaDao: com.contamovil.core.database.dao.FechaOperativaInventarioDao
 ) : ViewModel() {
+    val cuentas = cuentaDao.observarTodas()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val productos = productosDao.observarTodos()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val almacenes = almacenesDao.observarTodos()
@@ -107,17 +147,125 @@ class InventariosViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val movimientos = movimientosDao.observarTodos()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val conceptos = conceptosDao.observarTodos()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _movimientoDetalle = MutableStateFlow<MovimientoInventarioConDetalles?>(null)
+    val movimientoDetalle: StateFlow<MovimientoInventarioConDetalles?> = _movimientoDetalle
+
+    fun abrirDetalleMovimiento(movimientoId: Long) {
+        _movimientoDetalle.value = null
+        viewModelScope.launch {
+            _movimientoDetalle.value = runCatching {
+                movimientosDao.obtenerConDetalles(movimientoId)
+            }.getOrNull()
+        }
+    }
+
+    fun cerrarDetalleMovimiento() {
+        _movimientoDetalle.value = null
+    }
+
+    private val _existenciasHistoricas = MutableStateFlow<List<ExistenciaHistorica>>(emptyList())
+    val existenciasHistoricas: StateFlow<List<ExistenciaHistorica>> = _existenciasHistoricas
 
     private val _mensaje = MutableStateFlow<String?>(null)
     val mensaje: StateFlow<String?> = _mensaje
+    private val _fechaOperativa = MutableStateFlow<Long?>(null)
+    val fechaOperativa: StateFlow<Long?> = _fechaOperativa
+
+    init {
+        viewModelScope.launch {
+            try {
+                _fechaOperativa.value = fechaOperativaDao.obtenerOInicializar(LocalDate.now().toEpochDay())
+            } catch (e: Exception) {
+                _mensaje.value = e.message?.takeIf { it.isNotBlank() }
+                    ?: "No se pudo inicializar la fecha operativa."
+            }
+        }
+    }
 
     fun limpiarMensaje() { _mensaje.value = null }
 
-    fun crearProducto(codigo: String, nombre: String, unidad: String, permiteFraccion: Boolean) {
+    fun avanzarFechaOperativa(nuevaFecha: Long) {
+        viewModelScope.launch {
+            try {
+                fechaOperativaDao.avanzar(nuevaFecha, LocalDate.now().toEpochDay())
+                _fechaOperativa.value = fechaOperativaDao.obtener()
+                _mensaje.value = "Fecha operativa actualizada."
+            } catch (e: Exception) {
+                _mensaje.value = e.message?.takeIf { it.isNotBlank() }
+                    ?: "No se pudo actualizar la fecha operativa."
+            }
+        }
+    }
+
+    fun editarProducto(producto: ProductoEntity, codigo: String, nombre: String, unidad: String, permiteFraccion: Boolean) {
+        viewModelScope.launch {
+            try {
+                require(codigo.isNotBlank() && nombre.isNotBlank() && unidad.isNotBlank()) { "Completa código, nombre y unidad." }
+                productosDao.actualizar(producto.copy(codigo=codigo.trim(), nombre=nombre.trim(),
+                    unidadMedida=unidad.trim(), permiteFraccion=permiteFraccion, actualizadoEn=System.currentTimeMillis()))
+                _mensaje.value = "Producto actualizado. La cuenta contable histórica se conserva."
+            } catch (e: Exception) { _mensaje.value = e.message ?: "No se pudo actualizar el producto." }
+        }
+    }
+    fun cambiarEstadoProducto(producto: ProductoEntity) {
+        viewModelScope.launch {
+            try {
+                val ahora=System.currentTimeMillis()
+                val filas=if(producto.activo) productosDao.desactivar(producto.id,ahora) else productosDao.activar(producto.id,ahora)
+                check(filas==1); _mensaje.value=if(producto.activo) "Producto desactivado." else "Producto activado."
+            } catch(e:Exception){ _mensaje.value=e.message ?: "No se pudo cambiar el estado del producto." }
+        }
+    }
+    fun editarAlmacen(almacen: AlmacenEntity, codigo:String, nombre:String, ubicacion:String) {
+        viewModelScope.launch {
+            try {
+                require(codigo.isNotBlank() && nombre.isNotBlank()) { "Completa código y nombre." }
+                almacenesDao.actualizar(almacen.copy(codigo=codigo.trim(),nombre=nombre.trim(),
+                    ubicacion=ubicacion.trim().ifBlank{null},actualizadoEn=System.currentTimeMillis()))
+                _mensaje.value="Almacén actualizado."
+            } catch(e:Exception){ _mensaje.value=e.message ?: "No se pudo actualizar el almacén." }
+        }
+    }
+    fun cambiarEstadoAlmacen(almacen:AlmacenEntity) {
+        viewModelScope.launch {
+            try {
+                val ahora=System.currentTimeMillis()
+                val filas=if(almacen.activo) almacenesDao.desactivar(almacen.id,ahora) else almacenesDao.activar(almacen.id,ahora)
+                check(filas==1); _mensaje.value=if(almacen.activo) "Almacén desactivado." else "Almacén activado."
+            } catch(e:Exception){ _mensaje.value=e.message ?: "No se pudo cambiar el estado del almacén." }
+        }
+    }
+    fun editarConcepto(concepto:ConceptoInventarioEntity, descripcion:String) {
+        viewModelScope.launch {
+            try {
+                require(descripcion.isNotBlank()) { "Escribe la descripción." }
+                conceptosDao.actualizar(concepto.copy(descripcion=descripcion.trim(),actualizadoEn=System.currentTimeMillis()))
+                _mensaje.value="Concepto actualizado; su categoría histórica se conserva."
+            } catch(e:Exception){ _mensaje.value=e.message ?: "No se pudo actualizar el concepto." }
+        }
+    }
+    fun cambiarEstadoConcepto(concepto:ConceptoInventarioEntity) {
+        viewModelScope.launch {
+            try {
+                val ahora=System.currentTimeMillis()
+                val filas=if(concepto.activo) conceptosDao.desactivar(concepto.id,ahora) else conceptosDao.activar(concepto.id,ahora)
+                check(filas==1); _mensaje.value=if(concepto.activo) "Concepto desactivado." else "Concepto activado."
+            } catch(e:Exception){ _mensaje.value=e.message ?: "No se pudo cambiar el estado del concepto." }
+        }
+    }
+
+    fun crearProducto(codigo: String, nombre: String, unidad: String, permiteFraccion: Boolean, cuentaId: Long) {
         viewModelScope.launch {
             try {
                 require(codigo.isNotBlank() && nombre.isNotBlank() && unidad.isNotBlank()) {
                     "Completa el código, nombre y unidad de medida."
+                }
+                val cuenta = requireNotNull(cuentaDao.obtener(cuentaId)) { "Selecciona una cuenta contable válida." }
+                require(cuenta.activa && cuenta.aceptaMovimientos) {
+                    "La cuenta seleccionada está inactiva o no admite movimientos."
                 }
                 productosDao.insertar(
                     ProductoEntity(
@@ -125,6 +273,7 @@ class InventariosViewModel @Inject constructor(
                         nombre = nombre.trim(),
                         unidadMedida = unidad.trim(),
                         permiteFraccion = permiteFraccion,
+                        cuentaContableId = cuentaId,
                         creadoEn = System.currentTimeMillis()
                     )
                 )
@@ -160,12 +309,20 @@ class InventariosViewModel @Inject constructor(
 
     fun registrarMovimiento(
         tipo: String,
+        conceptoId: Long?,
         lineas: List<LineaMovimientoFormulario>,
         origenId: Long?,
-        destinoId: Long?
+        destinoId: Long?,
+        numeroControl: String
     ) {
         viewModelScope.launch {
             try {
+                require(numeroControl.isNotBlank()) { "Escribe el número de control del movimiento." }
+                require(numeroControl.trim().length <= 64) { "El número de control no puede superar 64 caracteres." }
+                require(conceptoId != null) { "Selecciona un concepto para el movimiento." }
+                require(conceptos.value.any { it.id == conceptoId && it.activo && it.categoria == tipo }) {
+                    "El concepto seleccionado no está activo o no corresponde a esta operación."
+                }
                 require(lineas.isNotEmpty()) { "Agrega al menos un producto al movimiento." }
                 val lineasNuevas = lineas.mapIndexed { index, linea ->
                     val productoId = requireNotNull(linea.productoId) {
@@ -173,26 +330,28 @@ class InventariosViewModel @Inject constructor(
                     }
                     val ficha = productos.value.firstOrNull { it.id == productoId }
                         ?: throw IllegalArgumentException("Línea ${index + 1}: el producto ya no está disponible.")
-                    val cantidadMilli = BigDecimal(linea.cantidad.replace(',', '.'))
-                        .multiply(BigDecimal(1_000))
-                        .setScale(0, RoundingMode.UNNECESSARY)
-                        .longValueExact()
-                    require(cantidadMilli > 0L) {
-                        "Línea ${index + 1}: la cantidad debe ser mayor que cero."
-                    }
-                    require(ficha.permiteFraccion || cantidadMilli % 1_000L == 0L) {
+                    val cantidadE5 = InventarioPrecision.cantidadEscalada(
+                        BigDecimal(linea.cantidad.replace(',', '.'))
+                    )
+                    require(ficha.permiteFraccion || cantidadE5 % InventarioPrecision.QUANTITY_SCALE == 0L) {
                         "Línea ${index + 1}: este producto solo admite cantidades enteras."
                     }
-                    val costoCentavos = if (tipo == "ENTRADA" || tipo == "AJUSTE_POSITIVO") {
+                    val valorTotalCentavos = if (tipo == "ENTRADA" || tipo == "AJUSTE_POSITIVO") {
                         BigDecimal(linea.costo.replace(',', '.'))
                             .multiply(BigDecimal(100))
-                            .setScale(0, RoundingMode.UNNECESSARY)
+                            .setScale(0, RoundingMode.HALF_UP)
                             .longValueExact()
-                    } else 0L
-                    require(costoCentavos >= 0L) {
-                        "Línea ${index + 1}: el costo no puede ser negativo."
+                    } else null
+                    require(valorTotalCentavos == null || valorTotalCentavos >= 0L) {
+                        "Línea ${index + 1}: el valor total no puede ser negativo."
                     }
-                    NuevaLineaMovimiento(productoId, cantidadMilli, costoCentavos)
+                    NuevaLineaMovimiento(
+                        productoId = productoId,
+                        cantidadMilli = cantidadE5 / 100L,
+                        costoUnitarioCentavos = 0L,
+                        cantidadE5 = cantidadE5,
+                        valorTotalCentavos = valorTotalCentavos
+                    )
                 }
                 require(lineasNuevas.map { it.productoId }.distinct().size == lineasNuevas.size) {
                     "No repitas un producto en el mismo movimiento; consolida sus cantidades."
@@ -200,9 +359,13 @@ class InventariosViewModel @Inject constructor(
                 movimientosDao.registrar(
                     NuevoMovimientoInventario(
                         tipo = tipo,
-                        fecha = LocalDate.now().toEpochDay(),
+                        fecha = requireNotNull(_fechaOperativa.value) {
+                            "La fecha operativa todavía se está inicializando. Inténtalo de nuevo."
+                        },
                         almacenOrigenId = origenId,
                         almacenDestinoId = destinoId,
+                        conceptoId = conceptoId,
+                        numeroControl = numeroControl.trim(),
                         lineas = lineasNuevas
                     )
                 )
@@ -210,6 +373,165 @@ class InventariosViewModel @Inject constructor(
             } catch (e: Exception) {
                 _mensaje.value = e.message?.takeIf { it.isNotBlank() }
                     ?: "No se pudo registrar el movimiento."
+            }
+        }
+    }
+
+
+    fun consultarExistenciasHistoricas(fechaCorte: Long, almacenId: Long?) {
+        viewModelScope.launch {
+            try {
+                require(fechaCorte <= LocalDate.now().toEpochDay()) {
+                    "La fecha de corte no puede superar el día actual."
+                }
+                val actuales = existenciasDao.observarTodas().first()
+                // El ledger viene ordenado de más reciente a más antiguo. Partimos del saldo
+                // actual y revertimos cada operación posterior a la fecha de corte.
+                val ledger = movimientosDao.obtenerTodosConDetalles()
+                val cantidades = mutableMapOf<Pair<Long, Long>, Long>()
+                val costosMicro = mutableMapOf<Pair<Long, Long>, Long>()
+                val minimos = mutableMapOf<Pair<Long, Long>, Long>()
+                val claves = linkedSetOf<Pair<Long, Long>>()
+
+                actuales.forEach { fila ->
+                    val clave = fila.productoId to fila.almacenId
+                    cantidades[clave] = if (fila.cantidadE5 != 0L) fila.cantidadE5
+                        else Math.multiplyExact(fila.cantidadMilli, 100L)
+                    val costoActual = if (fila.costoPromedioMicroCentavos != 0L) {
+                        fila.costoPromedioMicroCentavos
+                    } else {
+                        Math.multiplyExact(fila.costoPromedioCentavos, 1_000_000L)
+                    }
+                    costosMicro[clave] = costoActual
+                    minimos[clave] = fila.minimoE5
+                    claves += clave
+                }
+
+                fun costoRegistrado(detalle: com.contamovil.core.database.entity.DetalleMovimientoInventarioEntity): Long =
+                    if (detalle.costoUnitarioMicroCentavos != 0L) detalle.costoUnitarioMicroCentavos
+                    else Math.multiplyExact(detalle.costoUnitarioCentavos, 1_000_000L)
+
+                fun revertirEntrada(clave: Pair<Long, Long>, cantidad: Long, costoEntrada: Long) {
+                    val cantidadPosterior = cantidades[clave] ?: 0L
+                    val cantidadAnterior = Math.subtractExact(cantidadPosterior, cantidad)
+                    require(cantidadAnterior >= 0L) {
+                        "El historial de existencias contiene una entrada que no puede revertirse."
+                    }
+                    val costoPosterior = costosMicro[clave] ?: 0L
+                    val costoAnterior = if (cantidadAnterior == 0L) {
+                        0L
+                    } else {
+                        val valorPosterior = BigInteger.valueOf(cantidadPosterior)
+                            .multiply(BigInteger.valueOf(costoPosterior))
+                        val valorEntrada = BigInteger.valueOf(cantidad)
+                            .multiply(BigInteger.valueOf(costoEntrada))
+                        val valorAnterior = valorPosterior.subtract(valorEntrada)
+                        require(valorAnterior.signum() >= 0) {
+                            "No se pudo reconstruir el costo histórico de una entrada."
+                        }
+                        val divisor = BigInteger.valueOf(cantidadAnterior)
+                        val partes = valorAnterior.divideAndRemainder(divisor)
+                        (if (partes[1].shiftLeft(1) >= divisor) partes[0].add(BigInteger.ONE)
+                        else partes[0]).longValueExact()
+                    }
+                    cantidades[clave] = cantidadAnterior
+                    costosMicro[clave] = costoAnterior
+                }
+
+                fun revertirSalida(clave: Pair<Long, Long>, cantidad: Long, costoMovimiento: Long) {
+                    val cantidadPosterior = cantidades[clave] ?: 0L
+                    cantidades[clave] = Math.addExact(cantidadPosterior, cantidad)
+                    // Si la salida agotó el saldo, el costo promedio actual quedó en cero;
+                    // el detalle conserva el costo que tenía el almacén antes de agotarse.
+                    if (cantidadPosterior == 0L) costosMicro[clave] = costoMovimiento
+                }
+
+                ledger.forEach { registro ->
+                    val mov = registro.movimiento
+                    registro.detalles.forEach { detalle ->
+                        val cantidad = if (detalle.cantidadE5 != 0L) detalle.cantidadE5
+                            else Math.multiplyExact(detalle.cantidadMilli, 100L)
+                        val costo = costoRegistrado(detalle)
+                        when (mov.tipo) {
+                            "ENTRADA", "AJUSTE_POSITIVO" -> mov.almacenDestinoId?.let {
+                                claves += detalle.productoId to it
+                            }
+                            "SALIDA", "AJUSTE_NEGATIVO" -> mov.almacenOrigenId?.let {
+                                claves += detalle.productoId to it
+                            }
+                            "TRANSFERENCIA" -> {
+                                mov.almacenOrigenId?.let { claves += detalle.productoId to it }
+                                mov.almacenDestinoId?.let { claves += detalle.productoId to it }
+                            }
+                        }
+                        if (mov.fecha <= fechaCorte) return@forEach
+                        when (mov.tipo) {
+                            "ENTRADA", "AJUSTE_POSITIVO" -> {
+                                val destino = requireNotNull(mov.almacenDestinoId)
+                                revertirEntrada(detalle.productoId to destino, cantidad, costo)
+                            }
+                            "SALIDA", "AJUSTE_NEGATIVO" -> {
+                                val origen = requireNotNull(mov.almacenOrigenId)
+                                revertirSalida(detalle.productoId to origen, cantidad, costo)
+                            }
+                            "TRANSFERENCIA" -> {
+                                val origen = requireNotNull(mov.almacenOrigenId)
+                                val destino = requireNotNull(mov.almacenDestinoId)
+                                revertirSalida(detalle.productoId to origen, cantidad, costo)
+                                revertirEntrada(detalle.productoId to destino, cantidad, costo)
+                            }
+                        }
+                    }
+                }
+
+                val productosPorId = productos.value.associateBy { it.id }
+                val almacenesPorId = almacenes.value.associateBy { it.id }
+                _existenciasHistoricas.value = claves.asSequence()
+                    .filter { almacenId == null || it.second == almacenId }
+                    .mapNotNull { clave ->
+                        val cantidad = cantidades[clave] ?: 0L
+                        if (cantidad <= 0L) return@mapNotNull null
+                        val producto = productosPorId[clave.first] ?: return@mapNotNull null
+                        val almacen = almacenesPorId[clave.second] ?: return@mapNotNull null
+                        ExistenciaHistorica(
+                            productoId = producto.id,
+                            codigo = producto.codigo,
+                            producto = producto.nombre,
+                            unidadMedida = producto.unidadMedida,
+                            almacenId = almacen.id,
+                            almacen = almacen.nombre,
+                            cantidadE5 = cantidad,
+                            minimoE5 = minimos[clave] ?: 0L,
+                            costoPromedioMicroCentavos = costosMicro[clave] ?: 0L
+                        )
+                    }
+                    .sortedWith(compareBy<ExistenciaHistorica> { it.almacen.lowercase() }.thenBy { it.producto.lowercase() })
+                    .toList()
+            } catch (e: Exception) {
+                _existenciasHistoricas.value = emptyList()
+                _mensaje.value = e.message?.takeIf { it.isNotBlank() }
+                    ?: "No se pudieron reconstruir las existencias para esa fecha."
+            }
+        }
+    }
+
+    fun crearConcepto(categoria: String, descripcion: String) {
+        viewModelScope.launch {
+            try {
+                val categorias = setOf("ENTRADA", "SALIDA", "AJUSTE_POSITIVO", "AJUSTE_NEGATIVO", "TRANSFERENCIA")
+                require(categoria in categorias) { "Selecciona una categoría válida." }
+                require(descripcion.isNotBlank()) { "Escribe la descripción del concepto." }
+                conceptosDao.insertar(
+                    ConceptoInventarioEntity(
+                        categoria = categoria,
+                        descripcion = descripcion.trim(),
+                        creadoEn = System.currentTimeMillis()
+                    )
+                )
+                _mensaje.value = "Concepto registrado."
+            } catch (e: Exception) {
+                _mensaje.value = e.message?.takeIf { it.isNotBlank() }
+                    ?: "No se pudo registrar el concepto. Comprueba que no esté repetido."
             }
         }
     }
@@ -286,19 +608,18 @@ class InventariosViewModel @Inject constructor(
     fun actualizarMinimo(productoId: Long, almacenId: Long, valor: String) {
         viewModelScope.launch {
             try {
-                val minimo = BigDecimal(valor.replace(',', '.'))
-                    .multiply(BigDecimal(1_000))
+                val minimoE5 = BigDecimal(valor.replace(',', '.'))
+                    .multiply(BigDecimal(InventarioPrecision.QUANTITY_SCALE))
                     .setScale(0, RoundingMode.UNNECESSARY)
                     .longValueExact()
-                require(minimo >= 0L) { "El mínimo no puede ser negativo." }
+                require(minimoE5 >= 0L) { "El mínimo no puede ser negativo." }
                 existenciasDao.actualizarMinimo(
-                    productoId, almacenId, minimo, System.currentTimeMillis()
+                    productoId, almacenId, minimoE5, minimoE5 / 100L, System.currentTimeMillis()
                 ).also { filas ->
                     check(filas == 1) { "No se encontró el saldo que deseas actualizar." }
                 }
                 _mensaje.value = "Mínimo de existencias actualizado."
-            } catch (e: Exception) {
-                _mensaje.value = e.message?.takeIf { it.isNotBlank() }
+            } catch (e: Exception) {                _mensaje.value = e.message?.takeIf { it.isNotBlank() }
                     ?: "No se pudo actualizar el mínimo."
             }
         }
@@ -311,6 +632,7 @@ fun InventariosScreen(
     onVolverPanel: (() -> Unit)? = null,
     vm: InventariosViewModel = hiltViewModel()
 ) {
+    val cuentas by vm.cuentas.collectAsState()
     val productos by vm.productos.collectAsState()
     val almacenes by vm.almacenes.collectAsState()
     val existencias by vm.existencias.collectAsState()
@@ -320,85 +642,175 @@ fun InventariosScreen(
     val listasPrecios by vm.listasPrecios.collectAsState()
     val precios by vm.precios.collectAsState()
     val mensaje by vm.mensaje.collectAsState()
+    val fechaOperativa by vm.fechaOperativa.collectAsState()
+    val conceptos by vm.conceptos.collectAsState()
+    val movimientoDetalle by vm.movimientoDetalle.collectAsState()
     var pestana by rememberSaveable { mutableStateOf("Resumen") }
+    var configuracionPestana by rememberSaveable { mutableStateOf("Inicio") }
+    val context = LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(context) { PdfPreferencias.cargar(context) }
+    var mostrarCincoDecimales by rememberSaveable { mutableStateOf(context.getSharedPreferences("inventario_formato", android.content.Context.MODE_PRIVATE).getBoolean("mostrar_cinco", true)) }
     var dialogoProducto by rememberSaveable { mutableStateOf(false) }
     var dialogoAlmacen by rememberSaveable { mutableStateOf(false) }
     var dialogoMovimiento by rememberSaveable { mutableStateOf(false) }
     var dialogoCliente by rememberSaveable { mutableStateOf(false) }
     var dialogoListaPrecio by rememberSaveable { mutableStateOf(false) }
     var dialogoPrecio by rememberSaveable { mutableStateOf(false) }
+    var dialogoConcepto by rememberSaveable { mutableStateOf(false) }
     var editarMinimo by remember { mutableStateOf<com.contamovil.core.database.dao.ExistenciaResumen?>(null) }
+    var productoEnEdicion by remember { mutableStateOf<ProductoEntity?>(null) }
+    var almacenEnEdicion by remember { mutableStateOf<AlmacenEntity?>(null) }
+    var conceptoEnEdicion by remember { mutableStateOf<ConceptoInventarioEntity?>(null) }
+
+    InventarioFormato.mostrarCincoDecimales = mostrarCincoDecimales
+
+    val pestanas = listOf("Resumen", "Movimientos", "Existencias", "Configuración")
+    val descripcionesPestana = mapOf(
+        "Resumen" to "Indicadores generales, productos, almacenes y alertas de existencias.",
+        "Movimientos" to "Registra entradas, salidas, ajustes y transferencias; consulta el historial.",
+        "Existencias" to "Consulta saldos por almacén y fecha, y genera informes valorizados en PDF.",
+        "Configuración" to "Administra productos, almacenes, conceptos y preferencias de cantidades."
+    )
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+            Column {
+                if (onVolverPanel != null) {
+                    androidx.compose.material3.Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 1.dp
                     ) {
-                        androidx.compose.material3.Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer
+                        Row(
+                            modifier = Modifier.fillMaxWidth().height(50.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                         ) {
-                            ContaMovilIcon(
-                                "inventory",
-                                modifier = Modifier.padding(9.dp).size(24.dp),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                secondaryTint = MaterialTheme.colorScheme.secondary,
-                                contentDescription = "Inventarios"
-                            )
-                        }
-                        Column {
+                            TextButton(onClick = onVolverPanel) {
+                                ContaMovilIcon(
+                                    "back",
+                                    modifier = Modifier.size(19.dp),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    contentDescription = "Volver a módulos"
+                                )
+                            }
                             Text(
                                 "Inventarios",
-                                modifier = Modifier.semantics { heading() },
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.SemiBold
                             )
-                            Text(
-                                "Control de existencias",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                },
-                navigationIcon = {
-                    onVolverPanel?.let { volver ->
-                        TextButton(onClick = volver) {
-                            ContaMovilIcon(
-                                "back",
-                                modifier = Modifier.size(19.dp),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Text("Volver")
                         }
                     }
                 }
-            )
+                TabRow(
+                    selectedTabIndex = pestanas.indexOf(pestana),
+                    modifier = Modifier.fillMaxWidth().height(88.dp),
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.primary,
+                    divider = {
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                        )
+                    }
+                ) {
+                    pestanas.forEach { item ->
+                        Tab(
+                            selected = pestana == item,
+                            onClick = { pestana = item },
+                            selectedContentColor = MaterialTheme.colorScheme.primary,
+                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            icon = {
+                                ContaMovilIcon(
+                                    when (item) {
+                                        "Resumen" -> "analytics"
+                                        "Movimientos" -> "refresh"
+                                        "Existencias" -> "inventory"
+                                        else -> "settings"
+                                    },
+                                    modifier = Modifier.size(23.dp),
+                                    tint = if (pestana == item) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    secondaryTint = MaterialTheme.colorScheme.secondary,
+                                    contentDescription = null
+                                )
+                            },
+                            text = {
+                                Text(
+                                    item,
+                                    fontWeight = if (pestana == item) FontWeight.Bold else FontWeight.Medium,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1
+                                )
+                            }
+                        )
+                    }
+                }
+            }
         }
     ) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding),
+            Modifier.fillMaxSize().padding(padding).pointerInput(pestana) {
+                var desplazamiento = 0f
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { change, dragAmount -> desplazamiento += dragAmount; change.consume() },
+                    onDragEnd = {
+                        if (desplazamiento <= -64f) pestana = when (pestana) {
+                            "Resumen" -> "Movimientos"
+                            "Movimientos" -> "Existencias"
+                            "Existencias" -> "Configuración"
+                            else -> "Configuración"
+                        } else if (desplazamiento >= 64f) pestana = when (pestana) {
+                            "Configuración" -> "Existencias"
+                            "Existencias" -> "Movimientos"
+                            "Movimientos" -> "Resumen"
+                            else -> "Resumen"
+                        }
+                    }
+                )
+            },
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            val pestanas = listOf("Resumen", "Productos", "Almacenes", "Existencias", "Movimientos", "Clientes", "Precios")
-            ScrollableTabRow(
-                selectedTabIndex = pestanas.indexOf(pestana),
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.primary,
-                edgePadding = 16.dp
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                pestanas.forEach { item ->
-                    Tab(
-                        selected = pestana == item,
-                        onClick = { pestana = item },
-                        text = {
-                            Text(
-                                item,
-                                fontWeight = if (pestana == item) FontWeight.Bold else FontWeight.Medium
-                            )
-                        }
+                androidx.compose.material3.Surface(
+                    modifier = Modifier.size(52.dp),
+                    shape = RoundedCornerShape(15.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    androidx.compose.foundation.layout.Box(
+                        contentAlignment = androidx.compose.ui.Alignment.Center
+                    ) {
+                        ContaMovilIcon(
+                            when (pestana) {
+                                "Resumen" -> "analytics"
+                                "Movimientos" -> "refresh"
+                                "Existencias" -> "inventory"
+                                else -> "settings"
+                            },
+                            modifier = Modifier.size(29.dp),
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            secondaryTint = MaterialTheme.colorScheme.primary,
+                            contentDescription = null
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        pestana,
+                        modifier = Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                    Text(
+                        descripcionesPestana[pestana].orEmpty(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2
                     )
                 }
             }
@@ -407,32 +819,110 @@ fun InventariosScreen(
                     productos.size, almacenes.size, existencias.size, bajoMinimo.size,
                     existencias, onMovimiento = { dialogoMovimiento = true }
                 )
-                "Productos" -> CatalogoProductos(
-                    productos, onAgregar = { dialogoProducto = true }
+                "Movimientos" -> MovimientosOperativosScreen(
+                    movimientos = movimientos,
+                    fechaOperativa = fechaOperativa,
+                    onCambiarFecha = vm::avanzarFechaOperativa,
+                    onNuevoMovimiento = { dialogoMovimiento = true },
+                    onAbrirDetalle = vm::abrirDetalleMovimiento
                 )
-                "Almacenes" -> CatalogoAlmacenes(
-                    almacenes, onAgregar = { dialogoAlmacen = true }
+                "Existencias" -> ExistenciasHistoricasScreen(
+                    almacenes = almacenes,
+                    existenciasActuales = existencias,
+                    onEditarMinimo = { editarMinimo = it },
+                    vm = vm
                 )
-                "Existencias" -> ExistenciasScreen(
-                    existencias, onEditarMinimo = { editarMinimo = it }
-                )
-                "Clientes" -> ClientesScreen(clientes, onAgregar = { dialogoCliente = true })
-                "Precios" -> PreciosScreen(
-                    listasPrecios, precios, productos,
-                    onNuevaLista = { dialogoListaPrecio = true },
-                    onNuevoPrecio = { dialogoPrecio = true }
-                )
-                else -> HistorialMovimientos(movimientos)
+                "Configuración" -> {
+                    val opciones = listOf(
+                        Triple("Productos", "inventory", "Catálogo, unidades y cuentas contables."),
+                        Triple("Almacenes", "warehouse", "Administra ubicaciones y estados de almacén."),
+                        Triple("Conceptos", "document", "Define las categorías de las operaciones."),
+                        Triple("Formato", "palette", "Preferencias de presentación de cantidades.") ,
+                        Triple("PDF", "document", "Plantilla, papel, orientación y datos empresariales del informe.")
+                    )
+                    if (configuracionPestana == "Inicio") {
+                        LazyColumn(
+                            Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            items(opciones, key = { it.first }) { (titulo, icono, descripcion) ->
+                                ContaMovilRikkaCard(
+                                    modifier = Modifier.fillMaxWidth().clickable { configuracionPestana = titulo },
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                                ) {
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(16.dp),
+                                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                    ) {
+                                        ContaMovilIcon(
+                                            icono,
+                                            modifier = Modifier.size(25.dp),
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            secondaryTint = MaterialTheme.colorScheme.secondary
+                                        )
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                            Text(descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                        ContaMovilIcon("chevron-right", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Column(Modifier.fillMaxSize()) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                            ) {
+                                TextButton(onClick = { configuracionPestana = "Inicio" }) {
+                                    ContaMovilIcon("back", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                                    Spacer(Modifier.size(6.dp))
+                                    Text("Configuración")
+                                }
+                                Text(" / $configuracionPestana", fontWeight = FontWeight.SemiBold)
+                            }
+                            when (configuracionPestana) {
+                                "Productos" -> CatalogoProductos(productos, cuentas, onAgregar = { dialogoProducto = true }, onEditar = { productoEnEdicion = it }, onCambiarEstado = vm::cambiarEstadoProducto)
+                                "Almacenes" -> CatalogoAlmacenes(almacenes, onAgregar = { dialogoAlmacen = true }, onEditar = { almacenEnEdicion = it }, onCambiarEstado = vm::cambiarEstadoAlmacen)
+                                "Conceptos" -> ConceptosInventarioScreen(
+                                    conceptos = conceptos,
+                                    onAgregar = { dialogoConcepto = true },
+                                    onEditar = { conceptoEnEdicion = it },
+                                    onCambiarEstado = vm::cambiarEstadoConcepto
+                                )
+                                "PDF" -> PreferenciasPdfInventarioScreen()
+                                "Formato" -> FormatoInventarioScreen(mostrarCincoDecimales) { valor ->
+                                    mostrarCincoDecimales = valor
+                                    context.getSharedPreferences("inventario_formato", android.content.Context.MODE_PRIVATE)
+                                        .edit().putBoolean("mostrar_cinco", valor).apply()
+                                }
+                                else -> configuracionPestana = "Inicio"
+                            }
+                        }
+                    }
+                }
             }
         }
     }
 
     if (dialogoProducto) {
         ProductoDialog(
+            cuentas = cuentas.filter { it.activa && it.aceptaMovimientos },
             onCerrar = { dialogoProducto = false },
-            onGuardar = { codigo, nombre, unidad, fraccion ->
-                vm.crearProducto(codigo, nombre, unidad, fraccion)
+            onGuardar = { codigo, nombre, unidad, fraccion, cuentaId ->
+                vm.crearProducto(codigo, nombre, unidad, fraccion, cuentaId)
                 dialogoProducto = false
+            }
+        )
+    }
+    if (dialogoConcepto) {
+        ConceptoInventarioDialog(
+            onCerrar = { dialogoConcepto = false },
+            onGuardar = { categoria, descripcion ->
+                vm.crearConcepto(categoria, descripcion)
+                dialogoConcepto = false
             }
         )
     }
@@ -445,6 +935,23 @@ fun InventariosScreen(
             }
         )
     }
+
+    productoEnEdicion?.let { producto ->
+        EditarProductoDialog(producto, onCerrar = { productoEnEdicion = null }) { codigo, nombre, unidad, fraccion ->
+            vm.editarProducto(producto, codigo, nombre, unidad, fraccion); productoEnEdicion = null
+        }
+    }
+    almacenEnEdicion?.let { almacen ->
+        EditarAlmacenDialog(almacen, onCerrar = { almacenEnEdicion = null }) { codigo, nombre, ubicacion ->
+            vm.editarAlmacen(almacen, codigo, nombre, ubicacion); almacenEnEdicion = null
+        }
+    }
+    conceptoEnEdicion?.let { concepto ->
+        EditarConceptoDialog(concepto, onCerrar = { conceptoEnEdicion = null }) { descripcion ->
+            vm.editarConcepto(concepto, descripcion); conceptoEnEdicion = null
+        }
+    }
+
     if (editarMinimo != null) {
         editarMinimo?.let { fila ->
             MinimoDialog(
@@ -461,9 +968,10 @@ fun InventariosScreen(
         MovimientoDialog(
             productos = productos.filter { it.activo },
             almacenes = almacenes.filter { it.activo },
+            conceptos = conceptos.filter { it.activo },
             onCerrar = { dialogoMovimiento = false },
-            onGuardar = { tipo, lineas, origen, destino ->
-                vm.registrarMovimiento(tipo, lineas, origen, destino)
+            onGuardar = { tipo, conceptoId, lineas, origen, destino, numeroControl ->
+                vm.registrarMovimiento(tipo, conceptoId, lineas, origen, destino, numeroControl)
                 dialogoMovimiento = false
             }
         )
@@ -507,6 +1015,15 @@ fun InventariosScreen(
             }
         )
     }
+    movimientoDetalle?.let { detalle ->
+        MovimientoDetalleDialog(
+            detalle = detalle,
+            productos = productos,
+            almacenes = almacenes,
+            conceptos = conceptos,
+            onCerrar = vm::cerrarDetalleMovimiento
+        )
+    }
 }
 
 @Composable
@@ -519,17 +1036,17 @@ private fun ResumenInventario(
     onMovimiento: () -> Unit
 ) {
     LazyColumn(
-        Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.fillMaxSize().padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            Card(
+            ContaMovilRikkaCard(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
-                shape = RoundedCornerShape(22.dp)
+                shape = RoundedCornerShape(14.dp)
             ) {
                 Column(
-                    Modifier.fillMaxWidth().padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    Modifier.fillMaxWidth().padding(13.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Row(
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
@@ -560,7 +1077,7 @@ private fun ResumenInventario(
                         color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.88f),
                         style = MaterialTheme.typography.bodyMedium
                     )
-                    androidx.compose.material3.Button(
+                    Button(
                         onClick = onMovimiento,
                         modifier = Modifier.fillMaxWidth(),
                         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
@@ -593,15 +1110,16 @@ private fun ResumenInventario(
             }
         }
         item {
-            val valorEnMilicentavos = existencias.fold(BigInteger.ZERO) { total, fila ->
+            val valorNumerador = existencias.fold(BigInteger.ZERO) { total, fila ->
                 total.add(
-                    BigInteger.valueOf(fila.cantidadMilli)
-                        .multiply(BigInteger.valueOf(fila.costoPromedioCentavos))
+                    BigInteger.valueOf(fila.cantidadE5)
+                        .multiply(BigInteger.valueOf(fila.costoPromedioMicroCentavos))
                 )
             }
-            val valorInventario = valorEnMilicentavos
-                .add(BigInteger.valueOf(500L))
-                .divide(BigInteger.valueOf(1_000L))
+            val divisor = BigInteger.valueOf(InventarioPrecision.QUANTITY_SCALE)
+                .multiply(BigInteger.valueOf(InventarioPrecision.MICRO_CENTAVOS_PER_CENTAVO))
+            val partes = valorNumerador.divideAndRemainder(divisor)
+            val valorInventario = (if (partes[1].shiftLeft(1) >= divisor) partes[0].add(BigInteger.ONE) else partes[0])
                 .longValueExact()
             IndicadorInventario(
                 "Valoración estimada",
@@ -630,9 +1148,9 @@ private fun IndicadorInventario(
     modifier: Modifier = Modifier,
     alerta: Boolean = false
 ) {
-    Card(
+    ContaMovilRikkaCard(
         modifier = modifier,
-        shape = RoundedCornerShape(17.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (alerta) MaterialTheme.colorScheme.errorContainer
                 else MaterialTheme.colorScheme.surface
@@ -674,15 +1192,18 @@ private fun IndicadorInventario(
 @Composable
 private fun CatalogoProductos(
     productos: List<ProductoEntity>,
-    onAgregar: () -> Unit
+    cuentas: List<CuentaEntity>,
+    onAgregar: () -> Unit,
+    onEditar: (ProductoEntity) -> Unit,
+    onCambiarEstado: (ProductoEntity) -> Unit
 ) {
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().padding(12.dp)) {
         Button(onClick = onAgregar, modifier = Modifier.fillMaxWidth()) { Text("Nuevo producto") }
         Spacer(Modifier.height(10.dp))
         if (productos.isEmpty()) TextoVacio("Registra el catálogo de productos para comenzar.")
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(productos, key = { it.id }) { producto ->
-                Card(
+                ContaMovilRikkaCard(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.medium,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -692,9 +1213,19 @@ private fun CatalogoProductos(
                             fontWeight = FontWeight.SemiBold)
                         Text("${producto.codigo} · ${producto.unidadMedida}",
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(if (producto.activo) "Activo" else "Inactivo",
-                            style = MaterialTheme.typography.labelSmall,
+                        val cuenta = cuentas.firstOrNull { it.id == producto.cuentaContableId }
+                        Text(
+                            cuenta?.let { "Cuenta: ${it.codigo} · ${it.nombre}" }
+                                ?: "Cuenta contable pendiente de asignar",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(if (producto.activo) "Activo" else "Inactivo", style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { onEditar(producto) }) { Text("Editar") }
+                            TextButton(onClick = { onCambiarEstado(producto) }) { Text(if(producto.activo) "Desactivar" else "Activar") }
+                        }
                     }
                 }
             }
@@ -705,7 +1236,9 @@ private fun CatalogoProductos(
 @Composable
 private fun CatalogoAlmacenes(
     almacenes: List<AlmacenEntity>,
-    onAgregar: () -> Unit
+    onAgregar: () -> Unit,
+    onEditar: (AlmacenEntity) -> Unit,
+    onCambiarEstado: (AlmacenEntity) -> Unit
 ) {
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Button(onClick = onAgregar, modifier = Modifier.fillMaxWidth()) { Text("Nuevo almacén") }
@@ -713,15 +1246,18 @@ private fun CatalogoAlmacenes(
         if (almacenes.isEmpty()) TextoVacio("Registra al menos un almacén para controlar las existencias.")
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(almacenes, key = { it.id }) { almacen ->
-                Card(Modifier.fillMaxWidth()) {
+                ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(almacen.nombre, style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold)
                         Text("${almacen.codigo} · ${almacen.ubicacion ?: "Sin ubicación"}",
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(if (almacen.activo) "Activo" else "Inactivo",
-                            style = MaterialTheme.typography.labelSmall,
+                        Text(if (almacen.activo) "Activo" else "Inactivo", style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { onEditar(almacen) }) { Text("Editar") }
+                            TextButton(onClick = { onCambiarEstado(almacen) }) { Text(if(almacen.activo) "Desactivar" else "Activar") }
+                        }
                     }
                 }
             }
@@ -742,10 +1278,10 @@ private fun ExistenciasScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(existencias, key = { "${it.productoId}-${it.almacenId}" }) { fila ->
-                Card(Modifier.fillMaxWidth()) {
+                ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
                     Column(
-                        Modifier.fillMaxWidth().padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        Modifier.fillMaxWidth().padding(11.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         ExistenciaCard(fila)
                         OutlinedButton(
@@ -766,7 +1302,7 @@ private fun MinimoDialog(
     onGuardar: (String) -> Unit
 ) {
     var valor by rememberSaveable(existencia.productoId, existencia.almacenId) {
-        mutableStateOf(cantidadTexto(existencia.minimoMilli))
+        mutableStateOf(cantidadTextoE5(existencia.minimoE5))
     }
     ContaMovilDialog(
         onDismissRequest = onCerrar,
@@ -798,7 +1334,7 @@ private fun ClientesScreen(
         if (clientes.isEmpty()) TextoVacio("Registra clientes para asociarlos a las operaciones comerciales.")
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(clientes, key = { it.id }) { cliente ->
-                Card(Modifier.fillMaxWidth()) {
+                ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(cliente.nombre, style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold)
@@ -838,7 +1374,7 @@ private fun PreciosScreen(
         item { Text("Listas", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
         if (listas.isEmpty()) item { TextoVacio("Todavía no hay listas de precios.") }
         else items(listas, key = { "lista-${it.id}" }) { lista ->
-            Card(Modifier.fillMaxWidth()) {
+            ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(12.dp)) {
                     Text(lista.nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text("${lista.codigo} · ${lista.moneda}",
@@ -852,7 +1388,7 @@ private fun PreciosScreen(
         else items(precios, key = { "precio-${it.id}" }) { precio ->
             val producto = productos.firstOrNull { it.id == precio.productoId }?.nombre ?: "Producto"
             val lista = listas.firstOrNull { it.id == precio.listaPrecioId }?.nombre ?: "Lista"
-            Card(Modifier.fillMaxWidth()) {
+            ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(producto, fontWeight = FontWeight.SemiBold)
                     Text(lista, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -860,8 +1396,7 @@ private fun PreciosScreen(
                 }
             }
         }
-    }
-}
+    }}
 
 @Composable
 private fun ClienteDialog(
@@ -897,8 +1432,7 @@ private fun ListaPrecioDialog(
         onDismissRequest = onCerrar,
         title = { Text("Nueva lista de precios") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(codigo, { codigo = it }, label = { Text("Código") }, singleLine = true)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {                OutlinedTextField(codigo, { codigo = it }, label = { Text("Código") }, singleLine = true)
                 OutlinedTextField(nombre, { nombre = it }, label = { Text("Nombre") }, singleLine = true)
             }
         },
@@ -942,21 +1476,150 @@ private fun PrecioDialog(
 }
 
 @Composable
+private fun MovimientosOperativosScreen(
+    movimientos: List<com.contamovil.core.database.entity.MovimientoInventarioEntity>,
+    fechaOperativa: Long?,
+    onCambiarFecha: (Long) -> Unit,
+    onNuevoMovimiento: () -> Unit,
+    onAbrirDetalle: (Long) -> Unit
+) {
+    val context = LocalContext.current
+    var busqueda by rememberSaveable { mutableStateOf("") }
+    var filtro by rememberSaveable { mutableStateOf("Todos") }
+    val filtros = listOf("Todos", "Entradas", "Salidas", "Ajustes", "Transferencias")
+    val filtrados = remember(movimientos, busqueda, filtro) {
+        val termino = busqueda.trim().lowercase()
+        movimientos.filter { movimiento ->
+            val tipo = movimiento.tipo
+            val coincideTipo = when (filtro) {
+                "Entradas" -> tipo == "ENTRADA"
+                "Salidas" -> tipo == "SALIDA"
+                "Ajustes" -> tipo.startsWith("AJUSTE")
+                "Transferencias" -> tipo == "TRANSFERENCIA"
+                else -> true
+            }
+            val coincideTexto = termino.isBlank() ||
+                movimiento.numeroControl.orEmpty().lowercase().contains(termino) ||
+                movimiento.numero.toString().contains(termino) ||
+                tipo.replace('_', ' ').lowercase().contains(termino)
+            coincideTipo && coincideTexto
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        ContaMovilRikkaCard(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("FECHA OPERATIVA", style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text(
+                            fechaOperativa?.let { LocalDate.ofEpochDay(it).toString() } ?: "Preparando fecha…",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            val inicial = fechaOperativa ?: LocalDate.now().toEpochDay()
+                            val fecha = LocalDate.ofEpochDay(inicial)
+                            PlatformDatePickerDialog(
+                                context,
+                                { _, year, month, day ->
+                                    onCambiarFecha(LocalDate.of(year, month + 1, day).toEpochDay())
+                                },
+                                fecha.year, fecha.monthValue - 1, fecha.dayOfMonth
+                            ).apply {
+                                datePicker.minDate = inicial * 86_400_000L
+                                datePicker.maxDate = LocalDate.now().toEpochDay() * 86_400_000L
+                            }.show()
+                        },
+                        enabled = fechaOperativa != null
+                    ) { Text("Cambiar") }
+                }
+                Text(
+                    "Los nuevos movimientos utilizarán esta fecha. Solo puede avanzar y nunca superar el día actual.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+        }
+        Button(
+            onClick = onNuevoMovimiento,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            enabled = fechaOperativa != null
+        ) {
+            ContaMovilIcon("add", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onPrimary)
+            Spacer(Modifier.size(8.dp))
+            Text("Nuevo movimiento", fontWeight = FontWeight.SemiBold)
+        }
+        OutlinedTextField(
+            value = busqueda,
+            onValueChange = { busqueda = it },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            singleLine = true,
+            label = { Text("Buscar por control, número o tipo") }
+        )
+        ScrollableTabRow(
+            selectedTabIndex = filtros.indexOf(filtro).coerceAtLeast(0),
+            edgePadding = 12.dp,
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.primary
+        ) {
+            filtros.forEach { opcion ->
+                Tab(
+                    selected = filtro == opcion,
+                    onClick = { filtro = opcion },
+                    text = {
+                        Text(
+                            opcion,
+                            fontWeight = if (filtro == opcion) FontWeight.Bold else FontWeight.Medium
+                        )
+                    }
+                )
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            Text("Historial de movimientos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("${filtrados.size} registros", style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        HistorialMovimientos(filtrados, onAbrirDetalle)
+    }
+}
+
+@Composable
 private fun HistorialMovimientos(
-    movimientos: List<com.contamovil.core.database.entity.MovimientoInventarioEntity>
+    movimientos: List<com.contamovil.core.database.entity.MovimientoInventarioEntity>,
+    onAbrirDetalle: (Long) -> Unit
 ) {
     if (movimientos.isEmpty()) {
         TextoVacio("Los movimientos de entrada, salida, ajustes y transferencias aparecerán aquí.")
     } else {
         LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(movimientos, key = { it.id }) { movimiento ->
-                Card(Modifier.fillMaxWidth()) {
+                ContaMovilRikkaCard(
+                    Modifier.fillMaxWidth().clickable { onAbrirDetalle(movimiento.id) }
+                ) {
                     Row(
                         Modifier.fillMaxWidth().padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("Movimiento #${movimiento.numero}",
+                            Text("Control ${movimiento.numeroControl ?: "—"} · Sec. #${movimiento.numero}",
                                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             Text(movimiento.tipo.replace('_', ' '),
                                 color = MaterialTheme.colorScheme.primary)
@@ -971,21 +1634,103 @@ private fun HistorialMovimientos(
 }
 
 @Composable
+private fun MovimientoDetalleDialog(
+    detalle: MovimientoInventarioConDetalles,
+    productos: List<ProductoEntity>,
+    almacenes: List<AlmacenEntity>,
+    conceptos: List<ConceptoInventarioEntity>,
+    onCerrar: () -> Unit
+) {
+    val movimiento = detalle.movimiento
+    val concepto = conceptos.firstOrNull { it.id == movimiento.conceptoId }?.descripcion ?: "Concepto no disponible"
+    val origen = almacenes.firstOrNull { it.id == movimiento.almacenOrigenId }?.nombre
+    val destino = almacenes.firstOrNull { it.id == movimiento.almacenDestinoId }?.nombre
+    Dialog(
+        onDismissRequest = onCerrar,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        androidx.compose.material3.Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Detalle de operación", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("Control ${movimiento.numeroControl ?: "—"} · Sec. #${movimiento.numero}",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    TextButton(onClick = onCerrar) { Text("Cerrar") }
+                }
+                HorizontalDivider()
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(movimiento.tipo.replace('_', ' '), style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                            Text("Fecha: ${LocalDate.ofEpochDay(movimiento.fecha)}")
+                            Text("Concepto: $concepto")
+                            origen?.let { Text("Almacén de origen: $it") }
+                            destino?.let { Text("Almacén de destino: $it") }
+                            movimiento.referencia?.takeIf { it.isNotBlank() }?.let { Text("Referencia: $it") }
+                            movimiento.observaciones?.takeIf { it.isNotBlank() }?.let { Text("Observaciones: $it") }
+                        }
+                    }
+                    Text("PRODUCTOS DE LA OPERACIÓN", style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    detalle.detalles.forEachIndexed { index, linea ->
+                        val producto = productos.firstOrNull { it.id == linea.productoId }
+                        val cantidadE5 = if (linea.cantidadE5 != 0L) linea.cantidadE5 else linea.cantidadMilli * 100L
+                        ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text("${index + 1}. ${producto?.nombre ?: "Producto no disponible"}",
+                                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text(producto?.codigo ?: "Código no disponible",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall)
+                                Text("Cantidad: ${BigDecimal.valueOf(cantidadE5, 5).stripTrailingZeros().toPlainString()} ${producto?.unidadMedida.orEmpty()}",
+                                    fontWeight = FontWeight.Bold)
+                                Text("Costo unitario aplicado: ${dineroTexto(linea.costoUnitarioCentavos)} CUP",
+                                    style = MaterialTheme.typography.bodySmall)
+                                linea.precioUnitarioCentavos?.let {
+                                    Text("Precio unitario registrado: ${dineroTexto(it)} CUP",
+                                        style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
+                    Text("${detalle.detalles.size} línea(s) de producto",
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun ExistenciaCard(fila: com.contamovil.core.database.dao.ExistenciaResumen) {
-    val bajo = fila.cantidadMilli <= fila.minimoMilli
-    Card(Modifier.fillMaxWidth()) {
+    val bajo = fila.cantidadE5 <= fila.minimoE5
+    ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(fila.producto, style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold)
             Text("${fila.codigo} · ${fila.almacen}",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Text("Disponible: ${cantidadTexto(fila.cantidadMilli)} ${fila.unidadMedida}")
+                Text("Disponible: ${cantidadTextoE5(fila.cantidadE5)} ${fila.unidadMedida}")
                 Text(if (bajo) "Bajo mínimo" else "Normal",
                     color = if (bajo) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelMedium)
             }
-            Text("Mínimo: ${cantidadTexto(fila.minimoMilli)} · Costo medio: ${dineroTexto(fila.costoPromedioCentavos)} CUP",
+            Text("Mínimo: ${cantidadTextoE5(fila.minimoE5)} · Costo medio: ${dineroTexto(InventarioPrecision.costoEnCentavos(fila.costoPromedioMicroCentavos))} CUP",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -1003,13 +1748,15 @@ private fun TextoVacio(texto: String) {
 
 @Composable
 private fun ProductoDialog(
+    cuentas: List<CuentaEntity>,
     onCerrar: () -> Unit,
-    onGuardar: (String, String, String, Boolean) -> Unit
+    onGuardar: (String, String, String, Boolean, Long) -> Unit
 ) {
     var codigo by rememberSaveable { mutableStateOf("") }
     var nombre by rememberSaveable { mutableStateOf("") }
     var unidad by rememberSaveable { mutableStateOf("unidad") }
     var fraccion by rememberSaveable { mutableStateOf(false) }
+    var cuentaId by rememberSaveable { mutableStateOf<Long?>(null) }
     ContaMovilDialog(
         onDismissRequest = onCerrar,
         title = { Text("Nuevo producto") },
@@ -1018,6 +1765,12 @@ private fun ProductoDialog(
                 OutlinedTextField(codigo, { codigo = it }, label = { Text("Código") }, singleLine = true)
                 OutlinedTextField(nombre, { nombre = it }, label = { Text("Nombre") }, singleLine = true)
                 OutlinedTextField(unidad, { unidad = it }, label = { Text("Unidad de medida") }, singleLine = true)
+                SelectorIdInventario(
+                    "Cuenta contable",
+                    cuentas.firstOrNull { it.id == cuentaId }?.let { "${it.codigo} · ${it.nombre}" } ?: "Seleccionar cuenta hoja",
+                    cuentas.map { it.id to "${it.codigo} · ${it.nombre}" },
+                    { cuentaId = it }
+                )
                 Row {
                     TextButton(onClick = { fraccion = !fraccion }) {
                         Text(if (fraccion) "✓ Permite fracciones" else "Permite fracciones")
@@ -1025,7 +1778,7 @@ private fun ProductoDialog(
                 }
             }
         },
-        confirmButton = { Button(onClick = { onGuardar(codigo, nombre, unidad, fraccion) }) { Text("Guardar") } },
+        confirmButton = { Button(onClick = { cuentaId?.let { onGuardar(codigo, nombre, unidad, fraccion, it) } }, enabled = cuentaId != null && codigo.isNotBlank() && nombre.isNotBlank() && unidad.isNotBlank()) { Text("Guardar") } },
         dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } }
     )
 }
@@ -1057,96 +1810,213 @@ private fun AlmacenDialog(
 private fun MovimientoDialog(
     productos: List<ProductoEntity>,
     almacenes: List<AlmacenEntity>,
+    conceptos: List<ConceptoInventarioEntity>,
     onCerrar: () -> Unit,
-    onGuardar: (String, List<LineaMovimientoFormulario>, Long?, Long?) -> Unit
+    onGuardar: (String, Long, List<LineaMovimientoFormulario>, Long?, Long?, String) -> Unit
 ) {
+    val categorias = listOf(
+        "ENTRADA" to "Entrada",
+        "SALIDA" to "Salida",
+        "AJUSTE_POSITIVO" to "Ajuste (+)",
+        "AJUSTE_NEGATIVO" to "Ajuste (-)",
+        "TRANSFERENCIA" to "Transferencia"
+    )
+    var numeroControl by rememberSaveable { mutableStateOf("") }
     var tipo by rememberSaveable { mutableStateOf("ENTRADA") }
+    var conceptoId by rememberSaveable { mutableStateOf<Long?>(null) }
     var origenId by rememberSaveable { mutableStateOf<Long?>(null) }
     var destinoId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val conceptosTipo = conceptos.filter { it.activo && it.categoria == tipo }
+    val conceptoSeleccionado = conceptosTipo.firstOrNull { it.id == conceptoId }
     val lineas = androidx.compose.runtime.remember {
         androidx.compose.runtime.mutableStateListOf(LineaMovimientoFormulario(1))
     }
     var siguienteId by remember { mutableStateOf(2) }
-    ContaMovilDialog(
+    val necesitaOrigen = tipo in setOf("SALIDA", "AJUSTE_NEGATIVO", "TRANSFERENCIA")
+    val necesitaDestino = tipo in setOf("ENTRADA", "AJUSTE_POSITIVO", "TRANSFERENCIA")
+    val puedeRegistrar = numeroControl.isNotBlank() &&
+        conceptoSeleccionado?.activo == true &&
+        (!necesitaOrigen || origenId != null) &&
+        (!necesitaDestino || destinoId != null) &&
+        lineas.isNotEmpty() && lineas.all { it.productoId != null }
+
+    Dialog(
         onDismissRequest = onCerrar,
-        title = { Text("Registrar movimiento") },
-        text = {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                SelectorInventario("Tipo", tipo, listOf(
-                    "ENTRADA", "SALIDA", "AJUSTE_POSITIVO", "AJUSTE_NEGATIVO", "TRANSFERENCIA"
-                ), { tipo = it })
-                if (tipo in setOf("SALIDA", "AJUSTE_NEGATIVO", "TRANSFERENCIA")) {
-                    SelectorIdInventario("Almacén de origen", almacenes.firstOrNull { it.id == origenId }?.nombre
-                        ?: "Seleccionar origen", almacenes.map { it.id to it.nombre }, { origenId = it })
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        androidx.compose.material3.Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Nuevo movimiento", style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold)
+                        Text("Registro operativo · Fecha de la jornada",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    TextButton(onClick = onCerrar) { Text("Cerrar") }
                 }
-                if (tipo in setOf("ENTRADA", "AJUSTE_POSITIVO", "TRANSFERENCIA")) {
-                    SelectorIdInventario("Almacén de destino", almacenes.firstOrNull { it.id == destinoId }?.nombre
-                        ?: "Seleccionar destino", almacenes.map { it.id to it.nombre }, { destinoId = it })
-                }
-                lineas.forEachIndexed { index, linea ->
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text("Producto ${index + 1}", fontWeight = FontWeight.SemiBold)
-                                if (lineas.size > 1) {
-                                    TextButton(onClick = { lineas.removeAt(index) }) { Text("Quitar") }
+                HorizontalDivider()
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("TIPO DE OPERACIÓN", style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    ScrollableTabRow(
+                        selectedTabIndex = categorias.indexOfFirst { it.first == tipo }.coerceAtLeast(0),
+                        edgePadding = 0.dp
+                    ) {
+                        categorias.forEach { (clave, etiqueta) ->
+                            Tab(
+                                selected = tipo == clave,
+                                onClick = {
+                                    tipo = clave
+                                    conceptoId = null
+                                    origenId = null
+                                    destinoId = null
+                                },
+                                text = { Text(etiqueta, fontWeight = if (tipo == clave) FontWeight.Bold else FontWeight.Medium) }
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = numeroControl,
+                        onValueChange = { numeroControl = it.take(64) },
+                        label = { Text("Número de control") },
+                        supportingText = { Text("Se conserva como texto, incluidos los ceros iniciales.") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (conceptosTipo.isEmpty()) {
+                        Text(
+                            "No hay conceptos activos para esta operación. Configúralos en Inventarios → Configuración → Conceptos.",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    } else {
+                        SelectorIdInventario(
+                            "Concepto",
+                            conceptoSeleccionado?.descripcion ?: "Seleccionar concepto",
+                            conceptosTipo.map { it.id to it.descripcion },
+                            { conceptoId = it }
+                        )
+                    }
+                    if (necesitaOrigen) {
+                        SelectorIdInventario(
+                            "Almacén de origen",
+                            almacenes.firstOrNull { it.id == origenId }?.nombre ?: "Seleccionar origen",
+                            almacenes.map { it.id to it.nombre },
+                            { origenId = it }
+                        )
+                    }
+                    if (necesitaDestino) {
+                        SelectorIdInventario(
+                            "Almacén de destino",
+                            almacenes.firstOrNull { it.id == destinoId }?.nombre ?: "Seleccionar destino",
+                            almacenes.map { it.id to it.nombre },
+                            { destinoId = it }
+                        )
+                    }
+                    Text("PRODUCTOS", style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    lineas.forEachIndexed { index, linea ->
+                        ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                ) {
+                                    Text("Línea ${index + 1}", fontWeight = FontWeight.SemiBold)
+                                    if (lineas.size > 1) {
+                                        TextButton(onClick = { lineas.removeAt(index) }) { Text("Quitar") }
+                                    }
                                 }
-                            }
-                            SelectorIdInventario(
-                                "Artículo",
-                                productos.firstOrNull { it.id == linea.productoId }?.let { "${it.codigo} · ${it.nombre}" }
-                                    ?: "Seleccionar producto",
-                                productos.map { it.id to "${it.codigo} · ${it.nombre}" },
-                                { id -> lineas[index] = linea.copy(productoId = id) }
-                            )
-                            OutlinedTextField(
-                                value = linea.cantidad,
-                                onValueChange = { lineas[index] = linea.copy(cantidad = it) },
-                                label = { Text("Cantidad") },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            if (tipo in setOf("ENTRADA", "AJUSTE_POSITIVO")) {
+                                SelectorIdInventario(
+                                    "Producto",
+                                    productos.firstOrNull { it.id == linea.productoId }?.let { "${it.codigo} · ${it.nombre}" }
+                                        ?: "Seleccionar producto",
+                                    productos.map { it.id to "${it.codigo} · ${it.nombre}" },
+                                    { id -> lineas[index] = linea.copy(productoId = id) }
+                                )
                                 OutlinedTextField(
-                                    value = linea.costo,
-                                    onValueChange = { lineas[index] = linea.copy(costo = it) },
-                                    label = { Text("Costo unitario (CUP)") },
+                                    value = linea.cantidad,
+                                    onValueChange = { lineas[index] = linea.copy(cantidad = it) },
+                                    label = { Text("Cantidad") },
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth()
                                 )
+                                if (tipo in setOf("ENTRADA", "AJUSTE_POSITIVO")) {
+                                    val costoUnitarioCalculado = runCatching {
+                                        val cantidad = BigDecimal(linea.cantidad.replace(',', '.'))
+                                        require(cantidad.signum() > 0)
+                                        BigDecimal(linea.costo.replace(',', '.'))
+                                            .divide(cantidad, 5, RoundingMode.HALF_UP)
+                                            .stripTrailingZeros().toPlainString()
+                                    }.getOrDefault("")
+                                    OutlinedTextField(
+                                        value = linea.costo,
+                                        onValueChange = { lineas[index] = linea.copy(costo = it) },
+                                        label = { Text("Valor total (CUP)") },
+                                        supportingText = { Text("Importe total; se contabiliza redondeado a centavos.") },
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    OutlinedTextField(
+                                        value = costoUnitarioCalculado,
+                                        onValueChange = {},
+                                        readOnly = true,
+                                        label = { Text("Costo unitario calculado (CUP)") },
+                                        supportingText = { Text("Calculado según cantidad e importe total, hasta cinco decimales.") },
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
                             }
                         }
                     }
+                    OutlinedButton(
+                        onClick = { lineas.add(LineaMovimientoFormulario(siguienteId++)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = productos.isNotEmpty()
+                    ) { Text("Añadir producto") }
+                    Text(
+                        "Las transferencias se registran en una sola operación y conservan el costo promedio del almacén de origen.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-                OutlinedButton(
-                    onClick = { lineas.add(LineaMovimientoFormulario(siguienteId++)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = productos.isNotEmpty()
-                ) { Text("Añadir otro producto") }
-                Text(
-                    "Usa punto o coma decimal. Las salidas y transferencias toman el costo medio del almacén de origen.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                HorizontalDivider()
+                Row(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, androidx.compose.ui.Alignment.End)
+                ) {
+                    TextButton(onClick = onCerrar) { Text("Cancelar") }
+                    Button(
+                        onClick = {
+                            val concepto = conceptoId ?: return@Button
+                            onGuardar(
+                                tipo, concepto, lineas.toList(),
+                                if (necesitaOrigen) origenId else null,
+                                if (necesitaDestino) destinoId else null,
+                                numeroControl
+                            )
+                        },
+                        enabled = puedeRegistrar
+                    ) { Text("Registrar movimiento") }
+                }
             }
-        },
-        confirmButton = {
-            Button(onClick = {
-                onGuardar(
-                    tipo, lineas.toList(),
-                    if (tipo in setOf("SALIDA", "AJUSTE_NEGATIVO", "TRANSFERENCIA")) origenId else null,
-                    if (tipo in setOf("ENTRADA", "AJUSTE_POSITIVO", "TRANSFERENCIA")) destinoId else null
-                )
-            }) { Text("Registrar") }
-        },
-        dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } }
-    )
+        }
+    }
 }
 
 @Composable
@@ -1197,8 +2067,269 @@ private fun SelectorIdInventario(
     }
 }
 
-private fun cantidadTexto(milli: Long): String =
-    BigDecimal.valueOf(milli, 3).stripTrailingZeros().toPlainString()
+private fun cantidadTexto(milli: Long): String = BigDecimal.valueOf(milli, 3).stripTrailingZeros().toPlainString()
+
+private fun cantidadTextoE5(escala: Long): String {
+    val valor = BigDecimal.valueOf(escala, 5)
+    return if (InventarioFormato.mostrarCincoDecimales) valor.stripTrailingZeros().toPlainString()
+    else valor.setScale(2, RoundingMode.HALF_UP).toPlainString()
+}
+
+private object InventarioFormato { var mostrarCincoDecimales: Boolean = true }
 
 private fun dineroTexto(centavos: Long): String =
     BigDecimal.valueOf(centavos, 2).setScale(2, RoundingMode.HALF_UP).toPlainString()
+
+@Composable
+private fun ConceptosInventarioScreen(
+    conceptos: List<ConceptoInventarioEntity>,
+    onAgregar: () -> Unit,
+    onEditar: (ConceptoInventarioEntity) -> Unit,
+    onCambiarEstado: (ConceptoInventarioEntity) -> Unit
+) {
+    val categorias = listOf(
+        "ENTRADA" to "Entrada",
+        "SALIDA" to "Salida",
+        "AJUSTE_POSITIVO" to "Ajuste (+)",
+        "AJUSTE_NEGATIVO" to "Ajuste (-)",
+        "TRANSFERENCIA" to "Transferencia"
+    )
+    var categoria by rememberSaveable { mutableStateOf("ENTRADA") }
+    val filtrados = conceptos.filter { it.categoria == categoria }
+    Column(Modifier.fillMaxSize()) {
+        ScrollableTabRow(
+            selectedTabIndex = categorias.indexOfFirst { it.first == categoria }.coerceAtLeast(0),
+            edgePadding = 12.dp
+        ) {
+            categorias.forEach { (clave, titulo) ->
+                Tab(
+                    selected = categoria == clave,
+                    onClick = { categoria = clave },
+                    text = { Text(titulo, fontWeight = if (categoria == clave) FontWeight.Bold else FontWeight.Medium) }
+                )
+            }
+        }
+        Column(Modifier.fillMaxSize().padding(16.dp)) {
+            Button(onClick = onAgregar, modifier = Modifier.fillMaxWidth()) {
+                ContaMovilIcon(
+                    "add",
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onPrimary
+                )
+                Spacer(Modifier.size(8.dp))
+                Text("Nuevo concepto")
+            }
+            Spacer(Modifier.height(10.dp))
+            if (filtrados.isEmpty()) {
+                TextoVacio("Todavía no hay conceptos para esta operación.")
+            } else {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(filtrados, key = { it.id }) { concepto ->
+                        ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(14.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                            ) {
+                                Text(concepto.descripcion, fontWeight = FontWeight.SemiBold)
+                                Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                                    Text(if (concepto.activo) "Activo" else "Inactivo", style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Row { TextButton(onClick={onEditar(concepto)}) { Text("Editar") }; TextButton(onClick={onCambiarEstado(concepto)}) { Text(if(concepto.activo) "Desactivar" else "Activar") } }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConceptoInventarioDialog(
+    onCerrar: () -> Unit,
+    onGuardar: (String, String) -> Unit
+) {
+    val categorias = listOf(
+        "ENTRADA" to "Entrada",
+        "SALIDA" to "Salida",
+        "AJUSTE_POSITIVO" to "Ajuste (+)",
+        "AJUSTE_NEGATIVO" to "Ajuste (-)",
+        "TRANSFERENCIA" to "Transferencia"
+    )
+    var categoria by rememberSaveable { mutableStateOf("ENTRADA") }
+    var descripcion by rememberSaveable { mutableStateOf("") }
+    ContaMovilDialog(
+        onDismissRequest = onCerrar,
+        title = { Text("Nuevo concepto") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("La categoría determina el tipo de movimiento.")
+                categorias.forEach { (clave, titulo) ->
+                    Row(
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        androidx.compose.material3.RadioButton(
+                            selected = categoria == clave,
+                            onClick = { categoria = clave }
+                        )
+                        Text(titulo, fontWeight = if (categoria == clave) FontWeight.SemiBold else FontWeight.Normal)
+                    }
+                }
+                OutlinedTextField(
+                    value = descripcion,
+                    onValueChange = { descripcion = it },
+                    label = { Text("Descripción del concepto") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onGuardar(categoria, descripcion) },
+                enabled = descripcion.isNotBlank()
+            ) { Text("Guardar") }
+        },
+        dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } }
+    )
+}
+
+
+@Composable
+private fun EditarProductoDialog(producto: ProductoEntity, onCerrar: () -> Unit, onGuardar: (String,String,String,Boolean)->Unit) {
+    var codigo by rememberSaveable(producto.id) { mutableStateOf(producto.codigo) }
+    var nombre by rememberSaveable(producto.id) { mutableStateOf(producto.nombre) }
+    var unidad by rememberSaveable(producto.id) { mutableStateOf(producto.unidadMedida) }
+    var fraccion by rememberSaveable(producto.id) { mutableStateOf(producto.permiteFraccion) }
+    ContaMovilDialog(onDismissRequest=onCerrar,title={Text("Editar producto")},text={
+        Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(codigo,{codigo=it},label={Text("Código")},singleLine=true)
+            OutlinedTextField(nombre,{nombre=it},label={Text("Nombre")},singleLine=true)
+            OutlinedTextField(unidad,{unidad=it},label={Text("Unidad de medida")},singleLine=true)
+            Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+                androidx.compose.material3.Checkbox(checked=fraccion,onCheckedChange={fraccion=it})
+                Text("Permite cantidades fraccionarias")
+            }
+            Text("La cuenta contable asociada se conserva para proteger el historial.",style=MaterialTheme.typography.bodySmall)
+        }
+    },confirmButton={TextButton(onClick={onGuardar(codigo,nombre,unidad,fraccion)}){Text("Guardar")}},dismissButton={TextButton(onClick=onCerrar){Text("Cancelar")}})
+}
+@Composable
+private fun EditarAlmacenDialog(almacen: AlmacenEntity, onCerrar:()->Unit, onGuardar:(String,String,String)->Unit) {
+    var codigo by rememberSaveable(almacen.id){mutableStateOf(almacen.codigo)}
+    var nombre by rememberSaveable(almacen.id){mutableStateOf(almacen.nombre)}
+    var ubicacion by rememberSaveable(almacen.id){mutableStateOf(almacen.ubicacion.orEmpty())}
+    ContaMovilDialog(onDismissRequest=onCerrar,title={Text("Editar almacén")},text={
+        Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+            OutlinedTextField(codigo,{codigo=it},label={Text("Código")},singleLine=true)
+            OutlinedTextField(nombre,{nombre=it},label={Text("Nombre")},singleLine=true)
+            OutlinedTextField(ubicacion,{ubicacion=it},label={Text("Ubicación")},singleLine=true)
+        }
+    },confirmButton={TextButton(onClick={onGuardar(codigo,nombre,ubicacion)}){Text("Guardar")}},dismissButton={TextButton(onClick=onCerrar){Text("Cancelar")}})
+}
+@Composable
+private fun EditarConceptoDialog(concepto:ConceptoInventarioEntity,onCerrar:()->Unit,onGuardar:(String)->Unit){
+    var descripcion by rememberSaveable(concepto.id){mutableStateOf(concepto.descripcion)}
+    ContaMovilDialog(onDismissRequest=onCerrar,title={Text("Editar concepto")},text={
+        Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text("Categoría: ${concepto.categoria}. Se conserva para no reinterpretar movimientos anteriores.")
+            OutlinedTextField(descripcion,{descripcion=it},label={Text("Descripción")},singleLine=true)
+        }
+    },confirmButton={TextButton(onClick={onGuardar(descripcion)}){Text("Guardar")}},dismissButton={TextButton(onClick=onCerrar){Text("Cancelar")}})
+}
+
+
+@Composable
+private fun PreferenciasPdfInventarioScreen() {
+    val context = LocalContext.current
+    val pdf = PdfPreferencias.config
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("Personalización de informes PDF", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("Estas preferencias se comparten con los informes de Contabilidad e Inventarios.",
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Tamaño de papel", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                listOf(PDF_A4 to "A4", PDF_CARTA to "Carta").forEach { (valor, etiqueta) ->
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.compose.material3.RadioButton(
+                            selected = pdf.tamanoPapel == valor,
+                            onClick = { PdfPreferencias.guardarTamanoPapel(context, valor) }
+                        )
+                        Text(etiqueta)
+                    }
+                }
+                HorizontalDivider()
+                Text("Orientación", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                listOf(PDF_VERTICAL to "Vertical", PDF_HORIZONTAL to "Horizontal").forEach { (valor, etiqueta) ->
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.compose.material3.RadioButton(
+                            selected = pdf.orientacion == valor,
+                            onClick = { PdfPreferencias.guardarOrientacion(context, valor) }
+                        )
+                        Text(etiqueta)
+                    }
+                }
+                HorizontalDivider()
+                Text("Plantilla", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                listOf(
+                    PDF_CLASICA to "Clásica",
+                    PDF_INSTITUCIONAL to "Institucional",
+                    PDF_COMPACTA to "Compacta"
+                ).forEach { (valor, etiqueta) ->
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.compose.material3.RadioButton(
+                            selected = pdf.plantilla == valor,
+                            onClick = { PdfPreferencias.guardarPlantilla(context, valor) }
+                        )
+                        Text(etiqueta)
+                    }
+                }
+                HorizontalDivider()
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(
+                        checked = pdf.mostrarLogo,
+                        onCheckedChange = { PdfPreferencias.guardarMostrarLogo(context, it) }
+                    )
+                    Text("Mostrar logotipo de la empresa")
+                }
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(
+                        checked = pdf.mostrarDireccion,
+                        onCheckedChange = { PdfPreferencias.guardarMostrarDireccion(context, it) }
+                    )
+                    Text("Mostrar dirección de la empresa")
+                }
+            }
+        }
+        Text("El nombre y el logotipo se toman de Empresa → Perfil empresarial.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun FormatoInventarioScreen(mostrarCincoDecimales: Boolean, onCambiar: (Boolean) -> Unit) {
+    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Precisión de cantidades", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("La cantidad se conserva internamente con cinco decimales. Esta opción solo cambia su presentación.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f)) {
+                        Text(if (mostrarCincoDecimales) "Mostrar valor completo" else "Redondear a 2 decimales", fontWeight = FontWeight.SemiBold)
+                        Text(if (mostrarCincoDecimales) "Ejemplo: 12,34567" else "Ejemplo: 12,35",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(checked = mostrarCincoDecimales, onCheckedChange = onCambiar)
+                }
+            }
+        }
+    }
+}

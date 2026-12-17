@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.CircularProgressIndicator
@@ -88,14 +87,14 @@ fun PerfilEmpresarialScreen(
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(13.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Card(
+        ContaMovilRikkaCard(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
         ) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     ContaMovilIcon("company", modifier = Modifier.size(26.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer, secondaryTint = MaterialTheme.colorScheme.secondary)
                     Text("PERFIL DE EMPRESA", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
@@ -117,11 +116,11 @@ fun PerfilEmpresarialScreen(
             OutlinedTextField(s.organismo, vm::organismo, label = { Text("Ministerio u organismo") }, modifier = Modifier.fillMaxWidth())
         }
 
-        Card(
+        ContaMovilRikkaCard(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 ContaMovilSectionHeader("Identidad visual", "Logotipo utilizado en el perfil empresarial")
                 Text("Logotipo de la empresa", style = MaterialTheme.typography.labelLarge)
                 val logoBitmap = s.logo?.let { bytes ->
@@ -162,7 +161,7 @@ fun PerfilEmpresarialScreen(
             }
         }
 
-        Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+        ContaMovilRikkaCard(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Clasificación de la entidad", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                 if (s.clasificacionBloqueada) {

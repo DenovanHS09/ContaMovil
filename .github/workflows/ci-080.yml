@@ -1,4 +1,5 @@
 name: ContaMovil 0.8.0 - CI
+# Fija launcher e informes stock: validar en cada cambio de este bloque.
 
 on:
   workflow_dispatch:
@@ -7,6 +8,7 @@ on:
     branches:
       - main
       - stabilization/0.8.0
+      - 'feat/**'
 
   pull_request:
     branches:
@@ -29,6 +31,9 @@ jobs:
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v7
+
+      - name: Validar icono fijo del launcher
+        run: python3 .github/scripts/apply_launcher_icon.py
 
       - name: Configurar JDK 21 para dependencias y Gradle
         uses: actions/setup-java@v6
@@ -69,14 +74,14 @@ jobs:
             -PappVersionName="0.8.0" \
             -PappVersionCode="8000"
 
-      - name: Verificar exportación del esquema Room v10
+      - name: Verificar exportación del esquema Room v13
         shell: bash
         run: |
           set -euo pipefail
-          schema="core/database/schemas/com.contamovil.core.database.AppDatabase/10.json"
+          schema="core/database/schemas/com.contamovil.core.database.AppDatabase/13.json"
           test -s "$schema"
-          grep -q '"version"[[:space:]]*:[[:space:]]*10' "$schema"
-          echo "Esquema Room v10 exportado y no vacío."
+          grep -q '"version"[[:space:]]*:[[:space:]]*13' "$schema"
+          echo "Esquema Room v12 exportado y no vacío."
 
       - name: Publicar APK Debug de prueba
         uses: actions/upload-artifact@v4
@@ -85,3 +90,5 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+
+# Validación explícita del bloque de interfaz, catálogos y precisión de inventarios.

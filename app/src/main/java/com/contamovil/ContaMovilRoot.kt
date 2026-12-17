@@ -47,6 +47,7 @@ private const val SECCION_MAS = "mas"
 @Composable
 fun ContaMovilRoot() {
     var seccionSeleccionada by rememberSaveable { mutableStateOf(SECCION_INICIO) }
+    var destinoContabilidad by rememberSaveable { mutableStateOf<String?>(null) }
     var abrirRespaldos by rememberSaveable { mutableStateOf(false) }
     var confirmarSalida by rememberSaveable { mutableStateOf(false) }
     var mostrarBarraPrincipal by rememberSaveable { mutableStateOf(true) }
@@ -123,28 +124,28 @@ fun ContaMovilRoot() {
                             selected = seccionSeleccionada == SECCION_INICIO,
                             onClick = { seleccionarSeccion(SECCION_INICIO) },
                             icon = { ContaMovilIcon("analytics", tint = if (seccionSeleccionada == SECCION_INICIO) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
-                            label = { Text("Inicio") },
+                            label = { Text("Inicio", style = MaterialTheme.typography.labelSmall, maxLines = 1) },
                             colors = colores
                         )
                         NavigationBarItem(
                             selected = seccionSeleccionada == SECCION_CONTABILIDAD,
-                            onClick = { seleccionarSeccion(SECCION_CONTABILIDAD) },
+                            onClick = { destinoContabilidad = null; seleccionarSeccion(SECCION_CONTABILIDAD) },
                             icon = { ContaMovilIcon("accounting", tint = if (seccionSeleccionada == SECCION_CONTABILIDAD) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
-                            label = { Text("Contabilidad") },
+                            label = { Text("Contabilidad", style = MaterialTheme.typography.labelSmall, maxLines = 1) },
                             colors = colores
                         )
                         NavigationBarItem(
                             selected = seccionSeleccionada == SECCION_INVENTARIOS,
                             onClick = { seleccionarSeccion(SECCION_INVENTARIOS) },
                             icon = { ContaMovilIcon("inventory", tint = if (seccionSeleccionada == SECCION_INVENTARIOS) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
-                            label = { Text("Inventarios") },
+                            label = { Text("Inventarios", style = MaterialTheme.typography.labelSmall, maxLines = 1) },
                             colors = colores
                         )
                         NavigationBarItem(
                             selected = seccionSeleccionada == SECCION_MAS,
                             onClick = { seleccionarSeccion(SECCION_MAS) },
                             icon = { ContaMovilIcon("settings", tint = if (seccionSeleccionada == SECCION_MAS) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
-                            label = { Text("Más") },
+                            label = { Text("Más", style = MaterialTheme.typography.labelSmall, maxLines = 1) },
                             colors = colores
                         )
                     }
@@ -171,14 +172,11 @@ fun ContaMovilRoot() {
                     else -> saveableStateHolder.SaveableStateProvider(seccionSeleccionada) {
                         when (seccionSeleccionada) {
                             SECCION_CONTABILIDAD -> ContabilidadScreen(
+                                destinoInicial = destinoContabilidad,
                                 onMostrarNavegacionPrincipal = { mostrarBarraPrincipal = it }
                             )
                             SECCION_INVENTARIOS -> InventariosScreen()
-                            else -> PanelModulosScreen(
-                                onAbrirContabilidad = { seleccionarSeccion(SECCION_CONTABILIDAD) },
-                                onAbrirInventarios = { seleccionarSeccion(SECCION_INVENTARIOS) },
-                                onAbrirAjustes = { seleccionarSeccion(SECCION_MAS) }
-                            )
+                            else -> PanelModulosScreen(onAbrirDestino = { destino -> when (destino) { "inventarios" -> seleccionarSeccion(SECCION_INVENTARIOS); "ajustes" -> seleccionarSeccion(SECCION_MAS); else -> { destinoContabilidad = destino; seleccionarSeccion(SECCION_CONTABILIDAD) } } })
                         }
                     }
                 }

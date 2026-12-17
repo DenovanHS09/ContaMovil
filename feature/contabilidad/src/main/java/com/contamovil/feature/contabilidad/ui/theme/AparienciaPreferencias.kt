@@ -12,7 +12,7 @@ data class AparienciaConfig(
     val familiaFuente: String = FUENTE_MANROPE,
     val paleta: String = PALETA_QUANTUM,
     val perfil: String = PERFIL_PROFESIONAL,
-    val densidad: String = DENSIDAD_COMODA
+    val densidad: String = DENSIDAD_COMPACTA
 )
 
 const val TEMA_SISTEMA = "sistema"
@@ -39,16 +39,16 @@ const val DENSIDAD_COMPACTA = "compacta"
 
 /** Cambios de perfil predecibles; Personalizado conserva los ajustes elegidos. */
 fun escalaEspaciadoParaDensidad(densidad: String): Float =
-    if (densidad == DENSIDAD_COMPACTA) 0.94f else 1f
+    if (densidad == DENSIDAD_COMPACTA) 0.86f else 1f
 
 fun configuracionParaPerfil(actual: AparienciaConfig, perfil: String): AparienciaConfig = when (perfil) {
     PERFIL_PROFESIONAL -> actual.copy(
         perfil = PERFIL_PROFESIONAL, tema = TEMA_SISTEMA, escalaTexto = TEXTO_SISTEMA,
-        familiaFuente = FUENTE_MANROPE, paleta = PALETA_QUANTUM, densidad = DENSIDAD_COMODA
+        familiaFuente = FUENTE_MANROPE, paleta = PALETA_QUANTUM, densidad = DENSIDAD_COMPACTA
     )
     PERFIL_ALTO_CONTRASTE -> actual.copy(
         perfil = PERFIL_ALTO_CONTRASTE, tema = TEMA_SISTEMA, escalaTexto = "grande",
-        familiaFuente = FUENTE_MANROPE, paleta = PALETA_AZUL, densidad = DENSIDAD_COMODA
+        familiaFuente = FUENTE_MANROPE, paleta = PALETA_AZUL, densidad = DENSIDAD_COMPACTA
     )
     else -> actual.copy(perfil = PERFIL_PERSONALIZADO)
 }
@@ -73,7 +73,7 @@ object AparienciaPreferencias {
             familiaFuente = p.getString(KEY_FUENTE, FUENTE_MANROPE) ?: FUENTE_MANROPE,
             paleta = p.getString(KEY_PALETA, PALETA_QUANTUM) ?: PALETA_QUANTUM,
             perfil = p.getString(KEY_PERFIL, PERFIL_PROFESIONAL) ?: PERFIL_PROFESIONAL,
-            densidad = p.getString(KEY_DENSIDAD, DENSIDAD_COMODA) ?: DENSIDAD_COMODA
+            densidad = p.getString(KEY_DENSIDAD, DENSIDAD_COMPACTA) ?: DENSIDAD_COMPACTA
         )
     }
 

@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -82,14 +81,14 @@ fun PlanCuentasScreen(vm: PlanCuentasViewModel = hiltViewModel()) {
     ) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Card(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            ContaMovilRikkaCard(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary)
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(18.dp),
+                    modifier = Modifier.fillMaxWidth().padding(13.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Text(
@@ -111,7 +110,7 @@ fun PlanCuentasScreen(vm: PlanCuentasViewModel = hiltViewModel()) {
                             color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.12f),
                             shape = MaterialTheme.shapes.medium
                         ) {
-                            Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                            Column(Modifier.padding(horizontal = 11.dp, vertical = 6.dp)) {
                                 Text(
                                     todas.size.toString(),
                                     style = MaterialTheme.typography.titleLarge,
@@ -226,7 +225,7 @@ private fun FilaCuentaItem(
     val cuenta = fila.cuenta
     val sangria = if (enBusqueda) 0 else ((cuenta.nivel - 1).coerceAtLeast(0) * 12)
 
-    Card(
+    ContaMovilRikkaCard(
         modifier = Modifier.fillMaxWidth().padding(start = sangria.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (cuenta.nivel <= 1) MaterialTheme.colorScheme.surface
@@ -273,7 +272,7 @@ private fun FilaCuentaItem(
                         fila.expandida -> "Expandida"
                         else -> "Contraída"
                     }
-                }.padding(horizontal = 10.dp, vertical = 11.dp),
+                }.padding(horizontal = 9.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(

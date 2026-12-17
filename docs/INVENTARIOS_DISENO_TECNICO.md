@@ -4,9 +4,9 @@
 
 Incorporar un módulo operativo de inventarios sobre la base cifrada de ContaMovil, con existencias por almacén, movimientos trazables, costos y precios históricos, y protección de la información existente.
 
-## Modelo de datos — esquema Room 10
+## Modelo de datos — esquema Room 13
 
-- **Productos:** código único, descripción, unidad de medida, control de fracciones y estado.
+- **Productos:** código único, descripción, unidad de medida, control de fracciones, cuenta contable hoja y estado.
 - **Almacenes:** código único, nombre, ubicación y estado.
 - **Existencias:** saldo por producto y almacén, mínimo y costo promedio ponderado.
 - **Movimientos:** entradas, salidas, ajustes positivos/negativos y transferencias.
@@ -49,10 +49,10 @@ Las cantidades se almacenan como enteros en milésimas de unidad y los importes 
 
 ## Migración y seguridad
 
-- Migración Room 9 → 10 registrada en la apertura normal y SQLCipher.
+- Migraciones Room 9 → 13 registradas en la apertura normal y SQLCipher. La migración 12 → 13 añade la cuenta contable nullable y su clave foránea, conservando productos históricos sin asignación.
 - La migración añade tablas e índices sin modificar cuentas, comprobantes ni asientos anteriores.
 - La validación de respaldos exige las tablas y columnas del inventario cuando el esquema es 10.
-- La exportación/restauración CMBK debe volver a probarse con datos reales de inventario antes de cerrar la entrega.
+- El validador CMBK reconoce la columna de cuenta contable en esquema 13; la exportación/restauración debe volver a probarse con datos reales de inventario antes de cerrar la entrega.
 
 ## Validación pendiente antes de fusionar
 
@@ -64,3 +64,18 @@ Las cantidades se almacenan como enteros en milésimas de unidad y los importes 
 6. Revisión funcional de la interfaz en el dispositivo y corrección de cualquier problema detectado.
 
 La disponibilidad del módulo en el panel durante esta PR es para validación. No debe considerarse una entrega cerrada ni fusionarse hasta completar las comprobaciones anteriores.
+
+ 
+## Evolución funcional inspirada en Versat
+
+La revisión del manual de usuario del Subsistema Inventarios de Versat Sarasola y de sus flujos de almacenes/custodios aporta criterios funcionales, no una dependencia técnica. ContaMovil adapta estos principios a Android:
+
+- Consultas de existencias por almacén o todos, con búsqueda por código y descripción.
+- Agrupación de resultados por almacén o producto para facilitar conciliaciones.
+- Inventario físico mediante hojas de conteo con fecha de corte, cantidad del sistema, cantidad contada, diferencia y estados de revisión.
+- Validación de diferencias antes de generar ajustes; las hojas terminadas deben quedar bloqueadas y auditables.
+- Trazabilidad desde una diferencia hasta el movimiento que la explica.
+- Reportes de stock físico con período, almacén, producto y saldo final.
+- Alertas de saldos negativos, mínimos y movimientos que requieran revisión.
+
+La implementación debe conservar movimientos inmutables y no permitir que una hoja de conteo altere saldos hasta que sea validada y confirmada. La confirmación de ajustes debe ser transaccional, con un documento de ajuste vinculado a la hoja física. No se copiarán pantallas ni dependencias de Versat/SQL Server.

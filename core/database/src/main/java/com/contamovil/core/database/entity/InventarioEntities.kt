@@ -6,7 +6,11 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /** Cantidades expresadas en milésimas de unidad; importes monetarios en centavos CUP. */
-@Entity(tableName = "productos", indices = [Index(value = ["codigo"], unique = true), Index("nombre")])
+@Entity(
+    tableName = "productos",
+    foreignKeys = [ForeignKey(entity = CuentaEntity::class, parentColumns = ["id"], childColumns = ["cuentaContableId"], onDelete = ForeignKey.RESTRICT)],
+    indices = [Index(value = ["codigo"], unique = true), Index("nombre"), Index("cuentaContableId")]
+)
 data class ProductoEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val codigo: String,
@@ -14,6 +18,8 @@ data class ProductoEntity(
     val descripcion: String? = null,
     val unidadMedida: String,
     val permiteFraccion: Boolean = false,
+    /** Cuenta hoja elegida del plan contable; nullable para conservar productos históricos previos a v13. */
+    val cuentaContableId: Long? = null,
     val activo: Boolean = true,
     val creadoEn: Long,
     val actualizadoEn: Long? = null
@@ -46,8 +52,17 @@ data class ExistenciaEntity(
     /** Cantidad disponible en milésimas de unidad. */
     val cantidadMilli: Long = 0,
     val minimoMilli: Long = 0,
-    /** Costo promedio ponderado, en centavos CUP por unidad completa. */
+    /** Costo promedio ponderado legado, en centavos CUP por unidad completa. */
     val costoPromedioCentavos: Long = 0,
+    /** Cantidad en escala moderna de 5 decimales (unidad × 100000). */
+    @androidx.room.ColumnInfo(defaultValue = "0")
+    val cantidadE5: Long = 0,
+    /** Mínimo en escala moderna de 5 decimales (unidad × 100000). */
+    @androidx.room.ColumnInfo(defaultValue = "0")
+    val minimoE5: Long = 0,
+    /** Costo promedio moderno en microcentavos por unidad (1e-6 de centavo). */
+    @androidx.room.ColumnInfo(defaultValue = "0")
+    val costoPromedioMicroCentavos: Long = 0,
     val actualizadoEn: Long
 )
 
@@ -112,12 +127,14 @@ data class PrecioProductoEntity(
         ForeignKey(entity = AlmacenEntity::class, parentColumns = ["id"], childColumns = ["almacenOrigenId"], onDelete = ForeignKey.RESTRICT),
         ForeignKey(entity = AlmacenEntity::class, parentColumns = ["id"], childColumns = ["almacenDestinoId"], onDelete = ForeignKey.RESTRICT),
         ForeignKey(entity = ClienteInventarioEntity::class, parentColumns = ["id"], childColumns = ["clienteId"], onDelete = ForeignKey.RESTRICT),
-        ForeignKey(entity = ComprobanteEntity::class, parentColumns = ["id"], childColumns = ["comprobanteId"], onDelete = ForeignKey.RESTRICT)
+        ForeignKey(entity = ComprobanteEntity::class, parentColumns = ["id"], childColumns = ["comprobanteId"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = ConceptoInventarioEntity::class, parentColumns = ["id"], childColumns = ["conceptoId"], onDelete = ForeignKey.RESTRICT)
     ],
     indices = [
         Index(value = ["numero"], unique = true),
         Index("fecha"), Index("tipo"), Index("almacenOrigenId"), Index("almacenDestinoId"),
-        Index("clienteId"), Index(value = ["comprobanteId"], unique = true)
+        Index("clienteId"), Index(value = ["comprobanteId"], unique = true),
+        Index(value = ["numeroControl"], unique = true), Index("conceptoId")
     ]
 )
 data class MovimientoInventarioEntity(
@@ -134,7 +151,10 @@ data class MovimientoInventarioEntity(
     val comprobanteId: Long? = null,
     val referencia: String? = null,
     val observaciones: String? = null,
-    val creadoEn: Long
+    val creadoEn: Long,
+    /** Identificador visible independiente del secuencial interno. */
+    val numeroControl: String? = null,
+    val conceptoId: Long? = null
 )
 
 @Entity(
@@ -151,7 +171,38 @@ data class DetalleMovimientoInventarioEntity(
     val productoId: Long,
     /** Cantidad positiva en milésimas de unidad. */
     val cantidadMilli: Long,
-    /** Valores históricos aplicados a esta operación, en centavos CUP por unidad. */
+    /** Costo unitario legado aplicado a esta operación, en centavos CUP por unidad. */
     val costoUnitarioCentavos: Long,
-    val precioUnitarioCentavos: Long? = null
+    val precioUnitarioCentavos: Long? = null,
+    /** Cantidad moderna en escala de cinco decimales. */
+    @androidx.room.ColumnInfo(defaultValue = "0")
+    val cantidadE5: Long = 0,
+    /** Costo unitario moderno en microcentavos por unidad. */
+    @androidx.room.ColumnInfo(defaultValue = "0")
+    val costoUnitarioMicroCentavos: Long = 0
+)
+
+
+/** Conceptos configurables: su categoría determina el tipo de movimiento. */
+@Entity(
+    tableName = "conceptos_inventario",
+    indices = [Index(value = ["categoria", "descripcion"], unique = true), Index("activo")]
+)
+data class ConceptoInventarioEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** ENTRADA, SALIDA, AJUSTE_POSITIVO, AJUSTE_NEGATIVO o TRANSFERENCIA. */
+    val categoria: String,
+    val descripcion: String,
+    val activo: Boolean = true,
+    val creadoEn: Long,
+    val actualizadoEn: Long? = null
+)
+
+/** Única fila persistente para la fecha operativa monotónica del inventario. */
+@Entity(tableName = "inventario_configuracion")
+data class FechaOperativaInventarioEntity(
+    @PrimaryKey val id: Int = 1,
+    /** Día de época; solo puede avanzar y nunca superar el día local actual. */
+    val fechaOperativa: Long,
+    val actualizadoEn: Long
 )

@@ -14,6 +14,8 @@ import com.contamovil.core.database.dao.ExistenciaInventarioDao
 import com.contamovil.core.database.dao.ClienteInventarioDao
 import com.contamovil.core.database.dao.PrecioInventarioDao
 import com.contamovil.core.database.dao.MovimientoInventarioDao
+import com.contamovil.core.database.dao.ConceptoInventarioDao
+import com.contamovil.core.database.dao.FechaOperativaInventarioDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -57,4 +59,6 @@ object DatabaseModule {
     @Provides fun provideClienteInventarioDao(db: AppDatabase): ClienteInventarioDao = db.clienteInventarioDao()
     @Provides fun providePrecioInventarioDao(db: AppDatabase): PrecioInventarioDao = db.precioInventarioDao()
     @Provides fun provideMovimientoInventarioDao(db: AppDatabase): MovimientoInventarioDao = db.movimientoInventarioDao()
+    @Provides fun provideConceptoInventarioDao(db: AppDatabase): ConceptoInventarioDao = db.conceptoInventarioDao()
+    @Provides fun provideFechaOperativaInventarioDao(db: AppDatabase): FechaOperativaInventarioDao = db.fechaOperativaInventarioDao()
 }

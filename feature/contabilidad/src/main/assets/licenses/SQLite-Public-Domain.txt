@@ -1,0 +1,16 @@
+SQLite Is Public Domain
+
+The SQLite source code is dedicated to the public domain by its authors. The
+authors have submitted written affidavits releasing their work to the public
+for any use. The core SQLite code may be copied, modified, published, used,
+compiled, sold, or distributed for commercial or non-commercial purposes.
+
+SQLite is not governed by a conventional copyright license. This notice is
+provided to identify the public-domain status of the SQLite engine; it is not
+a separate license.
+
+Official copyright and public-domain information:
+https://www.sqlite.org/copyright.html
+
+The AndroidX SQLite integration library is a separate AndroidX component and
+is distributed under Apache License 2.0.

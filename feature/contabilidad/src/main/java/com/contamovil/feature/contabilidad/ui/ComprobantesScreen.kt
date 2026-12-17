@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -23,7 +22,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -123,7 +121,7 @@ fun ComprobantesScreen(
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
                 items(lista, key = { it.id }) { c ->
-                    Card(
+                    ContaMovilRikkaCard(
                         onClick = { seleccionado = c },
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -353,7 +351,7 @@ private fun LineaEditor(
     onCambio: (LineaForm) -> Unit,
     onQuitar: () -> Unit
 ) {
-    OutlinedCard(Modifier.fillMaxWidth()) {
+    ContaMovilRikkaOutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onElegirCuenta, enabled = !bloqueada, modifier = Modifier.weight(1f)) {

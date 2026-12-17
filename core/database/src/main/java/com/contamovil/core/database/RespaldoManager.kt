@@ -493,6 +493,9 @@ class RespaldoManager @Inject constructor(
                 "costoUnitarioCentavos", "precioUnitarioCentavos"
             )
         }
+        if (version >= 13) {
+            requeridas["productos"] = requeridas.getValue("productos") + "cuentaContableId"
+        }
         return requeridas
     }
 
