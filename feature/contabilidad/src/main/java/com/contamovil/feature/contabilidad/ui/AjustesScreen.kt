@@ -291,14 +291,14 @@ private fun AjustesCategoriaScreen(
                                                     modifier = Modifier.weight(1f).height(18.dp),
                                                     color = when (valor) {
                                                         TEMA_OSCURO -> listOf(
-                                                            androidx.compose.ui.graphics.Color(0xFF172229),
-                                                            androidx.compose.ui.graphics.Color(0xFF80D5CE),
-                                                            androidx.compose.ui.graphics.Color(0xFF34434B)
+                                                            androidx.compose.ui.graphics.Color(0xFF111827),
+                                                            androidx.compose.ui.graphics.Color(0xFF24C6D9),
+                                                            androidx.compose.ui.graphics.Color(0xFF34445D)
                                                         )[indice]
                                                         TEMA_CLARO -> listOf(
-                                                            androidx.compose.ui.graphics.Color(0xFFF4F7F8),
-                                                            androidx.compose.ui.graphics.Color(0xFF087F7B),
-                                                            androidx.compose.ui.graphics.Color(0xFFD7E7F8)
+                                                            androidx.compose.ui.graphics.Color(0xFFE8EEF5),
+                                                            androidx.compose.ui.graphics.Color(0xFF24C6D9),
+                                                            androidx.compose.ui.graphics.Color(0xFFDCE4EF)
                                                         )[indice]
                                                         else -> listOf(
                                                             MaterialTheme.colorScheme.surface,
@@ -326,7 +326,7 @@ private fun AjustesCategoriaScreen(
                             PALETA_QUANTUM to ("Quantum" to androidx.compose.ui.graphics.Color(0xFF24C6D9)),
                             PALETA_TURQUESA to ("Turquesa" to androidx.compose.ui.graphics.Color(0xFF087F7B)),
                             PALETA_AZUL to ("Azul" to androidx.compose.ui.graphics.Color(0xFF2864B4)),
-                            PALETA_VIOLETA to ("Violeta" to androidx.compose.ui.graphics.Color(0xFF6654E8)),
+                            PALETA_VIOLETA to ("Violeta" to androidx.compose.ui.graphics.Color(0xFF7867F5)),
                             PALETA_VERDE to ("Verde" to androidx.compose.ui.graphics.Color(0xFF477A39))
                         ).chunked(3).forEach { fila ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
