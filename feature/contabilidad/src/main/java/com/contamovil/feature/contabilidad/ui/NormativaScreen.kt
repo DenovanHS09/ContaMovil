@@ -230,6 +230,7 @@ private fun NormasVista(vm: NormativaViewModel) {
                             color = when (n.estado.name) {
                                 "VIGENTE" -> MaterialTheme.colorScheme.primary
                                 "DEROGADA" -> MaterialTheme.colorScheme.error
+                                "VIGENCIA_TEMPORAL_CERRADA" -> MaterialTheme.colorScheme.tertiary
                                 else -> MaterialTheme.colorScheme.secondary
                             }
                         )
