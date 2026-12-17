@@ -123,7 +123,7 @@ fun ComprobantesScreen(
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
                 items(lista, key = { it.id }) { c ->
-                    Card(
+                    ContaMovilRikkaCard(
                         onClick = { seleccionado = c },
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -353,7 +353,7 @@ private fun LineaEditor(
     onCambio: (LineaForm) -> Unit,
     onQuitar: () -> Unit
 ) {
-    OutlinedCard(Modifier.fillMaxWidth()) {
+    ContaMovilRikkaOutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onElegirCuenta, enabled = !bloqueada, modifier = Modifier.weight(1f)) {
