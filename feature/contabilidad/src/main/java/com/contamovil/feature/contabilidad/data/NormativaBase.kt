@@ -27,6 +27,7 @@ data class ResumenUso(
  *    y nunca se carga como cuentas empresariales.
  */
 object NormativaBase {
+    const val R235 = "RES-235-2005"
     const val R1100 = "RES-1100-2015"
     const val R494 = "RES-494-2016"
     const val R497 = "RES-497-2016"
@@ -49,6 +50,16 @@ object NormativaBase {
     private const val FIN_ANTES_407 = "2019-09-30"
 
     val normas: List<NormaEntity> = listOf(
+        NormaEntity(
+            codigo = R235, numero = 235, anio = 2005, organismo = MFP,
+            titulo = "Pone en vigor las Normas Cubanas de Información Financiera y la estructura del Manual",
+            gaceta = "Gaceta Oficial No. 67 Ordinaria de 2005",
+            fechaFirma = "2005-09-30", fechaPublicacion = "2005-12-21",
+            instrumento = InstrumentoNorma.NORMA_CONTABLE,
+            estado = EstadoNorma.MODIFICADA,
+            verificacion = VerificacionNorma.TEXTO_PARCIAL,
+            observaciones = "Marco general de las NCIF. Organiza, entre otras, la Sección IV de Nomencladores y Clasificadores y la Sección VI para Contabilidad Gubernamental. La Res. 494/2016 se integra en la Sección IV y la Res. 39/2023 incorpora el clasificador por objeto del gasto en la Sección VI. Se conserva como marco estructural; la aplicación concreta depende de las disposiciones posteriores que actualizan cada sección."
+        ),
         NormaEntity(
             codigo = R1100, numero = 1100, anio = 2015, organismo = MFP,
             titulo = "Antecedente histórico de la Resolución 494/2016",
