@@ -40,6 +40,9 @@ object NormativaBase {
     const val R351 = "RES-351-2021"
     const val R272 = "RES-272-2024"
     const val R306 = "RES-306-2023"
+    const val R355 = "RES-355-2025"
+    const val R375 = "RES-375-2025"
+    const val R86_2026 = "RES-86-2026"
 
     private const val MFP = "Ministerio de Finanzas y Precios"
     private const val VIGENCIA_407 = "2019-10-01"
@@ -132,8 +135,8 @@ object NormativaBase {
             fechaFirma = "2021-05-11", fechaPublicacion = "2021-07-07",
             instrumento = InstrumentoNorma.NOMENCLADOR_EMPRESARIAL,
             estado = EstadoNorma.DEROGADA, derogadaPorCodigo = R39,
-            verificacion = VerificacionNorma.SOLO_FICHA_GACETA,
-            observaciones = "Texto no verificado. La fecha de firma procede de la Res. 39/2023. " +
+            verificacion = VerificacionNorma.TEXTO_OFICIAL_LEIDO,
+            observaciones = "Texto oficial leído en la Gaceta No. 75 Ordinaria (7/07/2021). Modifica el Anexo 2 de la Res. 494/2016 para el rango 865-866 y también la Res. 497/2016. " +
                 "Derogada completa por la Res. 39/2023, que no dice nada sobre su efecto en el Anexo 2 de la 494: " +
                 "queda pendiente de interpretación jurídica."
         ),
@@ -167,12 +170,9 @@ object NormativaBase {
             gaceta = "Gaceta Oficial No. 94 Ordinaria de 2021",
             fechaFirma = "2021-08-14", fechaPublicacion = "2021-08-19",
             instrumento = InstrumentoNorma.NORMA_CONTABLE,
-            estado = EstadoNorma.SIN_VERIFICAR,
-            verificacion = VerificacionNorma.SOLO_DOCUMENTO_INFORMATIVO,
-            observaciones = "Texto no leído. Según documentos informativos del MEP y del MFP, las MIPYMES usan el " +
-                "nomenclador y los demás instrumentos contables de la actividad empresarial y emiten sus estados " +
-                "financieros. Una fuente secundaria añade que autoriza usar la cuenta 600 para los aportes de los " +
-                "socios (sin verificar). Su estado en la Gaceta no se ha comprobado."
+            estado = EstadoNorma.VIGENTE,
+            verificacion = VerificacionNorma.TEXTO_OFICIAL_LEIDO,
+            observaciones = "Texto íntegro contrastado con GOC-2021-794-O94. Las MIPYMES aplican las Normas Cubanas de Información Financiera, utilizan el nomenclador y demás instrumentos contables de la actividad empresarial y emiten sus estados financieros. Autoriza la cuenta 600 Patrimonio para aportaciones de socios, incrementos y minoraciones autorizados. Exige sistemas contables-financieros certificados y entrega de estados financieros a la ONEI según los términos pactados. No confundir con el régimen específico de trabajadores por cuenta propia."
         ),
         NormaEntity(
             codigo = R306, numero = 306, anio = 2023, organismo = MFP,
@@ -191,14 +191,42 @@ object NormativaBase {
                 "sus ingresos anuales (deroga la Res. 346/2021)",
             gaceta = "Gaceta Oficial No. 78 Ordinaria de 2024", identificador = "GOC-2024-454-O78",
             fechaPublicacion = "2024-08-19",
+            fechaFirma = "2024-08-06",
             instrumento = InstrumentoNorma.NORMA_CONTABLE,
             estado = EstadoNorma.VIGENTE,
-            verificacion = VerificacionNorma.SOLO_FICHA_GACETA,
-            observaciones = "La ficha de la Gaceta no registra modificaciones ni derogación. Según un resumen de la norma, " +
-                "obliga a llevar contabilidad a quienes superan 500 000 CUP anuales de ingresos. El MFP (Dirección " +
-                "de Política Contable) confirma en una consulta que estos trabajadores usan el nomenclador de la " +
-                "Res. 494/2016. Texto no leído; la fecha de publicación procede de una consulta del MFP."
+            verificacion = VerificacionNorma.TEXTO_OFICIAL_LEIDO,
+            observaciones = "Texto íntegro contrastado con GOC-2024-454-O78. Más de 500 000 CUP de ingresos anuales: contabilidad para fines fiscales basada en las NCIF, con especificidades que se establezcan. Por debajo del umbral: Registro Control de Ingresos y Gastos. Establece CUP como moneda contable y uso de tasa del BCC para otras monedas; permite reconocer operaciones por declaración jurada o justificantes, que deben conservarse. Deroga la Res. 346/2021. No aprueba ni incorpora expresamente el nomenclador empresarial 494/2016 para todos los TCP; no debe asumirse esa extensión sin norma específica."
         )
+        NormaEntity(
+            codigo = R355, numero = 355, anio = 2025, organismo = MFP,
+            titulo = "Establece la base contable del devengado para ingresos y gastos del Presupuesto del Estado (ejercicio 2025)",
+            gaceta = "Gaceta Oficial No. 99 Ordinaria de 2025", identificador = "GOC-2025-600-O99",
+            fechaFirma = "2025-12-22", fechaPublicacion = "2025-12-29", fechaVigencia = "2025-01-01",
+            instrumento = InstrumentoNorma.SISTEMA_CONTABILIDAD_GUBERNAMENTAL,
+            estado = EstadoNorma.VIGENTE,
+            verificacion = VerificacionNorma.TEXTO_OFICIAL_LEIDO,
+            observaciones = "Texto oficial leído. Establece la base de devengado y momentos de reconocimiento de ingresos y gastos del Presupuesto del Estado para el ejercicio 2025. Norma de contabilidad gubernamental y de alcance temporal anual; no modifica el nomenclador empresarial de la Res. 494/2016 ni crea cuentas para la actividad empresarial."
+        ),
+        NormaEntity(
+            codigo = R375, numero = 375, anio = 2025, organismo = MFP,
+            titulo = "Procedimiento para la Verificación Presupuestaria",
+            gaceta = "Gaceta Oficial No. 19 Ordinaria de 2026", identificador = "GOC-2026-171-O19",
+            fechaFirma = "2025-12-29", fechaPublicacion = "2026-02-16",
+            instrumento = InstrumentoNorma.SISTEMA_CONTABILIDAD_GUBERNAMENTAL,
+            estado = EstadoNorma.VIGENTE,
+            verificacion = VerificacionNorma.TEXTO_OFICIAL_LEIDO,
+            observaciones = "Texto oficial de la Gaceta contrastado. Sustituye la Res. 514/2019 y establece verificaciones del uso y destino de recursos presupuestarios, partidas, elementos y subelementos, así como comprobaciones del Nomenclador de Cuentas, Clasificador por Objeto del Gasto y registros contables. Es una norma de control presupuestario, no una modificación del nomenclador empresarial."
+        ),
+        NormaEntity(
+            codigo = R86_2026, numero = 86, anio = 2026, organismo = MFP,
+            titulo = "Procedimiento para la atención, supervisión y control de la actividad de Teneduría de Libros",
+            gaceta = "Gaceta Oficial No. 37 Ordinaria de 2026", identificador = "GOC-2026-281-O37",
+            fechaFirma = "2026-04-08", fechaPublicacion = "2026-04-29", fechaVigencia = "2026-04-29",
+            instrumento = InstrumentoNorma.TENEDURIA_LIBROS,
+            estado = EstadoNorma.VIGENTE,
+            verificacion = VerificacionNorma.TEXTO_OFICIAL_LEIDO,
+            observaciones = "Texto íntegro contrastado con la Gaceta. Regula supervisión y control de quienes ejercen teneduría de libros como trabajadores por cuenta propia, MIPYMES, cooperativas no agropecuarias y proyectos de desarrollo local. Incluye enfoque basado en riesgo, conocimiento del cliente y beneficiario final, reportes de operaciones sospechosas y conservación de información por cinco años. Deroga la Res. 86/2020. No cambia códigos del nomenclador."
+        ),
     )
 
     private val CUENTAS_407 = setOf("350", "576", "577", "578", "579", "580")
