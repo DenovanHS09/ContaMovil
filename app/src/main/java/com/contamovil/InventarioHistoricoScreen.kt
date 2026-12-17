@@ -70,6 +70,8 @@ fun ExistenciasHistoricasScreen(
 ) {
     val context = LocalContext.current
     val historicas by vm.existenciasHistoricas.collectAsState()
+    val productos by vm.productos.collectAsState()
+    val cuentas by vm.cuentas.collectAsState()
     val perfil by perfilVm.ui.collectAsState()
     val pdf = PdfPreferencias.config
     LaunchedEffect(context) { PdfPreferencias.cargar(context) }
@@ -101,48 +103,84 @@ fun ExistenciasHistoricasScreen(
     val fechaTexto = LocalDate.ofEpochDay(fechaCorte).toString()
     val almacenTexto = almacenes.firstOrNull { it.id == almacenId }?.nombre ?: "Todos los almacenes"
     fun crearReporte(): Reporte {
-        val valores = filasFiltradas.map { fila ->
-            costoUnitarioCentavos(fila) to valorExistencia(fila)
-        }
-        val totalValorizado = valores.sumOf { it.second }
-        val filasPdf = filasFiltradas.mapIndexed { index, fila ->
-            val (costo, total) = valores[index]
-            FilaReporte(
-                listOf(
-                    Celda(fila.codigo),
-                    Celda(fila.producto),
-                    Celda(fila.almacen),
-                    Celda(BigDecimal.valueOf(fila.cantidadE5, 5).stripTrailingZeros().toPlainString()),
-                    Celda(dinero(costo)),
-                    Celda(dinero(total))
-                )
+        val productosPorId = productos.associateBy { it.id }
+        val cuentasPorId = cuentas.associateBy { it.id }
+        val totalValorizado = filasFiltradas.sumOf(::valorExistencia)
+        val filasPdf = mutableListOf<FilaReporte>()
+        val grupos = filasFiltradas
+            .groupBy { it.almacenId }
+            .toSortedMap(compareBy { id ->
+                filasFiltradas.firstOrNull { it.almacenId == id }?.almacen.orEmpty().lowercase()
+            })
+
+        grupos.forEach { (idAlmacen, filasAlmacen) ->
+            val almacen = almacenes.firstOrNull { it.id == idAlmacen }
+            val nombreAlmacen = filasAlmacen.firstOrNull()?.almacen ?: almacen?.nombre.orEmpty()
+            val codigoAlmacen = almacen?.codigo?.takeIf { it.isNotBlank() }
+            val etiquetaAlmacen = listOfNotNull(codigoAlmacen, nombreAlmacen).joinToString(" · ")
+            filasPdf += FilaReporte(
+                listOf(Celda("ALMACÉN: $etiquetaAlmacen")) + List(7) { Celda("") },
+                negrita = true,
+                lineaArriba = true
             )
-        }.toMutableList()
+
+            filasAlmacen.sortedBy { it.producto.lowercase() }.forEach { fila ->
+                val producto = productosPorId[fila.productoId]
+                val cuenta = producto?.cuentaContableId?.let(cuentasPorId::get)
+                filasPdf += FilaReporte(
+                    listOf(
+                        Celda(fila.codigo),
+                        Celda(fila.producto),
+                        Celda(fila.unidadMedida),
+                        Celda(BigDecimal.valueOf(fila.cantidadE5, 5).stripTrailingZeros().toPlainString()),
+                        Celda(dinero(costoUnitarioCentavos(fila))),
+                        Celda(dinero(valorExistencia(fila))),
+                        Celda(cuenta?.codigo ?: almacen?.ubicacion.orEmpty())
+                    )
+                )
+            }
+
+            val subtotalAlmacen = filasAlmacen.sumOf(::valorExistencia)
+            filasPdf += FilaReporte(
+                listOf(
+                    Celda(""), Celda(""), Celda(""), Celda(""),
+                    Celda("Subtotal"), Celda(dinero(subtotalAlmacen)), Celda("")
+                ),
+                negrita = true,
+                lineaArriba = true
+            )
+        }
+
         if (filasPdf.isNotEmpty()) {
             filasPdf += FilaReporte(
-                listOf(Celda(""), Celda(""), Celda(""), Celda(""), Celda("Valor total del inventario"),
-                    Celda(dinero(totalValorizado))),
-                negrita = true, lineaArriba = true
+                listOf(
+                    Celda("${filasFiltradas.size} surtidos"), Celda(""), Celda(""), Celda(""),
+                    Celda("TOTAL GENERAL"), Celda(dinero(totalValorizado)), Celda("")
+                ),
+                negrita = true,
+                lineaArriba = true
             )
         }
+
         val identidad = perfil
         val preferencias = PdfPreferencias.config
         return Reporte(
             hoja = "Existencias",
-            titulo = "Informe de existencias",
+            titulo = "Existencias de productos en Almacén",
             lineasInfo = listOf(
                 "Fecha de corte: $fechaTexto",
-                "Almacén: $almacenTexto",
-                "Valoración por costo promedio ponderado a la fecha de corte",
-                "Costo de adquisición · Importes en CUP"
+                "Almacén consultado: $almacenTexto",
+                "Productos agrupados por almacén",
+                "Valoración por costo promedio ponderado · Importes en CUP"
             ),
             columnas = listOf(
                 Columna("Código", 48f),
-                Columna("Producto", 160f),
-                Columna("Almacén", 105f),
-                Columna("Cantidad", 72f, derecha = true),
-                Columna("Costo promedio unitario", 82f, derecha = true),
-                Columna("Valor total", 82f, derecha = true)
+                Columna("Descripción", 145f),
+                Columna("UM", 28f),
+                Columna("Cantidad", 62f, derecha = true),
+                Columna("Costo promedio", 72f, derecha = true),
+                Columna("Importe", 72f, derecha = true),
+                Columna("Cuenta / ubicación", 68f)
             ),
             filas = filasPdf,
             nombreArchivo = "contamovil-existencias-${fechaTexto.replace("-", "")}",
@@ -152,10 +190,9 @@ fun ExistenciasHistoricasScreen(
             logoEmpresa = if (preferencias.mostrarLogo) identidad.logo else null,
             plantillaPdf = preferencias.plantilla,
             tamanoPapel = preferencias.tamanoPapel,
-            orientacionPdf = preferencias.orientacion
+            orientacionPdf = PDF_HORIZONTAL
         )
     }
-
     val exportar = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf")
     ) { uri: Uri? ->
