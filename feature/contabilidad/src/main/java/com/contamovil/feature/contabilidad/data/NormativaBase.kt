@@ -207,7 +207,7 @@ object NormativaBase {
             estado = EstadoNorma.VIGENTE,
             verificacion = VerificacionNorma.TEXTO_OFICIAL_LEIDO,
             observaciones = "Texto íntegro contrastado con GOC-2024-454-O78. Más de 500 000 CUP de ingresos anuales: contabilidad para fines fiscales basada en las NCIF, con especificidades que se establezcan. Por debajo del umbral: Registro Control de Ingresos y Gastos. Establece CUP como moneda contable y uso de tasa del BCC para otras monedas; permite reconocer operaciones por declaración jurada o justificantes, que deben conservarse. Deroga la Res. 346/2021. No aprueba ni incorpora expresamente el nomenclador empresarial 494/2016 para todos los TCP; no debe asumirse esa extensión sin norma específica."
-        )
+        ),
         NormaEntity(
             codigo = R355, numero = 355, anio = 2025, organismo = MFP,
             titulo = "Establece la base contable del devengado para ingresos y gastos del Presupuesto del Estado (ejercicio 2025)",
