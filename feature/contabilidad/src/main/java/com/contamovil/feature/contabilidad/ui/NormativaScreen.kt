@@ -272,7 +272,7 @@ private fun CambiosVista(vm: NormativaViewModel) {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(cambios, key = { it.id }) { c ->
                 val pendiente = c.estado.name.startsWith("PENDIENTE")
-                OutlinedCard(Modifier.fillMaxWidth()) {
+                ContaMovilRikkaOutlinedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             "${c.normaCodigo} · cuenta ${c.cuentaCodigo}",
@@ -343,7 +343,7 @@ private fun CuentaVista(vm: NormativaViewModel) {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(lista, key = { it.id }) { v ->
                     val pendiente = v.estadoNormativo.name.startsWith("PENDIENTE")
-                    OutlinedCard(Modifier.fillMaxWidth()) {
+                    ContaMovilRikkaOutlinedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 "${v.cuentaCodigo} · ${v.denominacion}",
@@ -384,7 +384,7 @@ private fun RevisionesVista(vm: NormativaViewModel) {
     } else {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(revisiones, key = { it.id }) { r ->
-                OutlinedCard(Modifier.fillMaxWidth()) {
+                ContaMovilRikkaOutlinedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("${r.tabla} · ${r.registro}", style = MaterialTheme.typography.titleSmall)
                         Text("Campo: ${r.campo}")
@@ -440,7 +440,7 @@ private fun AuditoriaVista(vm: NormativaViewModel) {
 @Composable
 private fun SeccionAuditoria(titulo: String, elementos: List<String>) {
     if (elementos.isEmpty()) return
-    OutlinedCard(Modifier.fillMaxWidth()) {
+    ContaMovilRikkaOutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("$titulo (${elementos.size})", style = MaterialTheme.typography.titleSmall)
             elementos.take(30).forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
