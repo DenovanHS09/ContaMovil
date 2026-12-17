@@ -124,28 +124,28 @@ fun ContaMovilRoot() {
                             selected = seccionSeleccionada == SECCION_INICIO,
                             onClick = { seleccionarSeccion(SECCION_INICIO) },
                             icon = { ContaMovilIcon("analytics", tint = if (seccionSeleccionada == SECCION_INICIO) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
-                            label = { Text("Inicio") },
+                            label = { Text("Inicio", style = MaterialTheme.typography.labelSmall, maxLines = 1) },
                             colors = colores
                         )
                         NavigationBarItem(
                             selected = seccionSeleccionada == SECCION_CONTABILIDAD,
                             onClick = { destinoContabilidad = null; seleccionarSeccion(SECCION_CONTABILIDAD) },
                             icon = { ContaMovilIcon("accounting", tint = if (seccionSeleccionada == SECCION_CONTABILIDAD) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
-                            label = { Text("Contabilidad") },
+                            label = { Text("Contabilidad", style = MaterialTheme.typography.labelSmall, maxLines = 1) },
                             colors = colores
                         )
                         NavigationBarItem(
                             selected = seccionSeleccionada == SECCION_INVENTARIOS,
                             onClick = { seleccionarSeccion(SECCION_INVENTARIOS) },
                             icon = { ContaMovilIcon("inventory", tint = if (seccionSeleccionada == SECCION_INVENTARIOS) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
-                            label = { Text("Inventarios") },
+                            label = { Text("Inventarios", style = MaterialTheme.typography.labelSmall, maxLines = 1) },
                             colors = colores
                         )
                         NavigationBarItem(
                             selected = seccionSeleccionada == SECCION_MAS,
                             onClick = { seleccionarSeccion(SECCION_MAS) },
                             icon = { ContaMovilIcon("settings", tint = if (seccionSeleccionada == SECCION_MAS) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
-                            label = { Text("Más") },
+                            label = { Text("Más", style = MaterialTheme.typography.labelSmall, maxLines = 1) },
                             colors = colores
                         )
                     }
