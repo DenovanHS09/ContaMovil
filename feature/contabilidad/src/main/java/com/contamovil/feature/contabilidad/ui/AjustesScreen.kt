@@ -920,64 +920,71 @@ private fun LicenciasCodigoAbiertoScreen(onVolver: () -> Unit) {
             "https://www.sqlite.org/copyright.html"
         )
     )
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BotonVolverCircular(onClick = onVolver)
-            Text("Licencias de código abierto", style = MaterialTheme.typography.titleLarge)
-        }
-        Text(
-            "Selecciona un componente para consultar el texto íntegro de su licencia. Los avisos se incluyen con la aplicación para poder consultarlos sin conexión.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        licencias.forEach { licencia ->
-            ContaMovilRikkaCard(
-                modifier = Modifier.fillMaxWidth().clickable {
-                    licenciaSeleccionadaId = licencia.id
-                },
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ContaMovilDialog(
+        onDismissRequest = onVolver,
+        title = { Text("Licencias de código abierto") },
+        text = {
+            Column(
+                Modifier.fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            licencia.nombre,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            licencia.componentes,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            "Proyecto y licencia original ↗",
-                            modifier = Modifier.clickable {
-                                runCatching { uriHandler.openUri(licencia.url) }
-                            }.padding(top = 4.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
+                Text(
+                    "Selecciona un componente para consultar el texto íntegro de su licencia. Los avisos se incluyen con la aplicación para poder consultarlos sin conexión.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                licencias.forEachIndexed { index, licencia ->
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clickable { licenciaSeleccionadaId = licencia.id }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                licencia.nombre,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                licencia.componentes,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                "Proyecto y licencia original",
+                                modifier = Modifier.clickable {
+                                    runCatching { uriHandler.openUri(licencia.url) }
+                                }.padding(top = 3.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        ContaMovilIcon(
+                            "chevron-right",
+                            Modifier.size(20.dp),
+                            MaterialTheme.colorScheme.onSurfaceVariant,
+                            contentDescription = "Leer licencia"
                         )
                     }
-                    ContaMovilIcon(
-                        "chevron-right",
-                        Modifier.size(22.dp),
-                        MaterialTheme.colorScheme.onSurfaceVariant,
-                        contentDescription = "Leer licencia"
-                    )
+                    if (index < licencias.lastIndex) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                    }
                 }
+                Text(
+                    "Se muestran las licencias del código de la aplicación, bibliotecas incorporadas, iconos y tipografías. Las dependencias usadas únicamente para pruebas o compilación no forman parte del APK distribuido.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
+        },
+        confirmButton = {
+            TextButton(onClick = onVolver) { Text("Cerrar") }
         }
-        Text(
-            "Consulta los textos legales incluidos sin conexión o abre el proyecto y su licencia original. Se muestran las licencias del código de la aplicación, las bibliotecas incorporadas, los iconos y las tipografías. Las dependencias usadas únicamente para pruebas o compilación no forman parte del APK distribuido.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    )
 
     val licenciaSeleccionada = licencias.firstOrNull { it.id == licenciaSeleccionadaId }
     licenciaSeleccionada?.let { licencia ->
