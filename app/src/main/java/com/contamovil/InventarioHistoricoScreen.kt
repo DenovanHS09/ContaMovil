@@ -204,11 +204,11 @@ fun ExistenciasHistoricasScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 6.dp)) {
         ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
             Column(
-                Modifier.fillMaxWidth().padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                Modifier.fillMaxWidth().padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 OutlinedTextField(
                     value = busqueda,
@@ -313,7 +313,7 @@ fun ExistenciasHistoricasScreen(
                             )
                         }
                     ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(fila.producto, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             Text("${fila.codigo} · ${fila.almacen} · ${fila.unidadMedida}",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
