@@ -150,7 +150,7 @@ fun ContaMovilRikkaCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
-    shape: Shape = RoundedCornerShape(18.dp),
+    shape: Shape = MaterialTheme.shapes.medium,
     colors: androidx.compose.material3.CardColors = androidx.compose.material3.CardDefaults.cardColors(),
     elevation: androidx.compose.material3.CardElevation = androidx.compose.material3.CardDefaults.cardElevation(),
     border: BorderStroke? = null,
@@ -181,7 +181,7 @@ fun ContaMovilRikkaCard(
 @Composable
 fun ContaMovilRikkaOutlinedCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(18.dp),
+    shape: Shape = MaterialTheme.shapes.medium,
     colors: androidx.compose.material3.CardColors = androidx.compose.material3.CardDefaults.outlinedCardColors(),
     border: BorderStroke = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
