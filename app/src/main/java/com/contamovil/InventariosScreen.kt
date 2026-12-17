@@ -787,7 +787,6 @@ fun InventariosScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2
                     )
-                }
             }
             when (pestana) {
                 "Resumen" -> ResumenInventario(
