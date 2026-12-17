@@ -90,20 +90,20 @@ fun PanelModulosScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = 18.dp * spacingScale,
-            top = 14.dp * spacingScale,
-            end = 18.dp * spacingScale,
-            bottom = 22.dp * spacingScale
+            start = 14.dp * spacingScale,
+            top = 10.dp * spacingScale,
+            end = 14.dp * spacingScale,
+            bottom = 16.dp * spacingScale
         ),
-        verticalArrangement = Arrangement.spacedBy(11.dp * spacingScale)
+        verticalArrangement = Arrangement.spacedBy(8.dp * spacingScale)
     ) {
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.Start
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         Surface(
                             modifier = Modifier.size(38.dp),
@@ -142,27 +142,24 @@ fun PanelModulosScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Text(
-                    fecha,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+
             }
             Spacer(Modifier.height(5.dp * spacingScale))
             Text(
                 "Inicio",
                 modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineLarge,
+                style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
             )
             Text(
                 "Resumen general de la actividad",
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Text(fecha, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Surface(
-                modifier = Modifier.padding(top = 9.dp).size(width = 74.dp, height = 4.dp),
+                modifier = Modifier.padding(top = 6.dp).size(width = 64.dp, height = 3.dp),
                 color = MaterialTheme.colorScheme.primary,
                 shape = RoundedCornerShape(50)
             ) {}
@@ -186,7 +183,7 @@ fun PanelModulosScreen(
         }
 
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -379,12 +376,12 @@ private fun IndicadorInicio(
 ) {
     ContaMovilRikkaCard(
         modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = fondo)
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                ContaMovilIcon(icono, modifier = Modifier.size(23.dp), tint = contenido,
+                ContaMovilIcon(icono, modifier = Modifier.size(20.dp), tint = contenido,
                     secondaryTint = MaterialTheme.colorScheme.secondary)
                 Text(titulo, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
                     color = contenido, maxLines = 1)
@@ -399,13 +396,13 @@ private fun IndicadorInicio(
 private fun AccesoInicio(titulo: String, icono: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     ContaMovilActionCard(modifier = modifier, onClick = onClick) {
         Column(
-            modifier = Modifier.fillMaxWidth().height(76.dp).padding(9.dp),
+            modifier = Modifier.fillMaxWidth().height(66.dp).padding(7.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            ContaMovilIcon(icono, modifier = Modifier.size(25.dp), tint = MaterialTheme.colorScheme.primary,
+            ContaMovilIcon(icono, modifier = Modifier.size(21.dp), tint = MaterialTheme.colorScheme.primary,
                 secondaryTint = MaterialTheme.colorScheme.secondary)
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
             Text(titulo, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
         }
