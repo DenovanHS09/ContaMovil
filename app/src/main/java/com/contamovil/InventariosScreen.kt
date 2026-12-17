@@ -98,7 +98,8 @@ data class ExistenciaHistorica(
     val almacenId: Long,
     val almacen: String,
     val cantidadE5: Long,
-    val minimoE5: Long
+    val minimoE5: Long,
+    val costoPromedioMicroCentavos: Long
 )
 
 data class LineaMovimientoFormulario(
@@ -376,8 +377,11 @@ class InventariosViewModel @Inject constructor(
                     "La fecha de corte no puede superar el día actual."
                 }
                 val actuales = existenciasDao.observarTodas().first()
+                // El ledger viene ordenado de más reciente a más antiguo. Partimos del saldo
+                // actual y revertimos cada operación posterior a la fecha de corte.
                 val ledger = movimientosDao.obtenerTodosConDetalles()
                 val cantidades = mutableMapOf<Pair<Long, Long>, Long>()
+                val costosMicro = mutableMapOf<Pair<Long, Long>, Long>()
                 val minimos = mutableMapOf<Pair<Long, Long>, Long>()
                 val claves = linkedSetOf<Pair<Long, Long>>()
 
@@ -385,8 +389,53 @@ class InventariosViewModel @Inject constructor(
                     val clave = fila.productoId to fila.almacenId
                     cantidades[clave] = if (fila.cantidadE5 != 0L) fila.cantidadE5
                         else Math.multiplyExact(fila.cantidadMilli, 100L)
+                    val costoActual = if (fila.costoPromedioMicroCentavos != 0L) {
+                        fila.costoPromedioMicroCentavos
+                    } else {
+                        Math.multiplyExact(fila.costoPromedioCentavos, 1_000_000L)
+                    }
+                    costosMicro[clave] = costoActual
                     minimos[clave] = fila.minimoE5
                     claves += clave
+                }
+
+                fun costoRegistrado(detalle: com.contamovil.core.database.entity.DetalleMovimientoInventarioEntity): Long =
+                    if (detalle.costoUnitarioMicroCentavos != 0L) detalle.costoUnitarioMicroCentavos
+                    else Math.multiplyExact(detalle.costoUnitarioCentavos, 1_000_000L)
+
+                fun revertirEntrada(clave: Pair<Long, Long>, cantidad: Long, costoEntrada: Long) {
+                    val cantidadPosterior = cantidades[clave] ?: 0L
+                    val cantidadAnterior = Math.subtractExact(cantidadPosterior, cantidad)
+                    require(cantidadAnterior >= 0L) {
+                        "El historial de existencias contiene una entrada que no puede revertirse."
+                    }
+                    val costoPosterior = costosMicro[clave] ?: 0L
+                    val costoAnterior = if (cantidadAnterior == 0L) {
+                        0L
+                    } else {
+                        val valorPosterior = BigInteger.valueOf(cantidadPosterior)
+                            .multiply(BigInteger.valueOf(costoPosterior))
+                        val valorEntrada = BigInteger.valueOf(cantidad)
+                            .multiply(BigInteger.valueOf(costoEntrada))
+                        val valorAnterior = valorPosterior.subtract(valorEntrada)
+                        require(valorAnterior.signum() >= 0) {
+                            "No se pudo reconstruir el costo histórico de una entrada."
+                        }
+                        val divisor = BigInteger.valueOf(cantidadAnterior)
+                        val partes = valorAnterior.divideAndRemainder(divisor)
+                        (if (partes[1].shiftLeft(1) >= divisor) partes[0].add(BigInteger.ONE)
+                        else partes[0]).longValueExact()
+                    }
+                    cantidades[clave] = cantidadAnterior
+                    costosMicro[clave] = costoAnterior
+                }
+
+                fun revertirSalida(clave: Pair<Long, Long>, cantidad: Long, costoMovimiento: Long) {
+                    val cantidadPosterior = cantidades[clave] ?: 0L
+                    cantidades[clave] = Math.addExact(cantidadPosterior, cantidad)
+                    // Si la salida agotó el saldo, el costo promedio actual quedó en cero;
+                    // el detalle conserva el costo que tenía el almacén antes de agotarse.
+                    if (cantidadPosterior == 0L) costosMicro[clave] = costoMovimiento
                 }
 
                 ledger.forEach { registro ->
@@ -394,6 +443,7 @@ class InventariosViewModel @Inject constructor(
                     registro.detalles.forEach { detalle ->
                         val cantidad = if (detalle.cantidadE5 != 0L) detalle.cantidadE5
                             else Math.multiplyExact(detalle.cantidadMilli, 100L)
+                        val costo = costoRegistrado(detalle)
                         when (mov.tipo) {
                             "ENTRADA", "AJUSTE_POSITIVO" -> mov.almacenDestinoId?.let {
                                 claves += detalle.productoId to it
@@ -410,21 +460,17 @@ class InventariosViewModel @Inject constructor(
                         when (mov.tipo) {
                             "ENTRADA", "AJUSTE_POSITIVO" -> {
                                 val destino = requireNotNull(mov.almacenDestinoId)
-                                val clave = detalle.productoId to destino
-                                cantidades[clave] = Math.subtractExact(cantidades[clave] ?: 0L, cantidad)
+                                revertirEntrada(detalle.productoId to destino, cantidad, costo)
                             }
                             "SALIDA", "AJUSTE_NEGATIVO" -> {
                                 val origen = requireNotNull(mov.almacenOrigenId)
-                                val clave = detalle.productoId to origen
-                                cantidades[clave] = Math.addExact(cantidades[clave] ?: 0L, cantidad)
+                                revertirSalida(detalle.productoId to origen, cantidad, costo)
                             }
                             "TRANSFERENCIA" -> {
                                 val origen = requireNotNull(mov.almacenOrigenId)
                                 val destino = requireNotNull(mov.almacenDestinoId)
-                                val claveOrigen = detalle.productoId to origen
-                                val claveDestino = detalle.productoId to destino
-                                cantidades[claveOrigen] = Math.addExact(cantidades[claveOrigen] ?: 0L, cantidad)
-                                cantidades[claveDestino] = Math.subtractExact(cantidades[claveDestino] ?: 0L, cantidad)
+                                revertirSalida(detalle.productoId to origen, cantidad, costo)
+                                revertirEntrada(detalle.productoId to destino, cantidad, costo)
                             }
                         }
                     }
@@ -447,7 +493,8 @@ class InventariosViewModel @Inject constructor(
                             almacenId = almacen.id,
                             almacen = almacen.nombre,
                             cantidadE5 = cantidad,
-                            minimoE5 = minimos[clave] ?: 0L
+                            minimoE5 = minimos[clave] ?: 0L,
+                            costoPromedioMicroCentavos = costosMicro[clave] ?: 0L
                         )
                     }
                     .sortedWith(compareBy<ExistenciaHistorica> { it.almacen.lowercase() }.thenBy { it.producto.lowercase() })
@@ -591,7 +638,7 @@ fun InventariosScreen(
     val conceptos by vm.conceptos.collectAsState()
     val movimientoDetalle by vm.movimientoDetalle.collectAsState()
     var pestana by rememberSaveable { mutableStateOf("Resumen") }
-    var configuracionPestana by rememberSaveable { mutableStateOf("Productos") }
+    var configuracionPestana by rememberSaveable { mutableStateOf("Inicio") }
     val context = LocalContext.current
     var mostrarCincoDecimales by rememberSaveable { mutableStateOf(context.getSharedPreferences("inventario_formato", android.content.Context.MODE_PRIVATE).getBoolean("mostrar_cinco", true)) }
     var dialogoProducto by rememberSaveable { mutableStateOf(false) }
@@ -743,46 +790,74 @@ fun InventariosScreen(
                 "Existencias" -> ExistenciasHistoricasScreen(
                     almacenes = almacenes,
                     existenciasActuales = existencias,
-                    listasPrecios = listasPrecios,
-                    precios = precios,
                     onEditarMinimo = { editarMinimo = it },
                     vm = vm
                 )
                 "Configuración" -> {
-                    val secciones = listOf("Productos", "Almacenes", "Conceptos", "Formato")
-                    Column(Modifier.fillMaxSize()) {
-                        ScrollableTabRow(
-                            selectedTabIndex = secciones.indexOf(configuracionPestana),
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            contentColor = MaterialTheme.colorScheme.secondary,
-                            edgePadding = 12.dp
+                    val opciones = listOf(
+                        Triple("Productos", "box", "Catálogo, unidades y cuentas contables."),
+                        Triple("Almacenes", "building-warehouse", "Administra ubicaciones y estados de almacén."),
+                        Triple("Conceptos", "tags", "Define las categorías de las operaciones."),
+                        Triple("Formato", "adjustments", "Preferencias de presentación de cantidades.")
+                    )
+                    if (configuracionPestana == "Inicio") {
+                        LazyColumn(
+                            Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            secciones.forEach { seccion ->
-                                Tab(
-                                    selected = configuracionPestana == seccion,
-                                    onClick = { configuracionPestana = seccion },
-                                    text = {
-                                        Text(
-                                            seccion,
-                                            fontWeight = if (configuracionPestana == seccion) FontWeight.Bold else FontWeight.Medium
+                            items(opciones, key = { it.first }) { (titulo, icono, descripcion) ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth().clickable { configuracionPestana = titulo },
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                                ) {
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(16.dp),
+                                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                    ) {
+                                        ContaMovilIcon(
+                                            icono,
+                                            modifier = Modifier.size(25.dp),
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            secondaryTint = MaterialTheme.colorScheme.secondary
                                         )
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                            Text(descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                        ContaMovilIcon("chevron-right", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
-                                )
+                                }
                             }
                         }
-                        when (configuracionPestana) {
-                            "Productos" -> CatalogoProductos(productos, cuentas, onAgregar = { dialogoProducto = true }, onEditar = { productoEnEdicion = it }, onCambiarEstado = vm::cambiarEstadoProducto)
-                            "Almacenes" -> CatalogoAlmacenes(almacenes, onAgregar = { dialogoAlmacen = true }, onEditar = { almacenEnEdicion = it }, onCambiarEstado = vm::cambiarEstadoAlmacen)
-                            "Conceptos" -> ConceptosInventarioScreen(
-                                conceptos = conceptos,
-                                onAgregar = { dialogoConcepto = true },
-                                onEditar = { conceptoEnEdicion = it },
-                                onCambiarEstado = vm::cambiarEstadoConcepto
-                            )
-                            else -> FormatoInventarioScreen(mostrarCincoDecimales) { valor ->
-                                mostrarCincoDecimales = valor
-                                context.getSharedPreferences("inventario_formato", android.content.Context.MODE_PRIVATE)
-                                    .edit().putBoolean("mostrar_cinco", valor).apply()
+                    } else {
+                        Column(Modifier.fillMaxSize()) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                            ) {
+                                TextButton(onClick = { configuracionPestana = "Inicio" }) {
+                                    ContaMovilIcon("back", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                                    Spacer(Modifier.size(6.dp))
+                                    Text("Configuración")
+                                }
+                                Text(" / $configuracionPestana", fontWeight = FontWeight.SemiBold)
+                            }
+                            when (configuracionPestana) {
+                                "Productos" -> CatalogoProductos(productos, cuentas, onAgregar = { dialogoProducto = true }, onEditar = { productoEnEdicion = it }, onCambiarEstado = vm::cambiarEstadoProducto)
+                                "Almacenes" -> CatalogoAlmacenes(almacenes, onAgregar = { dialogoAlmacen = true }, onEditar = { almacenEnEdicion = it }, onCambiarEstado = vm::cambiarEstadoAlmacen)
+                                "Conceptos" -> ConceptosInventarioScreen(
+                                    conceptos = conceptos,
+                                    onAgregar = { dialogoConcepto = true },
+                                    onEditar = { conceptoEnEdicion = it },
+                                    onCambiarEstado = vm::cambiarEstadoConcepto
+                                )
+                                "Formato" -> FormatoInventarioScreen(mostrarCincoDecimales) { valor ->
+                                    mostrarCincoDecimales = valor
+                                    context.getSharedPreferences("inventario_formato", android.content.Context.MODE_PRIVATE)
+                                        .edit().putBoolean("mostrar_cinco", valor).apply()
+                                }
+                                else -> configuracionPestana = "Inicio"
                             }
                         }
                     }
