@@ -1006,17 +1006,17 @@ private fun ResumenInventario(
     onMovimiento: () -> Unit
 ) {
     LazyColumn(
-        Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.fillMaxSize().padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
             ContaMovilRikkaCard(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
-                shape = RoundedCornerShape(22.dp)
+                shape = RoundedCornerShape(16.dp)
             ) {
                 Column(
-                    Modifier.fillMaxWidth().padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    Modifier.fillMaxWidth().padding(13.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Row(
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
@@ -1167,7 +1167,7 @@ private fun CatalogoProductos(
     onEditar: (ProductoEntity) -> Unit,
     onCambiarEstado: (ProductoEntity) -> Unit
 ) {
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().padding(12.dp)) {
         Button(onClick = onAgregar, modifier = Modifier.fillMaxWidth()) { Text("Nuevo producto") }
         Spacer(Modifier.height(10.dp))
         if (productos.isEmpty()) TextoVacio("Registra el catálogo de productos para comenzar.")
@@ -1250,8 +1250,8 @@ private fun ExistenciasScreen(
             items(existencias, key = { "${it.productoId}-${it.almacenId}" }) { fila ->
                 ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
                     Column(
-                        Modifier.fillMaxWidth().padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        Modifier.fillMaxWidth().padding(11.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         ExistenciaCard(fila)
                         OutlinedButton(
@@ -1482,7 +1482,7 @@ private fun MovimientosOperativosScreen(
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
         ) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
