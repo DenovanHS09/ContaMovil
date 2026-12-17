@@ -189,7 +189,7 @@ fun InformesScreen(vm: InformesViewModel = hiltViewModel()) {
             Modifier.padding(padding).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Card(
+            ContaMovilRikkaCard(
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface
