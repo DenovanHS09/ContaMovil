@@ -40,11 +40,11 @@ private tailrec fun Context.buscarActivity(): Activity? = when (this) {
 
 /** Quantum color system. Legacy user-selected palettes remain supported. */
 internal val ContaMovilLightColors = lightColorScheme(
-    primary = Color(0xFF087F8C),
-    onPrimary = Color.White,
+    primary = Color(0xFF24C6D9),
+    onPrimary = Color(0xFF111827),
     primaryContainer = Color(0xFFC9F6F8),
     onPrimaryContainer = Color(0xFF062B30),
-    secondary = Color(0xFF6654E8),
+    secondary = Color(0xFF7867F5),
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFE6E0FF),
     onSecondaryContainer = Color(0xFF21175B),
@@ -66,8 +66,8 @@ internal val ContaMovilLightColors = lightColorScheme(
     outlineVariant = Color(0xFFB8C4D4),
     inverseSurface = Color(0xFF202C40),
     inverseOnSurface = Color(0xFFE8EEF5),
-    inversePrimary = Color(0xFF24C6D9),
-    surfaceTint = Color(0xFF087F8C)
+    inversePrimary = Color(0xFF087F8C),
+    surfaceTint = Color(0xFF24C6D9)
 )
 
 internal val ContaMovilDarkColors = darkColorScheme(
@@ -75,8 +75,8 @@ internal val ContaMovilDarkColors = darkColorScheme(
     onPrimary = Color(0xFF111827),
     primaryContainer = Color(0xFF164B58),
     onPrimaryContainer = Color(0xFFC7F7FA),
-    secondary = Color(0xFFB7AAFF),
-    onSecondary = Color(0xFF17152C),
+    secondary = Color(0xFF7867F5),
+    onSecondary = Color.White,
     secondaryContainer = Color(0xFF40366F),
     onSecondaryContainer = Color(0xFFE9E3FF),
     tertiary = Color(0xFFFFC477),
@@ -209,7 +209,7 @@ internal fun acentosParaPaleta(paleta: String): AcentosPaleta = when (paleta) {
         Color(0xFFB0D99F), Color(0xFF31542A), Color(0xFFE0F3D7)
     )
     else -> AcentosPaleta(
-        Color(0xFF087F8C), Color(0xFFC9F6F8), Color(0xFF062B30),
+        Color(0xFF24C6D9), Color(0xFFC9F6F8), Color(0xFF062B30),
         Color(0xFF24C6D9), Color(0xFF164B58), Color(0xFFC7F7FA)
     )
 }
