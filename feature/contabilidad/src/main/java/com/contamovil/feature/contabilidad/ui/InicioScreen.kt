@@ -274,11 +274,11 @@ private fun ComparacionImporte(etiqueta: String, actual: Long, anterior: Long) {
 private fun QuickAction(label: String, iconName: String, modifier: Modifier, onClick: () -> Unit) {
     ContaMovilActionCard(modifier = modifier, onClick = onClick) {
         Column(
-            Modifier.fillMaxWidth().heightIn(min = 112.dp).padding(vertical = 16.dp, horizontal = 9.dp),
+            Modifier.fillMaxWidth().heightIn(min = 84.dp).padding(vertical = 10.dp, horizontal = 9.dp),
             verticalArrangement = Arrangement.Center
         ) {
-            ContaMovilIcon(iconName, modifier = Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary, secondaryTint = MaterialTheme.colorScheme.secondary)
-            Spacer(Modifier.height(8.dp))
+            ContaMovilIcon(iconName, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary, secondaryTint = MaterialTheme.colorScheme.secondary)
+            Spacer(Modifier.height(5.dp))
             Text(label, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
         }
     }
