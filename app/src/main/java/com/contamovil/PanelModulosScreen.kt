@@ -404,7 +404,7 @@ private fun AccesoInicio(titulo: String, icono: String, onClick: () -> Unit, mod
                 secondaryTint = MaterialTheme.colorScheme.secondary)
             Spacer(Modifier.height(4.dp))
             Text(titulo, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
