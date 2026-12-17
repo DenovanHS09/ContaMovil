@@ -108,3 +108,17 @@ Cuando Manrope esté seleccionada, la jerarquía tipográfica reforzará la lect
 
 ### Alcance de esta actualización
 La consulta histórica incorpora búsqueda por código, descripción y almacén, además de alternar agrupación por almacén/producto. La hoja de inventario físico requiere modelo persistente y migración Room/CMBK coordinada; no debe simularse con dos movimientos separados ni confirmarse parcialmente.
+
+## Modelo de exportación de existencias basado en el reporte de Versat
+
+El PDF de existencias seguirá la organización contable del documento de referencia enviado por el usuario:
+
+- Encabezado empresarial con nombre, dirección y logotipo configurables.
+- Título “Existencias de productos en Almacén”, fecha de corte y almacén consultado.
+- Bloques separados por almacén, identificados con código y nombre.
+- Tabla compacta con Código, Descripción, UM, Cantidad, Costo promedio, Importe, Cuenta y Ubicación.
+- Cantidades expresadas con la precisión almacenada (hasta cinco decimales); costo promedio con precisión de cálculo y valores monetarios a dos decimales.
+- Subtotal valorizado por almacén, cantidad de surtidos y total general.
+- Importes calculados exclusivamente desde el costo promedio ponderado histórico de adquisición; nunca desde listas de precios de venta.
+- Orientación y tamaño de papel siguen siendo configurables; el formato horizontal es el recomendado para conservar la legibilidad de todas las columnas.
+- Los datos de cuenta y ubicación solo se muestran cuando existen en los catálogos; no se inventan valores para completar el reporte.
