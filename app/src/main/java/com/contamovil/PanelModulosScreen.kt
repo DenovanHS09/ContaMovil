@@ -45,6 +45,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.contamovil.feature.contabilidad.data.formatCentavos
 import com.contamovil.feature.contabilidad.ui.ComprobantesViewModel
 import com.contamovil.feature.contabilidad.ui.ContaMovilIcon
+import com.contamovil.feature.contabilidad.ui.ContaMovilActionCard
 import com.contamovil.feature.contabilidad.ui.LocalContaMovilSpacingScale
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -399,13 +400,7 @@ private fun IndicadorInicio(
 
 @Composable
 private fun AccesoInicio(titulo: String, icono: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Card(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(17.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
+    ContaMovilActionCard(modifier = modifier, onClick = onClick) {
         Column(
             modifier = Modifier.fillMaxWidth().height(88.dp).padding(12.dp),
             verticalArrangement = Arrangement.Center,
