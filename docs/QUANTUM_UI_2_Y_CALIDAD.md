@@ -22,7 +22,7 @@ Unificar la experiencia visual de ContaMovil sin sustituir Quantum, RikkaUI, Tab
 - Material 3 / Material 3 Adaptive: integración nativa Compose, accesibilidad y adaptación de navegación.
 - Fluent 2: consistencia de superficies y controles.
 - Vico: candidato para gráficos Compose de informes, sujeto a integración funcional y validación de rendimiento.
-- Reorderable (Calvin-LL): candidato para reordenar accesos rápidos con arrastrar y soltar, sujeto a integración con el estado persistente actual.
+- Reordenación de accesos: se resuelve con gestos nativos de Compose, sin incorporar una dependencia externa para una interacción sencilla.
 
 ## Librerías: política de incorporación
 
@@ -33,7 +33,7 @@ No añadir dependencias sin un caso de uso integrado, versión compatible con Ko
 | Material 3 Adaptive | navegación y layouts adaptables | introducir donde existan vistas lista-detalle o pantallas amplias |
 | Roborazzi | pruebas de regresión visual | configurar primero tareas de captura y baseline en CI |
 | Vico | gráficos de informes | integrar en una pantalla real y medir tamaño/rendimiento |
-| Reorderable | Reordenamiento de accesos con gestos nativos de Compose, sin dependencia adicional. | Persistencia al guardar y validación de gestos en dispositivo. |
+| Arrastre nativo Compose | Reordenar accesos rápidos desde el editor, con asa Tabler y alternativa por flechas. | Persistencia al guardar; validar gestos y orden en dispositivo. |
 | Macrobenchmark + Baseline Profiles | medir y optimizar arranque/desplazamiento | ejecutar en dispositivo compatible y comparar métricas |
 | Paging | listados extensos | solo si Room y las pantallas muestran necesidad real |
 | WorkManager | tareas diferidas recuperables | solo para procesos que deban sobrevivir a la salida de la app |
