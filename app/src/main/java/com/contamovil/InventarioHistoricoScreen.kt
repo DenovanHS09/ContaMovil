@@ -17,10 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -44,14 +41,6 @@ import com.contamovil.core.database.entity.AlmacenEntity
 import com.contamovil.feature.contabilidad.export.Celda
 import com.contamovil.feature.contabilidad.export.Columna
 import com.contamovil.feature.contabilidad.export.FilaReporte
-import com.contamovil.feature.contabilidad.export.PDF_A4
-import com.contamovil.feature.contabilidad.export.PDF_CARTA
-import com.contamovil.feature.contabilidad.export.PDF_CLASICA
-import com.contamovil.feature.contabilidad.export.PDF_COMPACTA
-import com.contamovil.feature.contabilidad.export.PDF_INSTITUCIONAL
-import com.contamovil.feature.contabilidad.export.PDF_VERTICAL
-import com.contamovil.feature.contabilidad.export.PDF_HORIZONTAL
-import com.contamovil.feature.contabilidad.export.PdfPreferencias
 import com.contamovil.feature.contabilidad.export.PdfWriter
 import com.contamovil.feature.contabilidad.export.Reporte
 import com.contamovil.feature.contabilidad.ui.PerfilEmpresarialViewModel
@@ -73,14 +62,13 @@ fun ExistenciasHistoricasScreen(
     val productos by vm.productos.collectAsState()
     val cuentas by vm.cuentas.collectAsState()
     val perfil by perfilVm.ui.collectAsState()
-    val pdf = PdfPreferencias.config
     LaunchedEffect(context) { PdfPreferencias.cargar(context) }
-    var mostrarPersonalizacion by rememberSaveable { mutableStateOf(false) }
     var fechaCorte by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
     var almacenId by rememberSaveable { mutableStateOf<Long?>(null) }
     var selectorAlmacen by remember { mutableStateOf(false) }
     var busqueda by rememberSaveable { mutableStateOf("") }
     var agruparPorAlmacen by rememberSaveable { mutableStateOf(true) }
+    var masFiltros by remember { mutableStateOf(false) }
 
     fun costoUnitarioCentavos(fila: ExistenciaHistorica): Long =
         InventarioPrecision.costoEnCentavos(fila.costoPromedioMicroCentavos)
@@ -214,22 +202,19 @@ fun ExistenciasHistoricasScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("CONSULTA DE EXISTENCIAS", style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                androidx.compose.material3.OutlinedTextField(
+            Column(
+                Modifier.fillMaxWidth().padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
                     value = busqueda,
                     onValueChange = { busqueda = it },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("Buscar producto, código o almacén") }
+                    label = { Text("Buscar producto o código") }
                 )
-                OutlinedButton(
-                    onClick = { agruparPorAlmacen = !agruparPorAlmacen },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(if (agruparPorAlmacen) "Agrupación: almacén" else "Agrupación: producto") }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = {
@@ -241,7 +226,7 @@ fun ExistenciasHistoricasScreen(
                             ).apply { datePicker.maxDate = LocalDate.now().toEpochDay() * 86_400_000L }.show()
                         },
                         modifier = Modifier.weight(1f)
-                    ) { Text("Corte: $fechaTexto") }
+                    ) { Text("Fecha: $fechaTexto", maxLines = 1) }
                     OutlinedButton(
                         onClick = { selectorAlmacen = true },
                         modifier = Modifier.weight(1f)
@@ -268,15 +253,29 @@ fun ExistenciasHistoricasScreen(
                         modifier = Modifier.weight(1f),
                         enabled = !perfil.cargando && filasFiltradas.isNotEmpty()
                     ) { Text("Exportar PDF") }
-                    OutlinedButton(
-                        onClick = { mostrarPersonalizacion = true },
-                        modifier = Modifier.weight(1f)
-                    ) { Text("Personalizar PDF") }
+                    Box {
+                        OutlinedButton(onClick = { masFiltros = true }) { Text("Más") }
+                        androidx.compose.material3.DropdownMenu(
+                            expanded = masFiltros,
+                            onDismissRequest = { masFiltros = false }
+                        ) {
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(if (agruparPorAlmacen) "Agrupar por producto" else "Agrupar por almacén") },
+                                onClick = { agruparPorAlmacen = !agruparPorAlmacen; masFiltros = false }
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text("Restablecer filtros") },
+                                onClick = {
+                                    fechaCorte = LocalDate.now().toEpochDay()
+                                    almacenId = null
+                                    busqueda = ""
+                                    agruparPorAlmacen = true
+                                    masFiltros = false
+                                }
+                            )
+                        }
+                    }
                 }
-                OutlinedButton(
-                    onClick = { fechaCorte = LocalDate.now().toEpochDay(); almacenId = null; busqueda = ""; agruparPorAlmacen = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Restablecer filtros") }
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -344,61 +343,4 @@ fun ExistenciasHistoricasScreen(
         }
     }
 
-    if (mostrarPersonalizacion) {
-        AlertDialog(
-            onDismissRequest = { mostrarPersonalizacion = false },
-            title = { Text("Personalizar PDF de existencias") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Tamaño de papel", style = MaterialTheme.typography.titleSmall)
-                    listOf(PDF_A4 to "A4", PDF_CARTA to "Carta").forEach { (valor, etiqueta) ->
-                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            RadioButton(selected = pdf.tamanoPapel == valor,
-                                onClick = { PdfPreferencias.guardarTamanoPapel(context, valor) })
-                            Text(etiqueta)
-                        }
-                    }
-                    androidx.compose.material3.HorizontalDivider()
-                    Text("Orientación", style = MaterialTheme.typography.titleSmall)
-                    listOf(PDF_VERTICAL to "Vertical", PDF_HORIZONTAL to "Horizontal").forEach { (valor, etiqueta) ->
-                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            RadioButton(selected = pdf.orientacion == valor,
-                                onClick = { PdfPreferencias.guardarOrientacion(context, valor) })
-                            Text(etiqueta)
-                        }
-                    }
-                    androidx.compose.material3.HorizontalDivider()
-                    Text("Plantilla", style = MaterialTheme.typography.titleSmall)
-                    listOf(
-                        PDF_CLASICA to "Clásica",
-                        PDF_INSTITUCIONAL to "Institucional",
-                        PDF_COMPACTA to "Compacta"
-                    ).forEach { (valor, etiqueta) ->
-                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            RadioButton(selected = pdf.plantilla == valor,
-                                onClick = { PdfPreferencias.guardarPlantilla(context, valor) })
-                            Text(etiqueta)
-                        }
-                    }
-                    androidx.compose.material3.HorizontalDivider()
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Checkbox(checked = pdf.mostrarLogo,
-                            onCheckedChange = { PdfPreferencias.guardarMostrarLogo(context, it) })
-                        Text("Mostrar logotipo de la empresa")
-                    }
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Checkbox(checked = pdf.mostrarDireccion,
-                            onCheckedChange = { PdfPreferencias.guardarMostrarDireccion(context, it) })
-                        Text("Mostrar dirección de la empresa")
-                    }
-                    Text("El nombre y el logotipo se toman de Empresa → Perfil empresarial. Estas preferencias son compartidas con los PDF de Contabilidad.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            },
-            confirmButton = {
-                Button(onClick = { mostrarPersonalizacion = false }) { Text("Listo") }
-            }
-        )
-    }
 }
