@@ -1443,43 +1443,73 @@ private fun MovimientosOperativosScreen(
     onAbrirDetalle: (Long) -> Unit
 ) {
     val context = LocalContext.current
+    var busqueda by rememberSaveable { mutableStateOf("") }
+    var filtro by rememberSaveable { mutableStateOf("Todos") }
+    val filtros = listOf("Todos", "Entradas", "Salidas", "Ajustes", "Transferencias")
+    val filtrados = remember(movimientos, busqueda, filtro) {
+        val termino = busqueda.trim().lowercase()
+        movimientos.filter { movimiento ->
+            val tipo = movimiento.tipo
+            val coincideTipo = when (filtro) {
+                "Entradas" -> tipo == "ENTRADA"
+                "Salidas" -> tipo == "SALIDA"
+                "Ajustes" -> tipo.startsWith("AJUSTE")
+                "Transferencias" -> tipo == "TRANSFERENCIA"
+                else -> true
+            }
+            val coincideTexto = termino.isBlank() ||
+                movimiento.numeroControl.orEmpty().lowercase().contains(termino) ||
+                movimiento.numero.toString().contains(termino) ||
+                tipo.replace('_', ' ').lowercase().contains(termino)
+            coincideTipo && coincideTexto
+        }
+    }
+
     Column(Modifier.fillMaxSize()) {
         Card(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
         ) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("FECHA OPERATIVA", style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Text(
-                    fechaOperativa?.let { LocalDate.ofEpochDay(it).toString() } ?: "Preparando fecha…",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("FECHA OPERATIVA", style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text(
+                            fechaOperativa?.let { LocalDate.ofEpochDay(it).toString() } ?: "Preparando fecha…",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            val inicial = fechaOperativa ?: LocalDate.now().toEpochDay()
+                            val fecha = LocalDate.ofEpochDay(inicial)
+                            PlatformDatePickerDialog(
+                                context,
+                                { _, year, month, day ->
+                                    onCambiarFecha(LocalDate.of(year, month + 1, day).toEpochDay())
+                                },
+                                fecha.year, fecha.monthValue - 1, fecha.dayOfMonth
+                            ).apply {
+                                datePicker.minDate = inicial * 86_400_000L
+                                datePicker.maxDate = LocalDate.now().toEpochDay() * 86_400_000L
+                            }.show()
+                        },
+                        enabled = fechaOperativa != null
+                    ) { Text("Cambiar") }
+                }
                 Text(
                     "Los nuevos movimientos utilizarán esta fecha. Solo puede avanzar y nunca superar el día actual.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
-                OutlinedButton(
-                    onClick = {
-                        val inicial = fechaOperativa ?: LocalDate.now().toEpochDay()
-                        val fecha = LocalDate.ofEpochDay(inicial)
-                        PlatformDatePickerDialog(
-                            context,
-                            { _, year, month, day ->
-                                onCambiarFecha(LocalDate.of(year, month + 1, day).toEpochDay())
-                            },
-                            fecha.year, fecha.monthValue - 1, fecha.dayOfMonth
-                        ).apply {
-                            datePicker.minDate = inicial * 86_400_000L
-                            datePicker.maxDate = LocalDate.now().toEpochDay() * 86_400_000L
-                        }.show()
-                    },
-                    enabled = fechaOperativa != null
-                ) { Text("Cambiar fecha operativa") }
             }
         }
         Button(
@@ -1487,15 +1517,46 @@ private fun MovimientosOperativosScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             enabled = fechaOperativa != null
         ) {
-            ContaMovilIcon(
-                "add", modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.onPrimary
-            )
+            ContaMovilIcon("add", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onPrimary)
             Spacer(Modifier.size(8.dp))
             Text("Nuevo movimiento", fontWeight = FontWeight.SemiBold)
         }
-        Spacer(Modifier.height(8.dp))
-        HistorialMovimientos(movimientos, onAbrirDetalle)
+        OutlinedTextField(
+            value = busqueda,
+            onValueChange = { busqueda = it },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            singleLine = true,
+            label = { Text("Buscar por control, número o tipo") }
+        )
+        ScrollableTabRow(
+            selectedTabIndex = filtros.indexOf(filtro).coerceAtLeast(0),
+            edgePadding = 12.dp,
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.primary
+        ) {
+            filtros.forEach { opcion ->
+                Tab(
+                    selected = filtro == opcion,
+                    onClick = { filtro = opcion },
+                    text = {
+                        Text(
+                            opcion,
+                            fontWeight = if (filtro == opcion) FontWeight.Bold else FontWeight.Medium
+                        )
+                    }
+                )
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            Text("Historial de movimientos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("${filtrados.size} registros", style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        HistorialMovimientos(filtrados, onAbrirDetalle)
     }
 }
 
