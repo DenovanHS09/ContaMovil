@@ -25,13 +25,13 @@ class AparienciaPreferenciasTest {
         assertEquals(TEXTO_SISTEMA, config.escalaTexto)
         assertEquals(FUENTE_MANROPE, config.familiaFuente)
         assertEquals(PERFIL_PROFESIONAL, config.perfil)
-        assertEquals(DENSIDAD_COMODA, config.densidad)
+        assertEquals(DENSIDAD_COMPACTA, config.densidad)
     }
 
     @Test
     fun compactDensityUsesSpacingScaleWithoutChangingPhysicalDisplayDensity() {
         assertEquals(1f, escalaEspaciadoParaDensidad(DENSIDAD_COMODA), 0f)
-        assertEquals(0.94f, escalaEspaciadoParaDensidad(DENSIDAD_COMPACTA), 0f)
+        assertEquals(0.86f, escalaEspaciadoParaDensidad(DENSIDAD_COMPACTA), 0f)
     }
 
     @Test
@@ -51,7 +51,7 @@ class AparienciaPreferenciasTest {
         assertEquals(PERFIL_ALTO_CONTRASTE, resultado.perfil)
         assertEquals("grande", resultado.escalaTexto)
         assertEquals(PALETA_AZUL, resultado.paleta)
-        assertEquals(DENSIDAD_COMODA, resultado.densidad)
+        assertEquals(DENSIDAD_COMPACTA, resultado.densidad)
     }
 
     @Test
