@@ -1048,7 +1048,7 @@ fun AjustesScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     androidx.compose.material3.Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         ContaMovilIcon(
@@ -1087,7 +1087,7 @@ fun AjustesScreen(
                 Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Organiza y personaliza ContaMovil desde estas categorías.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     categoriasAjustes.forEach { item ->
-                        ContaMovilRikkaCard(modifier = Modifier.fillMaxWidth().animateContentSize().clickable { if (item.titulo == EMPRESA) editarPerfil = true else categoria = item.titulo }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
+                        ContaMovilRikkaCard(modifier = Modifier.fillMaxWidth().animateContentSize().clickable { if (item.titulo == EMPRESA) editarPerfil = true else categoria = item.titulo }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(14.dp), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Box(Modifier.size(48.dp).clip(CircleShape)
@@ -1137,7 +1137,7 @@ fun AjustesContabilidadScreen() {
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         ContaMovilIcon(
@@ -1181,7 +1181,7 @@ fun AjustesContabilidadScreen() {
                 ).forEach { (titulo, descripcion) ->
                     ContaMovilRikkaCard(
                         modifier = Modifier.fillMaxWidth().clickable { categoria = titulo },
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(14.dp),
                         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
@@ -1191,7 +1191,7 @@ fun AjustesContabilidadScreen() {
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(14.dp),
                                 color = MaterialTheme.colorScheme.primaryContainer
                             ) {
                                 ContaMovilIcon(
