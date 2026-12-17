@@ -29,8 +29,8 @@
 | 346/2021 | GOC-2021-789-O94, 19/08/2021 | Aprobó nomenclador y uso/contenido específicos para TCP; derogada por 272/2024. |
 | 351/2021 | GOC-2021-794-O94, 19/08/2021 | Texto íntegro leído. Aplica NCIF y nomenclador empresarial a MIPYMES; cuenta 600 para aportaciones de socios. No se identificó derogación expresa en los instrumentos revisados; seguir seguimiento por DL 88/2024. |
 | 39/2023 | GOC-2023-270-EX20, 31/03/2023 | Clasificador por Objeto del Gasto del Presupuesto del Estado; deroga 497/2016 y 166/2021. |
-| 272/2024 | GOC-2024-454-O78, 19/08/2024; firmada 06/08/2024 | Texto íntegro leído. Régimen contable de TCP por umbral de ingresos; deroga 346/2021. No aprueba nuevo nomenclador en su texto. |
-| 355/2025 | GOC-2025-600-O99, 29/12/2025 | Base de devengado para el Presupuesto del Estado del ejercicio 2025; norma gubernamental anual. |
+| 272/2024 | GOC-2024-454-O78, 19/08/2024; firmada 06/08/2024 | Texto íntegro leído. Régimen contable de TCP por umbral de ingresos; deroga 346/2021. No aprueba nuevo nomenclador en su texto. La literalidad no define el caso de exactamente 500 000 CUP. |
+| 355/2025 | GOC-2025-600-O99, 29/12/2025 | Base de devengado para el Presupuesto del Estado del ejercicio 2025; norma gubernamental anual, con período de aplicación temporal cerrado. |
 | 375/2025 | GOC-2026-171-O19, 16/02/2026 | Procedimiento vigente de verificación presupuestaria; sustituye 514/2019 y usa el nomenclador/clasificador como instrumentos de comprobación. |
 | 86/2026 | GOC-2026-281-O37, 29/04/2026 | Procedimiento de supervisión de la actividad de teneduría de libros; deroga 86/2020. No modifica nomencladores. |
 
