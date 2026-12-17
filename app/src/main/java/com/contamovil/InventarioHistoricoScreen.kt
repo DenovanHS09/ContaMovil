@@ -192,7 +192,7 @@ fun ExistenciasHistoricasScreen(
             logoEmpresa = if (preferencias.mostrarLogo) identidad.logo else null,
             plantillaPdf = preferencias.plantilla,
             tamanoPapel = preferencias.tamanoPapel,
-            orientacionPdf = PDF_HORIZONTAL
+            orientacionPdf = preferencias.orientacion
         )
     }
     val exportar = rememberLauncherForActivityResult(
