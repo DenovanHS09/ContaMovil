@@ -91,7 +91,7 @@ fun PerfilEmpresarialScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Card(
+        ContaMovilRikkaCard(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
         ) {
@@ -117,7 +117,7 @@ fun PerfilEmpresarialScreen(
             OutlinedTextField(s.organismo, vm::organismo, label = { Text("Ministerio u organismo") }, modifier = Modifier.fillMaxWidth())
         }
 
-        Card(
+        ContaMovilRikkaCard(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
@@ -162,7 +162,7 @@ fun PerfilEmpresarialScreen(
             }
         }
 
-        Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+        ContaMovilRikkaCard(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Clasificación de la entidad", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                 if (s.clasificacionBloqueada) {
