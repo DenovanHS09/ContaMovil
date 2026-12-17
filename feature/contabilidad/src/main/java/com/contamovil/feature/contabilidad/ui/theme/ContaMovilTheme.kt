@@ -102,11 +102,11 @@ internal val ContaMovilDarkColors = darkColorScheme(
 )
 
 private val ContaMovilShapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(26.dp),
-    extraLarge = RoundedCornerShape(32.dp)
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(11.dp),
+    medium = RoundedCornerShape(15.dp),
+    large = RoundedCornerShape(19.dp),
+    extraLarge = RoundedCornerShape(24.dp)
 )
 
 /** Tipografía base ligeramente ampliada para mejorar lectura en pantallas pequeñas.
