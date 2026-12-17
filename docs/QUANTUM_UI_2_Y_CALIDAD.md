@@ -58,3 +58,22 @@ No añadir dependencias sin un caso de uso integrado, versión compatible con Ko
 - Los diálogos compartidos usan radio moderado.
 - La integración de nuevas bibliotecas queda condicionada a una implementación funcional verificable; no se añaden dependencias decorativas o sin uso.
 - Esta documentación no declara completa la migración visual: botones, campos, selectores, tablas, navegación y tarjetas personalizadas requieren auditoría por familias.
+
+## Dirección visual definitiva: Quantum + Material You
+
+La referencia visual aprobada para la evolución de ContaMovil es Material You, implementado mediante Material Design 3 para Jetpack Compose. Quantum conserva la identidad de marca y define la paleta; Material 3 aporta el sistema de componentes, estados, superficies, formas, tipografía, navegación y accesibilidad.
+
+### Reglas de aplicación
+
+- Usar componentes Material 3 como base nativa cuando resuelvan el caso de uso; conservar RikkaUI donde aporte comportamiento o componentes útiles y compatibles.
+- Mantener Tabler como familia de iconos, con superficies circulares tonales para opciones y accesos cuando ayuden a reconocer la función.
+- Agrupar ajustes y opciones relacionadas en contenedores compartidos, con filas compactas, descripciones breves, separadores y affordance de navegación.
+- Aplicar superficies tonales y jerarquía de elevación de Material 3 con moderación; no crear una tarjeta independiente para cada dato.
+- Usar cyan Quantum (#24C6D9) y violeta (#7867F5) como acentos de marca, selección y jerarquía, sin sustituirlos por el esquema azul/violeta de la referencia.
+- Mantener variantes claras y oscuras coherentes, contraste suficiente, escalado tipográfico, estados de foco/selección/deshabilitado y objetivos táctiles accesibles.
+- Conservar la navegación inferior y superior propias de ContaMovil; adaptar sus indicadores y superficies al lenguaje Material You sin alterar rutas ni comportamiento.
+- Priorizar densidad empresarial: filas y tablas para registros; tarjetas tonales solo para resúmenes, agrupaciones, estados o acciones que realmente lo requieran.
+
+### Alcance y validación
+
+Esta dirección se aplica progresivamente a Inicio, módulos, ajustes, catálogos, formularios, listados, informes, diálogos y navegación. Cada familia de componentes debe auditarse y probarse antes de considerarse migrada. No se incorporan dependencias adicionales solo por imitar la referencia: Material 3 ya está presente en la base Compose y se aprovechará primero. RikkaUI no se elimina en bloque; se evalúa componente por componente para evitar regresiones y duplicación.
