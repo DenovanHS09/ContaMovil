@@ -37,7 +37,8 @@ Cada movimiento tendrá número secuencial interno y número de control independ
 - Mostrar producto, código, unidad, almacén, cantidad, mínimo y costo aplicable.
 - Permitir seleccionar una fecha de corte.
 - Las existencias históricas se reconstruirán a partir del saldo y de los movimientos registrados hasta la fecha seleccionada. No se debe cambiar solo la etiqueta de fecha de un saldo actual.
-- La consulta debe poder exportarse/imprimirse en PDF con fecha de corte, almacén(es), productos, unidades y cantidades.
+- La consulta debe poder exportarse/imprimirse en PDF con fecha de corte, almacén(es), productos, unidades, cantidades, costo promedio ponderado y valor total.
+- La valoración del inventario se obtiene del costo de adquisición registrado en las entradas y del promedio ponderado por producto y almacén. No depende de listas de precios de venta ni de precios comerciales externos.
 
 La reconstrucción histórica debe definir expresamente el tratamiento de transferencias, ajustes y movimientos con fecha operativa adelantada. Debe ser determinista y estar cubierta por pruebas.
 
@@ -69,7 +70,8 @@ Cuando Manrope esté seleccionada, la jerarquía tipográfica reforzará la lect
 - Fecha operativa persistente, monotónica y nunca posterior al día real.
 - Fecha aplicada automáticamente a nuevos movimientos.
 - Consultas de saldo actual e histórico por almacén y para todos los almacenes.
-- PDF fiel a los filtros y fecha de corte seleccionados.
+- PDF fiel a los filtros y fecha de corte seleccionados, valorado por costo promedio ponderado histórico.
+- Los precios/listas de venta no intervienen en la valoración de existencias.
 - Cantidades de hasta cinco decimales con migración de datos sin pérdida.
 - Costos unitarios y promedio ponderado probados con casos decimales.
 - Transferencias atómicas y saldos conciliados.
