@@ -105,6 +105,22 @@ fun ContaMovilActionCard(
     }
 }
 
+/** Superficie RikkaUI neutra para filas y tarjetas cuyo contenido controla su propio espaciado. */
+@Composable
+fun ContaMovilSurfaceCard(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    RikkaCard(
+        modifier = modifier.fillMaxWidth(),
+        variant = CardVariant.Elevated,
+        animation = CardAnimation.None,
+        elevation = 1.dp
+    ) {
+        content()
+    }
+}
+
 /** Tarjeta base para información, estados y resúmenes contables. */
 @Composable
 fun ContaMovilInfoCard(
