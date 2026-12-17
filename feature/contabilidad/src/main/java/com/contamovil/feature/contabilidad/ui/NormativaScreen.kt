@@ -1,5 +1,7 @@
 package com.contamovil.feature.contabilidad.ui
 
+import androidx.compose.animation.animateContentSize
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -43,6 +46,36 @@ import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
 private fun etiqueta(nombre: String): String = nombre.lowercase().replace('_', ' ')
+
+private fun estadoNormaUi(nombre: String): String = when (nombre) {
+    "VIGENTE" -> "Vigente"
+    "MODIFICADA" -> "Modificada"
+    "DEROGADA" -> "Derogada"
+    "VIGENCIA_TEMPORAL_CERRADA" -> "Vigencia temporal concluida"
+    "SIN_VERIFICAR" -> "Vigencia sin verificar"
+    else -> etiqueta(nombre).replaceFirstChar { it.uppercase() }
+}
+
+private fun verificacionNormaUi(nombre: String): String = when (nombre) {
+    "TEXTO_OFICIAL_LEIDO" -> "Texto oficial leído"
+    "TEXTO_PARCIAL" -> "Texto oficial parcial"
+    "SOLO_FICHA_GACETA" -> "Solo ficha de Gaceta"
+    "SOLO_REFERENCIA_EN_OTRA_NORMA" -> "Referencia en otra norma"
+    "SOLO_DOCUMENTO_INFORMATIVO" -> "Documento informativo"
+    "SIN_VERIFICAR" -> "Sin verificar"
+    else -> etiqueta(nombre).replaceFirstChar { it.uppercase() }
+}
+
+private fun instrumentoNormaUi(nombre: String): String = when (nombre) {
+    "NOMENCLADOR_EMPRESARIAL" -> "Nomenclador de cuentas empresarial"
+    "NOMENCLADOR_PRESUPUESTADO" -> "Nomenclador presupuestado"
+    "CLASIFICADOR_OBJETO_GASTO" -> "Clasificador por objeto del gasto"
+    "PROFORMAS_ESTADOS_FINANCIEROS" -> "Proformas de estados financieros"
+    "NORMA_CONTABLE" -> "Norma de contabilidad"
+    "SISTEMA_CONTABILIDAD_GUBERNAMENTAL" -> "Contabilidad gubernamental"
+    "TENEDURIA_LIBROS" -> "Teneduría de libros"
+    else -> "Otra disposición relacionada"
+}
 
 private fun fechaUi(iso: String?, vacio: String = "no verificada"): String =
     if (iso == null) {
@@ -96,8 +129,8 @@ fun NormativaScreen(onVolver: () -> Unit, vm: NormativaViewModel = hiltViewModel
         }
     ) { padding ->
         Column(
-            Modifier.padding(padding).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            Modifier.padding(padding).padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
@@ -157,7 +190,7 @@ private fun NormasVista(vm: NormativaViewModel) {
     } else {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             item {
                 ContaMovilScreenHeader(
@@ -213,7 +246,7 @@ private fun NormasVista(vm: NormativaViewModel) {
                     modifier = Modifier.fillMaxWidth(),
                     onClick = { expandida = !expandida }
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(
                             Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -224,7 +257,7 @@ private fun NormasVista(vm: NormativaViewModel) {
                         }
                         Text(n.titulo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                         Text(
-                            "${etiqueta(n.estado.name)} · ${etiqueta(n.verificacion.name)}",
+                            "${estadoNormaUi(n.estado.name)} · ${verificacionNormaUi(n.verificacion.name)}",
                             style = MaterialTheme.typography.labelMedium,
                             color = when (n.estado.name) {
                                 "VIGENTE" -> MaterialTheme.colorScheme.primary
@@ -234,21 +267,21 @@ private fun NormasVista(vm: NormativaViewModel) {
                             }
                         )
                         Text(
-                            if (expandida) "Ocultar ficha" else "Abrir ficha normativa",
+                            if (expandida) "Ocultar ficha" else "Ver ficha completa",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         if (expandida) {
                             androidx.compose.material3.HorizontalDivider()
-                            Text("Instrumento: ${etiqueta(n.instrumento.name)}", style = MaterialTheme.typography.bodySmall)
-                            Text("Gaceta: $fuente", style = MaterialTheme.typography.bodySmall)
+                            Text("Tipo de disposición: ${instrumentoNormaUi(n.instrumento.name)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                            Text("Fuente oficial: $fuente", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
                             Text(
-                                "Firma: ${fechaUi(n.fechaFirma)} · Publicación: ${fechaUi(n.fechaPublicacion)} · Vigencia: ${fechaUi(n.fechaVigencia)}",
+                                "Fechas — firma: ${fechaUi(n.fechaFirma)} · publicación: ${fechaUi(n.fechaPublicacion)} · vigencia: ${fechaUi(n.fechaVigencia)}",
                                 style = MaterialTheme.typography.bodySmall
                             )
                             n.derogadaPorCodigo?.let { Text("Derogada por: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                             n.observaciones?.takeIf { it.isNotBlank() }?.let {
-                                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("Alcance y observaciones: $it", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                             }
                         }
                     }
@@ -268,11 +301,11 @@ private fun CambiosVista(vm: NormativaViewModel) {
     if (cambios.isEmpty()) {
         Text("Cargando cambios…")
     } else {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             items(cambios, key = { it.id }) { c ->
                 val pendiente = c.estado.name.startsWith("PENDIENTE")
                 ContaMovilRikkaOutlinedCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(
                             "${c.normaCodigo} · cuenta ${c.cuentaCodigo}",
                             style = MaterialTheme.typography.titleSmall
@@ -339,11 +372,11 @@ private fun CuentaVista(vm: NormativaViewModel) {
         if (lista != null && lista.isEmpty()) {
             ContaMovilEmptyState("Sin versiones para esta consulta", "No hay versiones normativas registradas para esa cuenta en la fecha seleccionada.", icon = "search")
         } else if (lista != null) {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 items(lista, key = { it.id }) { v ->
                     val pendiente = v.estadoNormativo.name.startsWith("PENDIENTE")
                     ContaMovilRikkaOutlinedCard(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
                                 "${v.cuentaCodigo} · ${v.denominacion}",
                                 style = MaterialTheme.typography.titleSmall
@@ -411,7 +444,7 @@ private fun AuditoriaVista(vm: NormativaViewModel) {
         Button(onClick = { vm.auditar() }, modifier = Modifier.fillMaxWidth()) { Text("Ejecutar auditoría") }
         val r = resultado
         if (r != null) {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("Cuentas en el teléfono: ${r.totalEnBase} · esperadas: ${r.totalEsperado}")
