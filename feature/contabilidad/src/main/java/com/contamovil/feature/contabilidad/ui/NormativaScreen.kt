@@ -382,31 +382,49 @@ private fun CuentaVista(vm: NormativaViewModel) {
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 items(lista, key = { it.id }) { v ->
                     val pendiente = v.estadoNormativo.name.startsWith("PENDIENTE")
-                    ContaMovilRikkaOutlinedCard(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    var expandida by rememberSaveable(v.id) { mutableStateOf(false) }
+                    val variante = v.variante?.let { " · ${etiqueta(it)}" } ?: ""
+                    ContaMovilActionCard(
+                        modifier = Modifier.fillMaxWidth().semantics {
+                            stateDescription = if (expandida) "Detalle de cuenta expandido" else "Detalle de cuenta contraído"
+                        },
+                        onClick = { expandida = !expandida }
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(10.dp).animateContentSize(),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
                             Text(
                                 "${v.cuentaCodigo} · ${v.denominacion}",
-                                style = MaterialTheme.typography.titleSmall
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
-                            val variante = v.variante?.let { " · ${etiqueta(it)}" } ?: ""
                             Text(
                                 "${etiqueta(v.naturaleza.name)} · grupo ${v.grupo} · subgrupo ${v.subgrupo}$variante",
-                                style = MaterialTheme.typography.bodySmall
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                "Norma: ${v.normaOrigenCodigo} · desde ${fechaUi(v.vigenteDesde, "origen")} " +
-                                    "hasta ${fechaUi(v.vigenteHasta, "actual")}",
-                                style = MaterialTheme.typography.bodySmall
+                                "Norma: ${v.normaOrigenCodigo} · ${estadoCuentaUi(v.estadoNormativo.name)}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (pendiente) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                "Estado: ${estadoCuentaUi(v.estadoNormativo.name)}",
-                                color = if (pendiente) MaterialTheme.colorScheme.error
-                                else MaterialTheme.colorScheme.onSurface
+                                if (expandida) "Ocultar detalle" else "Ver uso y funcionamiento",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            v.usoContenido?.let { Text("Uso: $it", style = MaterialTheme.typography.bodySmall) }
-                            v.funcionamientoDebitos?.let { Text("Débitos: $it", style = MaterialTheme.typography.bodySmall) }
-                            v.funcionamientoCreditos?.let { Text("Créditos: $it", style = MaterialTheme.typography.bodySmall) }
-                            v.observaciones?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                            if (expandida) {
+                                androidx.compose.material3.HorizontalDivider()
+                                Text(
+                                    "Vigencia: desde ${fechaUi(v.vigenteDesde, "origen")} · hasta ${fechaUi(v.vigenteHasta, "actual")}",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                v.usoContenido?.let { Text("Uso: $it", style = MaterialTheme.typography.bodyMedium) }
+                                v.funcionamientoDebitos?.let { Text("Débitos: $it", style = MaterialTheme.typography.bodyMedium) }
+                                v.funcionamientoCreditos?.let { Text("Créditos: $it", style = MaterialTheme.typography.bodyMedium) }
+                                v.observaciones?.let { Text("Observaciones: $it", style = MaterialTheme.typography.bodySmall) }
+                            }
                         }
                     }
                 }
