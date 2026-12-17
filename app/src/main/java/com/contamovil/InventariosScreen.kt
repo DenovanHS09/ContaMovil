@@ -1029,7 +1029,7 @@ private fun ResumenInventario(
     ) {
         item {
             ContaMovilRikkaCard(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Column(
@@ -1043,14 +1043,14 @@ private fun ResumenInventario(
                         ContaMovilIcon(
                             "inventory",
                             modifier = Modifier.size(28.dp),
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            secondaryTint = MaterialTheme.colorScheme.secondary
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            secondaryTint = MaterialTheme.colorScheme.primary
                         )
                         Text(
                             "CONTROL DE INVENTARIO",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.88f)
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.92f)
                         )
                     }
                     Text(
@@ -1058,19 +1058,19 @@ private fun ResumenInventario(
                         modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimary
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Text(
                         "Consulta existencias, registra operaciones y detecta faltantes.",
-                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.88f),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.92f),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Button(
                         onClick = onMovimiento,
                         modifier = Modifier.fillMaxWidth(),
                         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.onPrimary,
-                            contentColor = MaterialTheme.colorScheme.primary
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
                         ContaMovilIcon(
