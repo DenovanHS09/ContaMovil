@@ -273,17 +273,14 @@ private fun ComparacionImporte(etiqueta: String, actual: Long, anterior: Long) {
 
 @Composable
 private fun QuickAction(label: String, iconName: String, modifier: Modifier, onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(Modifier.fillMaxWidth().heightIn(min = 112.dp).padding(vertical = 16.dp, horizontal = 9.dp), verticalArrangement = Arrangement.Center) {
+    ContaMovilActionCard(modifier = modifier, onClick = onClick) {
+        Column(
+            Modifier.fillMaxWidth().heightIn(min = 112.dp).padding(vertical = 16.dp, horizontal = 9.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
             ContaMovilIcon(iconName, modifier = Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary, secondaryTint = MaterialTheme.colorScheme.secondary)
             Spacer(Modifier.height(8.dp))
-            Text(label, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            Text(label, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
         }
     }
 }
