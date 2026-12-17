@@ -33,7 +33,7 @@ No añadir dependencias sin un caso de uso integrado, versión compatible con Ko
 | Material 3 Adaptive | navegación y layouts adaptables | introducir donde existan vistas lista-detalle o pantallas amplias |
 | Roborazzi | pruebas de regresión visual | configurar primero tareas de captura y baseline en CI |
 | Vico | gráficos de informes | integrar en una pantalla real y medir tamaño/rendimiento |
-| Reorderable | No se incorpora como dependencia: el reordenamiento se implementa con gestos nativos de Compose y se persiste al guardar. |
+| Reorderable | Reordenamiento de accesos con gestos nativos de Compose, sin dependencia adicional. | Persistencia al guardar y validación de gestos en dispositivo. |
 | Macrobenchmark + Baseline Profiles | medir y optimizar arranque/desplazamiento | ejecutar en dispositivo compatible y comparar métricas |
 | Paging | listados extensos | solo si Room y las pantallas muestran necesidad real |
 | WorkManager | tareas diferidas recuperables | solo para procesos que deban sobrevivir a la salida de la app |
