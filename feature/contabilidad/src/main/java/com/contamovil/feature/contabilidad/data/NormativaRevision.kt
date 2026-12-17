@@ -107,7 +107,8 @@ object NormativaRevision {
 
     /** Normas existentes cuyos metadatos se completan con lo verificado en los PDF oficiales. */
     val codigosAjustados = listOf(
-        NormativaBase.R1100, NormativaBase.R494, NormativaBase.R497, NormativaBase.R498, NormativaBase.R166,\n        NormativaBase.R346, NormativaBase.R351, NormativaBase.R272
+        NormativaBase.R1100, NormativaBase.R494, NormativaBase.R497, NormativaBase.R498, NormativaBase.R166,
+        NormativaBase.R346, NormativaBase.R351, NormativaBase.R272
     )
 
     fun ajustarNorma(n: NormaEntity): NormaEntity = when (n.codigo) {
