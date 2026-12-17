@@ -134,7 +134,7 @@ fun ContaMovilInfoCard(
         animation = CardAnimation.None,
         elevation = 1.dp
     ) {
-        Column(Modifier.padding(16.dp * spacingScale), verticalArrangement = Arrangement.spacedBy(6.dp * spacingScale)) {
+        Column(Modifier.padding(12.dp * spacingScale), verticalArrangement = Arrangement.spacedBy(4.dp * spacingScale)) {
             content()
         }
     }
@@ -237,17 +237,17 @@ fun ContaMovilEmptyState(
     val spacingScale = LocalContaMovilSpacingScale.current
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(24.dp * spacingScale),
+            modifier = Modifier.fillMaxWidth().padding(18.dp * spacingScale),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp * spacingScale)
         ) {
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(13.dp),
                 color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 ContaMovilIcon(
@@ -293,7 +293,7 @@ fun ContaMovilDialog(
     icon: (@Composable () -> Unit)? = null,
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
-    shape: Shape = RoundedCornerShape(26.dp),
+    shape: Shape = RoundedCornerShape(20.dp),
     containerColor: Color = MaterialTheme.colorScheme.surface,
     iconContentColor: Color = MaterialTheme.colorScheme.primary,
     titleContentColor: Color = MaterialTheme.colorScheme.onSurface,
