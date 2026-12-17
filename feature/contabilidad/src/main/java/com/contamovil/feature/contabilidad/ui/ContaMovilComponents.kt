@@ -1,6 +1,7 @@
 package com.contamovil.feature.contabilidad.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Alignment
@@ -96,7 +97,7 @@ fun ContaMovilActionCard(
     content: @Composable () -> Unit
 ) {
     RikkaCard(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick),
         variant = CardVariant.Elevated,
         animation = CardAnimation.None,
         elevation = 1.dp
@@ -112,7 +113,7 @@ fun ContaMovilSurfaceCard(
     content: @Composable () -> Unit
 ) {
     RikkaCard(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)),
         variant = CardVariant.Elevated,
         animation = CardAnimation.None,
         elevation = 1.dp
@@ -129,12 +130,12 @@ fun ContaMovilInfoCard(
 ) {
     val spacingScale = LocalContaMovilSpacingScale.current
     RikkaCard(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)),
         variant = CardVariant.Elevated,
         animation = CardAnimation.None,
         elevation = 1.dp
     ) {
-        Column(Modifier.padding(12.dp * spacingScale), verticalArrangement = Arrangement.spacedBy(4.dp * spacingScale)) {
+        Column(Modifier.padding(10.dp * spacingScale), verticalArrangement = Arrangement.spacedBy(3.dp * spacingScale)) {
             content()
         }
     }
@@ -160,7 +161,7 @@ fun ContaMovilRikkaCard(
         modifier.clickable(enabled = enabled, onClick = onClick)
     } else modifier
     RikkaCard(
-        modifier = interactiveModifier,
+        modifier = interactiveModifier.clip(shape),
         variant = CardVariant.Elevated,
         animation = CardAnimation.None,
         elevation = 1.dp
@@ -181,7 +182,7 @@ fun ContaMovilRikkaCard(
 @Composable
 fun ContaMovilRikkaOutlinedCard(
     modifier: Modifier = Modifier,
-    shape: Shape = MaterialTheme.shapes.medium,
+    shape: Shape = RoundedCornerShape(14.dp),
     colors: androidx.compose.material3.CardColors = androidx.compose.material3.CardDefaults.outlinedCardColors(),
     border: BorderStroke = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
@@ -212,7 +213,7 @@ fun ContaMovilStatusLabel(
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 10.dp * spacingScale, vertical = 5.dp * spacingScale),
+            modifier = Modifier.padding(horizontal = 8.dp * spacingScale, vertical = 4.dp * spacingScale),
             style = MaterialTheme.typography.labelMedium,
             color = if (emphasized) MaterialTheme.colorScheme.onPrimaryContainer
             else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -237,17 +238,17 @@ fun ContaMovilEmptyState(
     val spacingScale = LocalContaMovilSpacingScale.current
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(18.dp * spacingScale),
+            modifier = Modifier.fillMaxWidth().padding(14.dp * spacingScale),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp * spacingScale)
         ) {
             Surface(
-                shape = RoundedCornerShape(13.dp),
+                shape = RoundedCornerShape(10.dp),
                 color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 ContaMovilIcon(
@@ -255,7 +256,7 @@ fun ContaMovilEmptyState(
                     // El modificador debe imponer un tamaño finito: sin él,
                     // BoxWithConstraints recibe todo el ancho disponible y
                     // convierte el icono del estado vacío en una ilustración gigante.
-                    modifier = Modifier.padding(10.dp).size(44.dp),
+                    modifier = Modifier.padding(8.dp).size(40.dp),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     secondaryTint = MaterialTheme.colorScheme.secondary,
                     contentDescription = null
