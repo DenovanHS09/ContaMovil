@@ -681,7 +681,7 @@ fun InventariosScreen(
                         tonalElevation = 1.dp
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().height(56.dp),
+                            modifier = Modifier.fillMaxWidth().height(50.dp),
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                         ) {
                             TextButton(onClick = onVolverPanel) {
@@ -725,7 +725,7 @@ fun InventariosScreen(
                                         "Existencias" -> "inventory"
                                         else -> "settings"
                                     },
-                                    modifier = Modifier.size(19.dp),
+                                    modifier = Modifier.size(17.dp),
                                     tint = if (pestana == item) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.onSurfaceVariant,
                                     secondaryTint = MaterialTheme.colorScheme.secondary,
@@ -736,7 +736,7 @@ fun InventariosScreen(
                                 Text(
                                     item,
                                     fontWeight = if (pestana == item) FontWeight.Bold else FontWeight.Medium,
-                                    style = MaterialTheme.typography.labelLarge,
+                                    style = MaterialTheme.typography.labelMedium,
                                     maxLines = 1
                                 )
                             }
