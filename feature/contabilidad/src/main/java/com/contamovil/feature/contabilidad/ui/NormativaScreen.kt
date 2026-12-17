@@ -6,6 +6,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -37,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.contamovil.feature.contabilidad.data.FORMATO_FECHA
+import com.contamovil.core.database.entity.InstrumentoNorma
+import com.contamovil.core.database.entity.NormaEntity
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
@@ -101,7 +107,7 @@ fun NormativaScreen(onVolver: () -> Unit, vm: NormativaViewModel = hiltViewModel
                 Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf("Normas", "Cambios", "Cuenta", "Revisiones", "Auditoría").forEachIndexed { i, titulo ->
+                listOf("Marco normativo", "Cambios", "Cuenta", "Trazabilidad", "Auditoría").forEachIndexed { i, titulo ->
                     FilterChip(
                         selected = vista == i,
                         onClick = { vista = i },
@@ -125,49 +131,139 @@ fun NormativaScreen(onVolver: () -> Unit, vm: NormativaViewModel = hiltViewModel
     }
 }
 
+private fun ambitoNorma(n: NormaEntity): String = when {
+    n.instrumento == InstrumentoNorma.NOMENCLADOR_EMPRESARIAL -> "Empresarial"
+    n.codigo == "RES-351-2021" -> "MIPYMES"
+    n.codigo == "RES-346-2021" || n.codigo == "RES-272-2024" -> "Cuenta propia"
+    n.instrumento == InstrumentoNorma.CLASIFICADOR_OBJETO_GASTO ||
+        n.instrumento == InstrumentoNorma.NOMENCLADOR_PRESUPUESTADO ||
+        n.instrumento == InstrumentoNorma.SISTEMA_CONTABILIDAD_GUBERNAMENTAL -> "Presupuesto"
+    n.instrumento == InstrumentoNorma.TENEDURIA_LIBROS -> "Teneduría"
+    else -> "Relacionadas"
+}
+
 @Composable
 private fun NormasVista(vm: NormativaViewModel) {
     val normas by vm.normas.collectAsStateWithLifecycle()
+    var busqueda by rememberSaveable { mutableStateOf("") }
+    var ambito by rememberSaveable { mutableStateOf("Todos") }
+    val ambitos = listOf("Todos", "Empresarial", "MIPYMES", "Cuenta propia", "Presupuesto", "Teneduría", "Relacionadas")
+    val filtradas = normas.filter { n ->
+        (ambito == "Todos" || ambitoNorma(n) == ambito) &&
+            (busqueda.isBlank() || listOf(
+                n.codigo, "${n.numero}/${n.anio}", n.titulo, n.gaceta,
+                n.identificador.orEmpty(), n.observaciones.orEmpty()
+            ).any { it.contains(busqueda.trim(), ignoreCase = true) })
+    }
+
     if (normas.isEmpty()) {
         ContaMovilEmptyState("Sin disposiciones disponibles", "No hay disposiciones cargadas o todavía se están consultando.", icon = "document")
     } else {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(normas, key = { it.id }) { n ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item {
+                ContaMovilScreenHeader(
+                    "Marco contable cubano",
+                    "Nomencladores, clasificadores y disposiciones relacionadas, separados por ámbito de aplicación."
+                )
+                Spacer(Modifier.height(8.dp))
+                ContaMovilInfoCard {
+                    Text("Criterio de aplicación", style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    Text(
+                        "La Res. 494/2016, modificada por la 407/2019, constituye la referencia empresarial. " +
+                            "Las MIPYMES la utilizan por la Res. 351/2021. El régimen de trabajadores por cuenta propia " +
+                            "cambió con la Res. 272/2024 y no debe confundirse con el nomenclador empresarial.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ContaMovilStatusLabel("Empresarial", emphasized = true)
+                        ContaMovilStatusLabel("MIPYMES")
+                        ContaMovilStatusLabel("TCP")
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                OutlinedTextField(
+                    value = busqueda,
+                    onValueChange = { busqueda = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Buscar resolución, número o contenido") }
+                )
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    ambitos.forEach { opcion ->
+                        FilterChip(
+                            selected = ambito == opcion,
+                            onClick = { ambito = opcion },
+                            label = { Text(opcion) }
+                        )
+                    }
+                }
+                Text(
+                    "${filtradas.size} disposiciones · ${normas.count { it.estado.name == "VIGENTE" }} marcadas vigentes",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            items(filtradas, key = { it.id }) { n ->
                 var expandida by rememberSaveable(n.id) { mutableStateOf(false) }
                 val fuente = n.gaceta + (n.identificador?.let { " ($it)" } ?: "")
-                Card(
-                    onClick = { expandida = !expandida },
-                    modifier = Modifier.fillMaxWidth().semantics {
-                        stateDescription = if (expandida) "Detalles visibles" else "Detalles ocultos"
-                    },
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ContaMovilActionCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { expandida = !expandida }
                 ) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text("Resolución ${n.numero}/${n.anio}", style = MaterialTheme.typography.titleMedium)
-                        Text(n.titulo, style = MaterialTheme.typography.bodyMedium)
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
+                            Text("Resolución ${n.numero}/${n.anio}", style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                            ContaMovilStatusLabel(ambitoNorma(n), emphasized = ambitoNorma(n) == "Empresarial")
+                        }
+                        Text(n.titulo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                         Text(
-                            "${etiqueta(n.estado.name)} · Verificación: ${etiqueta(n.verificacion.name)}",
+                            "${etiqueta(n.estado.name)} · ${etiqueta(n.verificacion.name)}",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
+                            color = when (n.estado.name) {
+                                "VIGENTE" -> MaterialTheme.colorScheme.primary
+                                "DEROGADA" -> MaterialTheme.colorScheme.error
+                                else -> MaterialTheme.colorScheme.secondary
+                            }
                         )
-                        Text(if (expandida) "Ocultar detalles ▲" else "Ver fuente, fechas y observaciones ▼", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            if (expandida) "Ocultar ficha" else "Abrir ficha normativa",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         if (expandida) {
                             androidx.compose.material3.HorizontalDivider()
                             Text("Instrumento: ${etiqueta(n.instrumento.name)}", style = MaterialTheme.typography.bodySmall)
-                            Text("Fuente: $fuente", style = MaterialTheme.typography.bodySmall)
+                            Text("Gaceta: $fuente", style = MaterialTheme.typography.bodySmall)
                             Text(
                                 "Firma: ${fechaUi(n.fechaFirma)} · Publicación: ${fechaUi(n.fechaPublicacion)} · Vigencia: ${fechaUi(n.fechaVigencia)}",
                                 style = MaterialTheme.typography.bodySmall
                             )
-                            n.derogadaPorCodigo?.let { Text("Derogada por: $it", style = MaterialTheme.typography.bodySmall) }
-                            n.observaciones?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                            n.derogadaPorCodigo?.let { Text("Derogada por: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                            n.observaciones?.takeIf { it.isNotBlank() }?.let {
+                                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }
             }
+            if (filtradas.isEmpty()) {
+                item { ContaMovilEmptyState("No hay resultados", "Prueba otra búsqueda o selecciona otro ámbito.", icon = "search") }
+            }
         }
     }
 }
+
 
 @Composable
 private fun CambiosVista(vm: NormativaViewModel) {
