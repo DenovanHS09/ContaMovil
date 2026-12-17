@@ -84,7 +84,7 @@ fun PlanCuentasScreen(vm: PlanCuentasViewModel = hiltViewModel()) {
             modifier = Modifier.fillMaxSize().padding(padding),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Card(
+            ContaMovilRikkaCard(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary)
             ) {
@@ -226,7 +226,7 @@ private fun FilaCuentaItem(
     val cuenta = fila.cuenta
     val sangria = if (enBusqueda) 0 else ((cuenta.nivel - 1).coerceAtLeast(0) * 12)
 
-    Card(
+    ContaMovilRikkaCard(
         modifier = Modifier.fillMaxWidth().padding(start = sangria.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (cuenta.nivel <= 1) MaterialTheme.colorScheme.surface
