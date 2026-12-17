@@ -795,10 +795,10 @@ fun InventariosScreen(
                 )
                 "Configuración" -> {
                     val opciones = listOf(
-                        Triple("Productos", "box", "Catálogo, unidades y cuentas contables."),
-                        Triple("Almacenes", "building-warehouse", "Administra ubicaciones y estados de almacén."),
-                        Triple("Conceptos", "tags", "Define las categorías de las operaciones."),
-                        Triple("Formato", "adjustments", "Preferencias de presentación de cantidades.")
+                        Triple("Productos", "inventory", "Catálogo, unidades y cuentas contables."),
+                        Triple("Almacenes", "warehouse", "Administra ubicaciones y estados de almacén."),
+                        Triple("Conceptos", "document", "Define las categorías de las operaciones."),
+                        Triple("Formato", "palette", "Preferencias de presentación de cantidades.")
                     )
                     if (configuracionPestana == "Inicio") {
                         LazyColumn(
