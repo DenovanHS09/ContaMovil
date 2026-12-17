@@ -214,7 +214,7 @@ object NormativaBase {
             gaceta = "Gaceta Oficial No. 99 Ordinaria de 2025", identificador = "GOC-2025-600-O99",
             fechaFirma = "2025-12-22", fechaPublicacion = "2025-12-29", fechaVigencia = "2025-01-01",
             instrumento = InstrumentoNorma.SISTEMA_CONTABILIDAD_GUBERNAMENTAL,
-            estado = EstadoNorma.VIGENTE,
+            estado = EstadoNorma.VIGENCIA_TEMPORAL_CERRADA,
             verificacion = VerificacionNorma.TEXTO_OFICIAL_LEIDO,
             observaciones = "Texto oficial leído. Establece la base de devengado y momentos de reconocimiento de ingresos y gastos del Presupuesto del Estado para el ejercicio 2025. Norma de contabilidad gubernamental y de alcance temporal anual; no modifica el nomenclador empresarial de la Res. 494/2016 ni crea cuentas para la actividad empresarial."
         ),
