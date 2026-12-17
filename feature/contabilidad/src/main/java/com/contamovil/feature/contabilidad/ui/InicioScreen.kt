@@ -92,7 +92,7 @@ fun InicioScreen(
             }
         }
         item {
-            Card(
+            ContaMovilRikkaCard(
                 shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
                 modifier = Modifier.fillMaxWidth()
@@ -110,7 +110,7 @@ fun InicioScreen(
                 Text("Panorama económico", modifier = Modifier.semantics { heading() },
                     color = MaterialTheme.colorScheme.onBackground,
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Card(
+                ContaMovilRikkaCard(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -236,7 +236,7 @@ fun InicioScreen(
             }
         } else {
             items(comprobantesVigentes.take(5), key = { it.id }) { item ->
-                Card(
+                ContaMovilRikkaCard(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
