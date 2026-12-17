@@ -34,7 +34,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Tab
-import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -702,10 +701,9 @@ fun InventariosScreen(
                         }
                     }
                 }
-                ScrollableTabRow(
+                TabRow(
                     selectedTabIndex = pestanas.indexOf(pestana),
-                    modifier = Modifier.fillMaxWidth().height(64.dp),
-                    edgePadding = 8.dp,
+                    modifier = Modifier.fillMaxWidth().height(76.dp),
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.primary,
                     divider = {
@@ -739,8 +737,9 @@ fun InventariosScreen(
                                 Text(
                                     item,
                                     fontWeight = if (pestana == item) FontWeight.Bold else FontWeight.Medium,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    maxLines = 1
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 2,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
                                 )
                             }
                         )
