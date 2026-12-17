@@ -57,6 +57,7 @@ import androidx.lifecycle.viewModelScope
 import com.contamovil.feature.contabilidad.ui.ContaMovilIcon
 import com.contamovil.feature.contabilidad.ui.ContaMovilDialog
 import com.contamovil.feature.contabilidad.ui.ContaMovilEmptyState
+import com.contamovil.feature.contabilidad.ui.ContaMovilRikkaCard
 import com.contamovil.feature.contabilidad.export.PdfPreferencias
 import com.contamovil.feature.contabilidad.export.PDF_A4
 import com.contamovil.feature.contabilidad.export.PDF_CARTA
