@@ -1084,24 +1084,87 @@ fun AjustesScreen(
         }) { padding ->
             Crossfade(targetState = categoria, label = "ajustes-categoria") { categoriaActual ->
                 if (categoriaActual == null) {
-                Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Organiza y personaliza ContaMovil desde estas categorías.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    categoriasAjustes.forEach { item ->
-                        ContaMovilRikkaCard(modifier = Modifier.fillMaxWidth().animateContentSize().clickable { if (item.titulo == EMPRESA) editarPerfil = true else categoria = item.titulo }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(14.dp), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
-                            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Box(Modifier.size(48.dp).clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primaryContainer),
-                                    contentAlignment = Alignment.Center) {
-                                    ContaMovilIcon(item.icono, Modifier.size(25.dp),
-                                        MaterialTheme.colorScheme.onSecondaryContainer,
-                                        contentDescription = item.titulo, strokeWidth = 1.9.dp)
+                Column(
+                    Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        "Organiza y personaliza ContaMovil desde estas categorías.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    val grupos = listOf(
+                        "General" to categoriasAjustes.filter { it.titulo == EMPRESA || it.titulo == APARIENCIA },
+                        "Datos y sistema" to categoriasAjustes.filter { it.titulo == ACTUALIZACIONES || it.titulo == RESPALDOS || it.titulo == ACERCA }
+                    )
+                    grupos.forEach { (tituloGrupo, elementos) ->
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                tituloGrupo,
+                                modifier = Modifier.padding(start = 8.dp),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.secondary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(20.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                )
+                            ) {
+                                Column {
+                                    elementos.forEachIndexed { index, item ->
+                                        Row(
+                                            Modifier.fillMaxWidth().clickable {
+                                                if (item.titulo == EMPRESA) editarPerfil = true else categoria = item.titulo
+                                            }.padding(horizontal = 13.dp, vertical = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                        ) {
+                                            Box(
+                                                Modifier.size(40.dp).clip(CircleShape)
+                                                    .background(
+                                                        if (index % 2 == 0) MaterialTheme.colorScheme.primaryContainer
+                                                        else MaterialTheme.colorScheme.secondaryContainer
+                                                    ),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                ContaMovilIcon(
+                                                    item.icono,
+                                                    Modifier.size(21.dp),
+                                                    if (index % 2 == 0) MaterialTheme.colorScheme.onPrimaryContainer
+                                                    else MaterialTheme.colorScheme.onSecondaryContainer,
+                                                    contentDescription = item.titulo,
+                                                    strokeWidth = 1.9.dp
+                                                )
+                                            }
+                                            Column(
+                                                Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.spacedBy(1.dp)
+                                            ) {
+                                                Text(item.titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                                Text(
+                                                    item.descripcion,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            ContaMovilIcon(
+                                                "chevron-right",
+                                                Modifier.size(20.dp),
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        if (index < elementos.lastIndex) {
+                                            HorizontalDivider(
+                                                modifier = Modifier.padding(start = 65.dp, end = 14.dp),
+                                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                                            )
+                                        }
+                                    }
                                 }
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(item.titulo, style = MaterialTheme.typography.titleMedium)
-                                    Text(item.descripcion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                ContaMovilIcon("chevron-right", Modifier.size(22.dp), MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
