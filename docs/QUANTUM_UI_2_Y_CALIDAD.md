@@ -33,7 +33,7 @@ No añadir dependencias sin un caso de uso integrado, versión compatible con Ko
 | Material 3 Adaptive | navegación y layouts adaptables | introducir donde existan vistas lista-detalle o pantallas amplias |
 | Roborazzi | pruebas de regresión visual | configurar primero tareas de captura y baseline en CI |
 | Vico | gráficos de informes | integrar en una pantalla real y medir tamaño/rendimiento |
-| Reorderable | orden de accesos rápidos | persistir orden y probar restauración/rotación |
+| Reorderable | No se incorpora como dependencia: el reordenamiento se implementa con gestos nativos de Compose y se persiste al guardar. |
 | Macrobenchmark + Baseline Profiles | medir y optimizar arranque/desplazamiento | ejecutar en dispositivo compatible y comparar métricas |
 | Paging | listados extensos | solo si Room y las pantallas muestran necesidad real |
 | WorkManager | tareas diferidas recuperables | solo para procesos que deban sobrevivir a la salida de la app |
@@ -55,6 +55,10 @@ No añadir dependencias sin un caso de uso integrado, versión compatible con Ko
 
 - Se compactaron los componentes compartidos de tarjeta: radio base 14 dp, superficie plana y borde más perceptible.
 - Se redujo el padding del estado vacío.
+- Inventarios usa pestañas superiores desplazables, de modo que «Movimientos» y «Configuración» no se compriman ni queden truncadas en pantallas estrechas.
+- Inicio permite reordenar los accesos rápidos mediante asa Tabler con pulsación prolongada y arrastre; las flechas se mantienen como alternativa y el orden se persiste al guardar.
+- Normativa distingue la carga inicial de una lista realmente vacía para disposiciones, cambios y revisiones; los mensajes de vacío ya no aparecen antes de recibir los datos de Room.
+- El contador de normativa aclara que los estados «vigentes» son los registrados en la base local, no una certificación automática de vigencia jurídica.
 - Los diálogos compartidos usan radio moderado.
 - La integración de nuevas bibliotecas queda condicionada a una implementación funcional verificable; no se añaden dependencias decorativas o sin uso.
 - Esta documentación no declara completa la migración visual: botones, campos, selectores, tablas, navegación y tarjetas personalizadas requieren auditoría por familias.
