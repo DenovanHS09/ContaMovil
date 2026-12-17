@@ -173,7 +173,7 @@ object NormativaRevision {
             fechaFirma = "2024-08-06", fechaPublicacion = "2024-08-19",
             estado = EstadoNorma.VIGENTE,
             verificacion = VerificacionNorma.TEXTO_OFICIAL_LEIDO,
-            observaciones = "Texto íntegro leído en Gaceta No. 78 Ordinaria de 2024. TCP con ingresos anuales superiores a 500 000 CUP: contabilidad fiscal basada en NCIF, con especificidades que se establezcan. Por debajo del umbral: Registro Control de Ingresos y Gastos diario. CUP es la moneda contable y las operaciones en otras monedas se anotan a la tasa del BCC. Se conservan justificantes; también se permite declaración jurada. Deroga la Res. 346/2021. No extiende expresamente el nomenclador empresarial 494/2016 a todos los TCP."
+            observaciones = "Texto íntegro leído en Gaceta No. 78 Ordinaria de 2024. TCP con ingresos anuales superiores a 500 000 CUP: contabilidad fiscal basada en NCIF, con especificidades que se establezcan. Por debajo del umbral: Registro Control de Ingresos y Gastos diario. La literalidad distingue ingresos superiores e inferiores a 500 000 CUP, pero no define expresamente el tratamiento de quien obtiene exactamente 500 000 CUP; requiere aclaración del MFP/ONAT. CUP es la moneda contable y las operaciones en otras monedas se anotan a la tasa del BCC. Se conservan justificantes; también se permite declaración jurada. Deroga la Res. 346/2021. No extiende expresamente el nomenclador empresarial 494/2016 a todos los TCP."
         )
         else -> n
     }
