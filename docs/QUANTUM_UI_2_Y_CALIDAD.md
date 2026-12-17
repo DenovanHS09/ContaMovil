@@ -1,0 +1,60 @@
+# Quantum UI 2.0 y calidad de interfaz
+
+## Objetivo
+
+Unificar la experiencia visual de ContaMovil sin sustituir Quantum, RikkaUI, Tabler ni Material 3. La prioridad es aumentar la información útil visible en teléfonos compactos, conservar legibilidad y evitar superficies decorativas que consuman espacio.
+
+## Decisiones visuales
+
+- Las tarjetas son superficies de agrupación, no el contenedor predeterminado de cada dato.
+- Preferir filas y listas compactas para movimientos, productos, cuentas y registros repetitivos.
+- Usar tarjetas solo para resúmenes, acciones agrupadas y contenido que realmente necesite separación.
+- Superficies planas, sin elevación decorativa, borde fino y esquinas moderadas (14 dp como base).
+- Padding compacto de 12 dp en tarjetas informativas; los objetivos táctiles no deben reducirse por debajo de las recomendaciones Android.
+- Cyan Quantum y violeta se reservan para selección, acciones y jerarquía; no colorear todas las superficies.
+- Mantener contraste, escalado de fuente, temas claro/oscuro y paletas configurables.
+- Mantener Tabler Outline como lenguaje de iconografía y RikkaUI como base de componentes Compose.
+
+## Referencias de diseño
+
+- IBM Carbon: densidad de información, tablas, formularios y jerarquía empresarial.
+- Radix UI: patrones de interacción accesibles (foco, teclado, popovers, menús y diálogos). Radix UI es React/web; no se incorpora directamente a Android.
+- Material 3 / Material 3 Adaptive: integración nativa Compose, accesibilidad y adaptación de navegación.
+- Fluent 2: consistencia de superficies y controles.
+- Vico: candidato para gráficos Compose de informes, sujeto a integración funcional y validación de rendimiento.
+- Reorderable (Calvin-LL): candidato para reordenar accesos rápidos con arrastrar y soltar, sujeto a integración con el estado persistente actual.
+
+## Librerías: política de incorporación
+
+No añadir dependencias sin un caso de uso integrado, versión compatible con Kotlin/Compose/AGP, licencia comprobada y prueba en Android 13/ARM32.
+
+| Herramienta | Uso previsto | Condición |
+|---|---|---|
+| Material 3 Adaptive | navegación y layouts adaptables | introducir donde existan vistas lista-detalle o pantallas amplias |
+| Roborazzi | pruebas de regresión visual | configurar primero tareas de captura y baseline en CI |
+| Vico | gráficos de informes | integrar en una pantalla real y medir tamaño/rendimiento |
+| Reorderable | orden de accesos rápidos | persistir orden y probar restauración/rotación |
+| Macrobenchmark + Baseline Profiles | medir y optimizar arranque/desplazamiento | ejecutar en dispositivo compatible y comparar métricas |
+| Paging | listados extensos | solo si Room y las pantallas muestran necesidad real |
+| WorkManager | tareas diferidas recuperables | solo para procesos que deban sobrevivir a la salida de la app |
+| DataStore | preferencias no contables | no migrar preferencias existentes sin plan de compatibilidad |
+| Coil 3 | carga de imágenes y caché | solo si la app incorpora carga de imágenes remotas o archivos grandes |
+
+## Criterios de aceptación visual
+
+1. Inicio y paneles muestran más contenido útil sin tarjetas gigantes.
+2. Listas repetitivas usan filas densas y separadores discretos.
+3. Tarjetas, botones, campos, diálogos, selectores, pestañas y tablas comparten tokens.
+4. No hay textos cortados a escala de fuente normal ni a escala de accesibilidad.
+5. Contraste comprobado en tema claro, oscuro y alto contraste.
+6. Targets táctiles conservan tamaño accesible aunque el espaciado visual sea compacto.
+7. Capturas de Roborazzi cubren al menos Inicio, Contabilidad, Inventarios, Normativa, formularios y diálogos.
+8. La prueba física se realiza en Redmi A2 Plus (Android 13, ARM32, 3 GB RAM).
+
+## Estado de esta entrega
+
+- Se compactaron los componentes compartidos de tarjeta: radio base 14 dp, superficie plana y borde más perceptible.
+- Se redujo el padding del estado vacío.
+- Los diálogos compartidos usan radio moderado.
+- La integración de nuevas bibliotecas queda condicionada a una implementación funcional verificable; no se añaden dependencias decorativas o sin uso.
+- Esta documentación no declara completa la migración visual: botones, campos, selectores, tablas, navegación y tarjetas personalizadas requieren auditoría por familias.
