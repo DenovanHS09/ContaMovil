@@ -140,6 +140,62 @@ fun ContaMovilInfoCard(
     }
 }
 
+
+/**
+ * Adaptador de tarjetas de pantalla: conserva colores, forma, borde y acciones
+ * de las llamadas existentes, usando RikkaUI como superficie base.
+ */
+@Composable
+fun ContaMovilRikkaCard(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
+    shape: Shape = RoundedCornerShape(18.dp),
+    colors: androidx.compose.material3.CardColors = androidx.compose.material3.CardDefaults.cardColors(),
+    elevation: androidx.compose.material3.CardElevation = androidx.compose.material3.CardDefaults.cardElevation(),
+    border: BorderStroke? = null,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+) {
+    val interactiveModifier = if (onClick != null) {
+        modifier.clickable(enabled = enabled, onClick = onClick)
+    } else modifier
+    RikkaCard(
+        modifier = interactiveModifier,
+        variant = CardVariant.Elevated,
+        animation = CardAnimation.None,
+        elevation = 1.dp
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = shape,
+            color = colors.containerColor,
+            contentColor = colors.contentColor,
+            border = border
+        ) {
+            Column(content = content)
+        }
+    }
+}
+
+/** Variante delineada para paneles que necesitan separar visualmente su contenido. */
+@Composable
+fun ContaMovilRikkaOutlinedCard(
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(18.dp),
+    colors: androidx.compose.material3.CardColors = androidx.compose.material3.CardDefaults.outlinedCardColors(),
+    border: BorderStroke = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+) {
+    ContaMovilRikkaCard(
+        modifier = modifier,
+        shape = shape,
+        colors = colors,
+        border = border,
+        content = content
+    )
+}
+
+
 /** Etiqueta compacta para estados informativos; no sustituye mensajes de error accesibles. */
 @Composable
 fun ContaMovilStatusLabel(
