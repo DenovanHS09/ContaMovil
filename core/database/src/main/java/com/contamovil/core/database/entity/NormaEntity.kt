@@ -15,7 +15,7 @@ enum class InstrumentoNorma {
     OTRA_RELACIONADA
 }
 
-enum class EstadoNorma { VIGENTE, MODIFICADA, DEROGADA, SIN_VERIFICAR }
+enum class EstadoNorma { VIGENTE, MODIFICADA, DEROGADA, VIGENCIA_TEMPORAL_CERRADA, SIN_VERIFICAR }
 
 /** Cuánto de la norma se ha podido comprobar contra una fuente oficial. */
 enum class VerificacionNorma {
