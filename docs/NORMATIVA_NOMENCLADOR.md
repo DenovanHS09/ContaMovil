@@ -17,7 +17,7 @@
 
 | Norma | Gaceta / fecha | Estado y efecto registrado |
 |---|---|---|
-| 235/2005 | GO 67 Ordinaria, 21/12/2005 | Marco de las Normas Cubanas de Información Financiera y estructura del Manual; antecedente fundacional. |
+| 235/2005 | GO 67 Ordinaria, 21/12/2005 | Marco de las NCIF y estructura del Manual, incluidas secciones de nomencladores empresarial y gubernamental; marco fundacional actualizado por disposiciones posteriores. |
 | 360/2013 y 314/2014 | Referidas en 1100/2015 | Derogadas; antecedentes del nomenclador empresarial. |
 | 1100/2015 | GOC-2016-94-O5, 04/02/2016 | Derogada por 494/2016; antecedente para ejercicio 2016. |
 | 494/2016 | GOC-2016-977-EX39, 05/12/2016 | Base del nomenclador empresarial; aplicación desde el ejercicio 2017; modificada por 407/2019 y con cuestión pendiente por 166/2021. |
