@@ -316,7 +316,10 @@ fun PanelModulosScreen(
             text = {
                 Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Selecciona los accesos y ordénalos arrastrando el asa de cada fila o usando las flechas.")
-                    destinos.forEach { (id, destino) ->
+                    val destinosOrdenados = seleccionEditor.mapNotNull { id ->
+                        destinos.firstOrNull { it.first == id }
+                    } + destinos.filter { it.first !in seleccionEditor }
+                    destinosOrdenados.forEach { (id, destino) ->
                         val activo = id in seleccionEditor
                         var desplazamientoArrastre by remember(id) { mutableStateOf(0f) }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
