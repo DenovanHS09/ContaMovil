@@ -405,7 +405,7 @@ private fun AjustesCategoriaScreen(
                 }
             }
             EMPRESA -> {
-                ContaMovilRikkaCard { Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                ContaMovilRikkaCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) { Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Perfil empresarial", style = MaterialTheme.typography.titleMedium)
                     Text(perfil?.nombreNegocio?.takeIf { it.isNotBlank() } ?: "Sin nombre configurado")
                     Text(perfil?.let { p -> listOfNotNull(p.formaJuridica, p.titularidad, p.organismo).joinToString(" · ").ifBlank { "Clasificación pendiente" } } ?: "Completa los datos de tu entidad.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -414,7 +414,7 @@ private fun AjustesCategoriaScreen(
                 } }
             }
             CONTABILIDAD -> {
-                ContaMovilRikkaCard { Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                ContaMovilRikkaCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) { Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Plan de cuentas y nomenclador", style = MaterialTheme.typography.titleMedium)
                     Text("La carga del nomenclador se administra desde aquí. La selección depende del perfil empresarial y no sustituye la verificación de las normas aplicables.")
                     OutlinedButton(onClick = { mostrarSelectorNomenclador = true }, modifier = Modifier.fillMaxWidth()) {
@@ -426,13 +426,13 @@ private fun AjustesCategoriaScreen(
             }
             INFORMES -> {
                 val pdf = PdfPreferencias.config
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         "Personaliza la presentación de los informes PDF. El nombre y el logotipo se toman del perfil empresarial.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    ContaMovilRikkaCard {
+                    ContaMovilRikkaCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("Tamaño de papel", style = MaterialTheme.typography.titleMedium)
                             listOf(PDF_A4 to "A4", PDF_CARTA to "Carta").forEach { (valor, etiqueta) ->
@@ -485,7 +485,7 @@ private fun AjustesCategoriaScreen(
                             }
                         }
                     }
-                    ContaMovilRikkaCard {
+                    ContaMovilRikkaCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text("Identidad empresarial", style = MaterialTheme.typography.titleMedium)
                             Text(
@@ -499,10 +499,10 @@ private fun AjustesCategoriaScreen(
             }
             ACTUALIZACIONES -> ActualizadorGitHub()
             RESPALDOS -> {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     ContaMovilRikkaCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                         Row(
-                            Modifier.fillMaxWidth().padding(16.dp),
+                            Modifier.fillMaxWidth().padding(13.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
@@ -519,7 +519,7 @@ private fun AjustesCategoriaScreen(
                         }
                     }
 
-                    ContaMovilRikkaCard {
+                    ContaMovilRikkaCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                                 Text("Estado de las copias", style = MaterialTheme.typography.titleMedium)
@@ -546,7 +546,7 @@ private fun AjustesCategoriaScreen(
                         }
                     }
 
-                    ContaMovilRikkaCard {
+                    ContaMovilRikkaCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                             Text("Crear una copia", style = MaterialTheme.typography.titleMedium)
                             Text("Genera un archivo con la información contable actual. Podrás guardarlo en el teléfono, una memoria o una ubicación en la nube.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -558,7 +558,7 @@ private fun AjustesCategoriaScreen(
                         }
                     }
 
-                    ContaMovilRikkaCard {
+                    ContaMovilRikkaCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                             Text("Restaurar una copia", style = MaterialTheme.typography.titleMedium)
                             Text("Selecciona un respaldo válido para reemplazar los datos actuales. Antes de hacerlo, ContaMovil conserva una copia interna de seguridad.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -572,11 +572,11 @@ private fun AjustesCategoriaScreen(
                     }
 
                     if (ui.trabajando) {
-                        ContaMovilRikkaCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                        ContaMovilRikkaCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     CircularProgressIndicator(modifier = Modifier.padding(2.dp))
-                                    Text("Procesando operación…", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                    Text("Procesando operación…", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
                                 }
                                 androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                                 Text("No cierres ContaMovil hasta que finalice.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
@@ -600,7 +600,7 @@ private fun AjustesCategoriaScreen(
                 if (verLicencias) {
                     LicenciasCodigoAbiertoScreen(onVolver = { verLicencias = false })
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         ContaMovilRikkaCard(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
                         ) {
@@ -640,8 +640,8 @@ private fun AjustesCategoriaScreen(
                         }
                         ContaMovilRikkaCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                             Column(
-                                Modifier.fillMaxWidth().padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                Modifier.fillMaxWidth().padding(13.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text("Un proyecto en evolución", style = MaterialTheme.typography.titleMedium)
                                 Text(
@@ -657,8 +657,8 @@ private fun AjustesCategoriaScreen(
                         }
                         ContaMovilRikkaCard(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                             Column(
-                                Modifier.fillMaxWidth().padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                Modifier.fillMaxWidth().padding(13.dp),
+                                verticalArrangement = Arrangement.spacedBy(7.dp)
                             ) {
                                 Text("Información y recursos", style = MaterialTheme.typography.titleMedium)
                                 OutlinedButton(onClick = onVerBienvenida, modifier = Modifier.fillMaxWidth()) {
