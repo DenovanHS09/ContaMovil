@@ -204,7 +204,7 @@ fun ExistenciasHistoricasScreen(
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Card(Modifier.fillMaxWidth()) {
+        ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
             Column(
                 Modifier.fillMaxWidth().padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -311,7 +311,7 @@ fun ExistenciasHistoricasScreen(
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
-                    Card(Modifier.fillMaxWidth()) {
+                    ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(fila.producto, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             Text("${fila.codigo} · ${fila.almacen} · ${fila.unidadMedida}",
