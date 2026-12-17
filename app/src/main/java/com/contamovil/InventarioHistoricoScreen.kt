@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.contamovil.core.database.dao.ExistenciaResumen
 import com.contamovil.feature.contabilidad.ui.ContaMovilEmptyState
+import com.contamovil.feature.contabilidad.ui.ContaMovilRikkaCard
 import com.contamovil.core.database.entity.AlmacenEntity
 import com.contamovil.feature.contabilidad.export.Celda
 import com.contamovil.feature.contabilidad.export.Columna
