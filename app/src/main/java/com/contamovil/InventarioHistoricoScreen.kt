@@ -43,6 +43,7 @@ import com.contamovil.feature.contabilidad.export.Celda
 import com.contamovil.feature.contabilidad.export.Columna
 import com.contamovil.feature.contabilidad.export.FilaReporte
 import com.contamovil.feature.contabilidad.export.PdfWriter
+import com.contamovil.feature.contabilidad.export.PdfPreferencias
 import com.contamovil.feature.contabilidad.export.Reporte
 import com.contamovil.feature.contabilidad.ui.PerfilEmpresarialViewModel
 import androidx.hilt.navigation.compose.hiltViewModel
