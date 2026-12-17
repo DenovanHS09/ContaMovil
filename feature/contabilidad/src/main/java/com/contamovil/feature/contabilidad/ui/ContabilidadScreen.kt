@@ -89,7 +89,7 @@ fun ContabilidadScreen(
                             tonalElevation = 1.dp
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().height(56.dp),
+                                modifier = Modifier.fillMaxWidth().height(50.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 IconButton(onClick = onVolverPanel) {
@@ -130,7 +130,7 @@ fun ContabilidadScreen(
                                 icon = {
                                     ContaMovilIcon(
                                         icono,
-                                        modifier = Modifier.size(19.dp),
+                                        modifier = Modifier.size(17.dp),
                                         tint = if (pestana == index) MaterialTheme.colorScheme.primary
                                         else MaterialTheme.colorScheme.onSurfaceVariant,
                                         secondaryTint = MaterialTheme.colorScheme.secondary,
@@ -141,7 +141,7 @@ fun ContabilidadScreen(
                                     Text(
                                         titulo,
                                         fontWeight = if (pestana == index) FontWeight.Bold else FontWeight.Medium,
-                                        style = MaterialTheme.typography.labelLarge,
+                                        style = MaterialTheme.typography.labelMedium,
                                         maxLines = 1
                                     )
                                 }
