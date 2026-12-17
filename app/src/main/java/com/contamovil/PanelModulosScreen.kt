@@ -107,7 +107,7 @@ fun PanelModulosScreen(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         Surface(
                             modifier = Modifier.size(38.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.primaryContainer
                         ) {
                             androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
@@ -233,7 +233,7 @@ fun PanelModulosScreen(
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(15.dp),
+                    shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surface,
                     tonalElevation = 1.dp
                 ) {
