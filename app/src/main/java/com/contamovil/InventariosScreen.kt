@@ -702,9 +702,10 @@ fun InventariosScreen(
                         }
                     }
                 }
-                TabRow(
+                ScrollableTabRow(
                     selectedTabIndex = pestanas.indexOf(pestana),
                     modifier = Modifier.fillMaxWidth().height(64.dp),
+                    edgePadding = 8.dp,
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.primary,
                     divider = {
