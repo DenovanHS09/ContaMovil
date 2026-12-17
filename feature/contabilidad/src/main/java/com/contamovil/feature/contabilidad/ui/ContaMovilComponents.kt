@@ -1,5 +1,6 @@
 package com.contamovil.feature.contabilidad.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Alignment
@@ -84,6 +85,23 @@ fun ContaMovilSectionHeader(
                 )
             }
         }
+    }
+}
+
+/** Superficie interactiva RikkaUI para accesos y opciones de menú Quantum. */
+@Composable
+fun ContaMovilActionCard(
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    RikkaCard(
+        modifier = modifier.clickable(onClick = onClick),
+        variant = CardVariant.Elevated,
+        animation = CardAnimation.None,
+        elevation = 1.dp
+    ) {
+        content()
     }
 }
 
