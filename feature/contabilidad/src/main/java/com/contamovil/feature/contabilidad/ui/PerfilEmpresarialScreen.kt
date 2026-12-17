@@ -88,24 +88,18 @@ fun PerfilEmpresarialScreen(
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(13.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
-        ContaMovilRikkaCard(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-        ) {
-            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ContaMovilIcon("company", modifier = Modifier.size(26.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer, secondaryTint = MaterialTheme.colorScheme.secondary)
-                    Text("PERFIL DE EMPRESA", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                }
-                Text("Perfil empresarial", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Text(
-                    "Configura la identidad de tu entidad. Estos datos podrán utilizarse en documentos, informes y funciones comerciales de ContaMovil.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ContaMovilIcon("company", modifier = Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary, secondaryTint = MaterialTheme.colorScheme.secondary)
+                Text("Perfil empresarial", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
             }
+            Text(
+                "Identidad de la entidad para documentos, informes y funciones comerciales.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         ContaMovilSectionHeader("Identidad de la empresa", "Datos generales y actividad económica")
         OutlinedTextField(s.nombre, vm::nombre, label = { Text("Nombre o razón social *") }, modifier = Modifier.fillMaxWidth(), isError = s.nombre.isBlank() && s.error != null, supportingText = if (s.nombre.isBlank() && s.error != null) {{ Text("El nombre o razón social es obligatorio.") }} else null, singleLine = true)
