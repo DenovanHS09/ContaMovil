@@ -406,7 +406,7 @@ private fun AjustesCategoriaScreen(
                 }
             }
             EMPRESA -> {
-                Card { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ContaMovilRikkaCard { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Perfil empresarial", style = MaterialTheme.typography.titleMedium)
                     Text(perfil?.nombreNegocio?.takeIf { it.isNotBlank() } ?: "Sin nombre configurado")
                     Text(perfil?.let { p -> listOfNotNull(p.formaJuridica, p.titularidad, p.organismo).joinToString(" · ").ifBlank { "Clasificación pendiente" } } ?: "Completa los datos de tu entidad.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -415,7 +415,7 @@ private fun AjustesCategoriaScreen(
                 } }
             }
             CONTABILIDAD -> {
-                Card { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ContaMovilRikkaCard { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Plan de cuentas y nomenclador", style = MaterialTheme.typography.titleMedium)
                     Text("La carga del nomenclador se administra desde aquí. La selección depende del perfil empresarial y no sustituye la verificación de las normas aplicables.")
                     OutlinedButton(onClick = { mostrarSelectorNomenclador = true }, modifier = Modifier.fillMaxWidth()) {
@@ -433,7 +433,7 @@ private fun AjustesCategoriaScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Card {
+                    ContaMovilRikkaCard {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Tamaño de papel", style = MaterialTheme.typography.titleMedium)
                             listOf(PDF_A4 to "A4", PDF_CARTA to "Carta").forEach { (valor, etiqueta) ->
@@ -486,7 +486,7 @@ private fun AjustesCategoriaScreen(
                             }
                         }
                     }
-                    Card {
+                    ContaMovilRikkaCard {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text("Identidad empresarial", style = MaterialTheme.typography.titleMedium)
                             Text(
@@ -520,7 +520,7 @@ private fun AjustesCategoriaScreen(
                         }
                     }
 
-                    Card {
+                    ContaMovilRikkaCard {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                                 Text("Estado de las copias", style = MaterialTheme.typography.titleMedium)
@@ -547,7 +547,7 @@ private fun AjustesCategoriaScreen(
                         }
                     }
 
-                    Card {
+                    ContaMovilRikkaCard {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("Crear una copia", style = MaterialTheme.typography.titleMedium)
                             Text("Genera un archivo con la información contable actual. Podrás guardarlo en el teléfono, una memoria o una ubicación en la nube.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -559,7 +559,7 @@ private fun AjustesCategoriaScreen(
                         }
                     }
 
-                    Card {
+                    ContaMovilRikkaCard {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("Restaurar una copia", style = MaterialTheme.typography.titleMedium)
                             Text("Selecciona un respaldo válido para reemplazar los datos actuales. Antes de hacerlo, ContaMovil conserva una copia interna de seguridad.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
