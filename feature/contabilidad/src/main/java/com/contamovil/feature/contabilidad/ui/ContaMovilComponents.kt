@@ -99,7 +99,7 @@ fun ContaMovilActionCard(
     val shape = RoundedCornerShape(14.dp)
     RikkaCard(
         modifier = modifier.clip(shape).clickable(onClick = onClick),
-        variant = CardVariant.Filled,
+        variant = CardVariant.Elevated,
         animation = CardAnimation.None,
         elevation = 0.dp
     ) {
