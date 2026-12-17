@@ -56,6 +56,7 @@ internal fun tokenContaMovilIcon(name: String): IconToken = when (name) {
     "document" -> RikkaIcons.FileText
     "receipt" -> RikkaIcons.Receipt
     "menu" -> RikkaIcons.Menu
+    "grip-vertical" -> IconToken("grip-vertical")
     else -> RikkaIcons.Grid
 }
 
