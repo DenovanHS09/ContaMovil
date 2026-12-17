@@ -41,10 +41,10 @@ El tema Quantum global ya está conectado a RikkaTheme y Tabler Outline. Sin emb
 - InventarioHistoricoScreen.kt (2)
 - PanelModulosScreen.kt (0; actividad reciente migrada a ContaMovilSurfaceCard)
 
-Total observado inicialmente: 54 usos directos de Card/OutlinedCard/ElevatedCard en esos archivos. Estos usos heredan los colores Quantum, por lo que no prueban que la pantalla tenga una paleta antigua; sí muestran que la migración a componentes RikkaUI compartidos todavía no está cerrada.
+Total observado inicialmente: 54 usos directos de Card/OutlinedCard/ElevatedCard en esos archivos. Estos usos heredaban los colores Quantum, pero no estaban unificados como superficies RikkaUI.
 
-Después de migrar la tarjeta de actividad reciente del panel, quedan 53 usos directos detectados. La siguiente migración debe hacerse por familias de componentes y verificarse con CI y pruebas visuales en dispositivos reales. No se debe reemplazar masivamente tarjetas con colores, acciones, bordes o estados distintos mediante una sustitución textual, porque podría alterar jerarquía, accesibilidad o comportamiento.
+Resultado de esta migración: los 53 usos restantes se sustituyeron por los adaptadores compartidos ContaMovilRikkaCard y ContaMovilRikkaOutlinedCard. Se conservaron las acciones de clic, modificadores, colores de contenedor, formas y bordes configurados en cada pantalla; RikkaUI aporta la superficie elevada común. La tarjeta de actividad reciente del panel ya se había migrado previamente a ContaMovilSurfaceCard. La auditoría estática de los diez archivos objetivo confirma cero llamadas directas restantes a Card/OutlinedCard/ElevatedCard.
 
 ## Resultado
 
-La evaluación externa no justifica incorporar ahora una dependencia funcional nueva. Los mejores aportes son patrones de diseño y pruebas. La tarea pendiente prioritaria sigue siendo completar la migración de los 53 usos de tarjetas identificados, además de auditar botones, campos, diálogos, selectores, tablas, navegación, estados vacíos y superficies nativas restantes. La modernización no se considera cerrada hasta terminar esa migración y validar la app en CI y en el Redmi A2 Plus.
+La evaluación externa no justifica incorporar ahora una dependencia funcional nueva. Los mejores aportes son patrones de diseño y pruebas. La migración de las 54 tarjetas identificadas queda completada a nivel de código. Pendiente: compilación y CI sobre el último commit, pruebas automatizadas y validación visual en el Redmi A2 Plus. También queda auditar botones, campos, diálogos, selectores, tablas, navegación, estados vacíos y superficies nativas restantes; por tanto, la modernización global RikkaUI/Quantum todavía no se declara cerrada.
