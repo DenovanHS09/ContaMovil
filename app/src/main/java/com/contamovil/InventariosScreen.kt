@@ -31,6 +31,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Tab
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.TabRow
@@ -1584,8 +1586,11 @@ private fun HistorialMovimientos(
     } else {
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(movimientos, key = { it.id }) { movimiento ->
-                ContaMovilRikkaCard(
-                    Modifier.fillMaxWidth().clickable { onAbrirDetalle(movimiento.id) }
+                Surface(
+                    modifier = Modifier.fillMaxWidth().clickable { onAbrirDetalle(movimiento.id) },
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
                 ) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 9.dp),
