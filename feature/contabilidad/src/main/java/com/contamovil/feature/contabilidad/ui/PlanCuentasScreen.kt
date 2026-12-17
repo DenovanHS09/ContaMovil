@@ -81,14 +81,14 @@ fun PlanCuentasScreen(vm: PlanCuentasViewModel = hiltViewModel()) {
     ) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             ContaMovilRikkaCard(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary)
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(18.dp),
+                    modifier = Modifier.fillMaxWidth().padding(13.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Text(
@@ -110,7 +110,7 @@ fun PlanCuentasScreen(vm: PlanCuentasViewModel = hiltViewModel()) {
                             color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.12f),
                             shape = MaterialTheme.shapes.medium
                         ) {
-                            Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                            Column(Modifier.padding(horizontal = 11.dp, vertical = 6.dp)) {
                                 Text(
                                     todas.size.toString(),
                                     style = MaterialTheme.typography.titleLarge,
@@ -272,7 +272,7 @@ private fun FilaCuentaItem(
                         fila.expandida -> "Expandida"
                         else -> "Contraída"
                     }
-                }.padding(horizontal = 10.dp, vertical = 11.dp),
+                }.padding(horizontal = 9.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(
