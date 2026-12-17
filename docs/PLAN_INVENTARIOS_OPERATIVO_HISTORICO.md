@@ -122,3 +122,25 @@ El PDF de existencias seguirá la organización contable del documento de refere
 - Importes calculados exclusivamente desde el costo promedio ponderado histórico de adquisición; nunca desde listas de precios de venta.
 - Orientación y tamaño de papel siguen siendo configurables; el formato horizontal es el recomendado para conservar la legibilidad de todas las columnas.
 - Los datos de cuenta y ubicación solo se muestran cuando existen en los catálogos; no se inventan valores para completar el reporte.
+
+## Auditoría de coherencia visual Quantum + RikkaUI
+
+La apariencia es un estándar transversal y no exclusivo de Inventarios. La actividad principal aplica `ContaMovilTheme` a toda la aplicación; el tema configura simultáneamente Material 3, `RikkaTheme`, el preset RikkaUI y el paquete global Tabler Outline. Las pantallas deben consumir los tokens de tema y no introducir colores de marca aislados.
+
+Cobertura revisada en esta ronda:
+- Navegación raíz y barra inferior: Inicio, Contabilidad, Inventarios y Más.
+- Inicio y accesos rápidos de módulos.
+- Contabilidad: Inicio, Comprobantes, Plan de cuentas, Informes y Normativa.
+- Más/Configuración: categorías, apariencia, perfil empresarial, respaldos, licencias y ajustes de Contabilidad.
+- Inventarios: Resumen, Movimientos, Existencias, Configuración y submenús de Productos, Almacenes, Conceptos, Formato y PDF.
+- Flujos de bienvenida, perfil inicial, diálogos, selectores y pantallas internas.
+
+Correcciones visuales de esta ronda:
+- Acento principal Quantum Cyan `#24C6D9` y secundario Quantum Violet `#7867F5` centralizados en ambos esquemas de color.
+- Texto oscuro sobre los acentos para conservar contraste; el violeta usa primer plano `#09051F`.
+- Fondo, superficies y variantes Slate/Graphite/Cloud unificados en los tokens del tema.
+- Vistas previas de apariencia actualizadas para representar la paleta Quantum real, sin alterar las paletas alternativas que el usuario puede seleccionar.
+- Accesos rápidos de Inicio y panel de módulos migrados a tarjetas interactivas RikkaUI; los componentes Material 3 restantes consumen el mismo esquema global.
+- Iconografía Tabler Outline proporcionada globalmente desde el tema.
+
+Criterio de aceptación: ninguna pantalla puede definir colores de marca por su cuenta ni presentar una jerarquía, superficie o navegación visual ajena al sistema Quantum. La validación final requiere revisar las pantallas en ejecución y comprobar contraste, recortes y densidad en dispositivos pequeños.
