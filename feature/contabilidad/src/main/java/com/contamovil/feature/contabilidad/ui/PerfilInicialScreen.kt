@@ -66,7 +66,7 @@ fun PerfilInicialScreen(vm: PerfilInicialViewModel = hiltViewModel()) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Card(
+            ContaMovilRikkaCard(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
@@ -85,7 +85,7 @@ fun PerfilInicialScreen(vm: PerfilInicialViewModel = hiltViewModel()) {
                     )
                 }
             }
-            Card(
+            ContaMovilRikkaCard(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
@@ -102,7 +102,7 @@ fun PerfilInicialScreen(vm: PerfilInicialViewModel = hiltViewModel()) {
                     }
                 }
             }
-            Card(
+            ContaMovilRikkaCard(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
@@ -129,7 +129,7 @@ fun PerfilInicialScreen(vm: PerfilInicialViewModel = hiltViewModel()) {
                     )
                 }
             }
-            Card(
+            ContaMovilRikkaCard(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
