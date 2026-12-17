@@ -16,8 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.TextButton
@@ -46,6 +44,7 @@ import com.contamovil.feature.contabilidad.data.formatCentavos
 import com.contamovil.feature.contabilidad.ui.ComprobantesViewModel
 import com.contamovil.feature.contabilidad.ui.ContaMovilIcon
 import com.contamovil.feature.contabilidad.ui.ContaMovilActionCard
+import com.contamovil.feature.contabilidad.ui.ContaMovilSurfaceCard
 import com.contamovil.feature.contabilidad.ui.LocalContaMovilSpacingScale
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -250,11 +249,8 @@ fun PanelModulosScreen(
             }
         } else {
             items(comprobantes.take(5), key = { it.id }) { comprobante ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                ContaMovilSurfaceCard(
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(13.dp),
