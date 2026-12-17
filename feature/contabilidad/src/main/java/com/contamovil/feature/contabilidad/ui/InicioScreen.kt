@@ -78,13 +78,13 @@ fun InicioScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
             Column {
                 Text("CONTAMOVIL", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp * spacingScale))
+                Spacer(Modifier.height(5.dp * spacingScale))
                 Text("Tu contabilidad,\nbajo control", color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(5.dp * spacingScale))
                 Text(fecha, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
@@ -92,11 +92,11 @@ fun InicioScreen(
         }
         item {
             ContaMovilRikkaCard(
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(Modifier.padding(20.dp * spacingScale)) {
+                Column(Modifier.padding(14.dp * spacingScale)) {
                     Text("COMPROBANTES VIGENTES", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.82f), style = MaterialTheme.typography.labelMedium)
                     Spacer(Modifier.height(6.dp * spacingScale))
                     Text(comprobantesVigentes.size.toString(), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
@@ -111,10 +111,10 @@ fun InicioScreen(
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 ContaMovilRikkaCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(15.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.padding(12.dp * spacingScale), verticalArrangement = Arrangement.spacedBy(8.dp * spacingScale)) {
                         androidx.compose.foundation.layout.Box {
                             TextButton(onClick = { desplegarPeriodos = true }) {
                                 Text("Período: $periodoSeleccionado")
