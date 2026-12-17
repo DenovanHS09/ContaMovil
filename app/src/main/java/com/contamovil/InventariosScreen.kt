@@ -816,7 +816,7 @@ fun InventariosScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             items(opciones, key = { it.first }) { (titulo, icono, descripcion) ->
-                                Card(
+                                ContaMovilRikkaCard(
                                     modifier = Modifier.fillMaxWidth().clickable { configuracionPestana = titulo },
                                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                                 ) {
@@ -1010,7 +1010,7 @@ private fun ResumenInventario(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Card(
+            ContaMovilRikkaCard(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
                 shape = RoundedCornerShape(22.dp)
             ) {
@@ -1118,7 +1118,7 @@ private fun IndicadorInventario(
     modifier: Modifier = Modifier,
     alerta: Boolean = false
 ) {
-    Card(
+    ContaMovilRikkaCard(
         modifier = modifier,
         shape = RoundedCornerShape(17.dp),
         colors = CardDefaults.cardColors(
@@ -1173,7 +1173,7 @@ private fun CatalogoProductos(
         if (productos.isEmpty()) TextoVacio("Registra el catálogo de productos para comenzar.")
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(productos, key = { it.id }) { producto ->
-                Card(
+                ContaMovilRikkaCard(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.medium,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -1216,7 +1216,7 @@ private fun CatalogoAlmacenes(
         if (almacenes.isEmpty()) TextoVacio("Registra al menos un almacén para controlar las existencias.")
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(almacenes, key = { it.id }) { almacen ->
-                Card(Modifier.fillMaxWidth()) {
+                ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(almacen.nombre, style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold)
@@ -1248,7 +1248,7 @@ private fun ExistenciasScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(existencias, key = { "${it.productoId}-${it.almacenId}" }) { fila ->
-                Card(Modifier.fillMaxWidth()) {
+                ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
                     Column(
                         Modifier.fillMaxWidth().padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -1304,7 +1304,7 @@ private fun ClientesScreen(
         if (clientes.isEmpty()) TextoVacio("Registra clientes para asociarlos a las operaciones comerciales.")
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(clientes, key = { it.id }) { cliente ->
-                Card(Modifier.fillMaxWidth()) {
+                ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(cliente.nombre, style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold)
@@ -1344,7 +1344,7 @@ private fun PreciosScreen(
         item { Text("Listas", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
         if (listas.isEmpty()) item { TextoVacio("Todavía no hay listas de precios.") }
         else items(listas, key = { "lista-${it.id}" }) { lista ->
-            Card(Modifier.fillMaxWidth()) {
+            ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(12.dp)) {
                     Text(lista.nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text("${lista.codigo} · ${lista.moneda}",
@@ -1358,7 +1358,7 @@ private fun PreciosScreen(
         else items(precios, key = { "precio-${it.id}" }) { precio ->
             val producto = productos.firstOrNull { it.id == precio.productoId }?.nombre ?: "Producto"
             val lista = listas.firstOrNull { it.id == precio.listaPrecioId }?.nombre ?: "Lista"
-            Card(Modifier.fillMaxWidth()) {
+            ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(producto, fontWeight = FontWeight.SemiBold)
                     Text(lista, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1477,7 +1477,7 @@ private fun MovimientosOperativosScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        Card(
+        ContaMovilRikkaCard(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
@@ -1581,7 +1581,7 @@ private fun HistorialMovimientos(
     } else {
         LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(movimientos, key = { it.id }) { movimiento ->
-                Card(
+                ContaMovilRikkaCard(
                     Modifier.fillMaxWidth().clickable { onAbrirDetalle(movimiento.id) }
                 ) {
                     Row(
@@ -1642,7 +1642,7 @@ private fun MovimientoDetalleDialog(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Card(Modifier.fillMaxWidth()) {
+                    ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(movimiento.tipo.replace('_', ' '), style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
@@ -1659,7 +1659,7 @@ private fun MovimientoDetalleDialog(
                     detalle.detalles.forEachIndexed { index, linea ->
                         val producto = productos.firstOrNull { it.id == linea.productoId }
                         val cantidadE5 = if (linea.cantidadE5 != 0L) linea.cantidadE5 else linea.cantidadMilli * 100L
-                        Card(Modifier.fillMaxWidth()) {
+                        ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text("${index + 1}. ${producto?.nombre ?: "Producto no disponible"}",
                                     style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -1688,7 +1688,7 @@ private fun MovimientoDetalleDialog(
 @Composable
 private fun ExistenciaCard(fila: com.contamovil.core.database.dao.ExistenciaResumen) {
     val bajo = fila.cantidadE5 <= fila.minimoE5
-    Card(Modifier.fillMaxWidth()) {
+    ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(fila.producto, style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold)
@@ -1899,7 +1899,7 @@ private fun MovimientoDialog(
                     Text("PRODUCTOS", style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     lineas.forEachIndexed { index, linea ->
-                        Card(Modifier.fillMaxWidth()) {
+                        ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(
                                     Modifier.fillMaxWidth(),
@@ -2095,7 +2095,7 @@ private fun ConceptosInventarioScreen(
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(filtrados, key = { it.id }) { concepto ->
-                        Card(Modifier.fillMaxWidth()) {
+                        ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
                             Row(
                                 Modifier.fillMaxWidth().padding(14.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -2222,7 +2222,7 @@ private fun PreferenciasPdfInventarioScreen() {
         Text("Personalización de informes PDF", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("Estas preferencias se comparten con los informes de Contabilidad e Inventarios.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Card(Modifier.fillMaxWidth()) {
+        ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Tamaño de papel", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 listOf(PDF_A4 to "A4", PDF_CARTA to "Carta").forEach { (valor, etiqueta) ->
@@ -2285,7 +2285,7 @@ private fun PreferenciasPdfInventarioScreen() {
 @Composable
 private fun FormatoInventarioScreen(mostrarCincoDecimales: Boolean, onCambiar: (Boolean) -> Unit) {
     Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Card(Modifier.fillMaxWidth()) {
+        ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Precisión de cantidades", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text("La cantidad se conserva internamente con cinco decimales. Esta opción solo cambia su presentación.",
