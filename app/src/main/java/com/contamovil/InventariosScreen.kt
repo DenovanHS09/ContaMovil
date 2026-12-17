@@ -2212,6 +2212,77 @@ private fun EditarConceptoDialog(concepto:ConceptoInventarioEntity,onCerrar:()->
 
 
 @Composable
+private fun PreferenciasPdfInventarioScreen() {
+    val context = LocalContext.current
+    val pdf = PdfPreferencias.config
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("Personalización de informes PDF", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("Estas preferencias se comparten con los informes de Contabilidad e Inventarios.",
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Tamaño de papel", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                listOf(PDF_A4 to "A4", PDF_CARTA to "Carta").forEach { (valor, etiqueta) ->
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.compose.material3.RadioButton(
+                            selected = pdf.tamanoPapel == valor,
+                            onClick = { PdfPreferencias.guardarTamanoPapel(context, valor) }
+                        )
+                        Text(etiqueta)
+                    }
+                }
+                HorizontalDivider()
+                Text("Orientación", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                listOf(PDF_VERTICAL to "Vertical", PDF_HORIZONTAL to "Horizontal").forEach { (valor, etiqueta) ->
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.compose.material3.RadioButton(
+                            selected = pdf.orientacion == valor,
+                            onClick = { PdfPreferencias.guardarOrientacion(context, valor) }
+                        )
+                        Text(etiqueta)
+                    }
+                }
+                HorizontalDivider()
+                Text("Plantilla", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                listOf(
+                    PDF_CLASICA to "Clásica",
+                    PDF_INSTITUCIONAL to "Institucional",
+                    PDF_COMPACTA to "Compacta"
+                ).forEach { (valor, etiqueta) ->
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.compose.material3.RadioButton(
+                            selected = pdf.plantilla == valor,
+                            onClick = { PdfPreferencias.guardarPlantilla(context, valor) }
+                        )
+                        Text(etiqueta)
+                    }
+                }
+                HorizontalDivider()
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(
+                        checked = pdf.mostrarLogo,
+                        onCheckedChange = { PdfPreferencias.guardarMostrarLogo(context, it) }
+                    )
+                    Text("Mostrar logotipo de la empresa")
+                }
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(
+                        checked = pdf.mostrarDireccion,
+                        onCheckedChange = { PdfPreferencias.guardarMostrarDireccion(context, it) }
+                    )
+                    Text("Mostrar dirección de la empresa")
+                }
+            }
+        }
+        Text("El nombre y el logotipo se toman de Empresa → Perfil empresarial.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
 private fun FormatoInventarioScreen(mostrarCincoDecimales: Boolean, onCambiar: (Boolean) -> Unit) {
     Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Card(Modifier.fillMaxWidth()) {
