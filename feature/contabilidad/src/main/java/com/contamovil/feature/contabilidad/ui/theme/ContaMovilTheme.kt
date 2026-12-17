@@ -191,6 +191,11 @@ internal data class AcentosPaleta(
     val textoContenedorOscuro: Color
 )
 
+internal fun textoSobrePrimarioClaro(paleta: String): Color = when (paleta) {
+    PALETA_TURQUESA, PALETA_AZUL, PALETA_VIOLETA, PALETA_VERDE -> Color.White
+    else -> Color(0xFF111827)
+}
+
 internal fun acentosParaPaleta(paleta: String): AcentosPaleta = when (paleta) {
     PALETA_TURQUESA -> AcentosPaleta(
         Color(0xFF087F7B), Color(0xFFC6F1ED), Color(0xFF00201E),
@@ -243,6 +248,7 @@ fun ContaMovilTheme(content: @Composable () -> Unit) {
     val acentos = acentosParaPaleta(config.paleta)
     val paletaClara = ContaMovilLightColors.copy(
         primary = acentos.primarioClaro,
+        onPrimary = textoSobrePrimarioClaro(config.paleta),
         primaryContainer = acentos.contenedorClaro,
         onPrimaryContainer = acentos.textoContenedorClaro,
         surfaceTint = acentos.primarioClaro
