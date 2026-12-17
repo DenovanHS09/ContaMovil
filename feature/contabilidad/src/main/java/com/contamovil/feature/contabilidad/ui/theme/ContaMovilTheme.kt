@@ -105,8 +105,8 @@ private val ContaMovilShapes = Shapes(
     extraSmall = RoundedCornerShape(6.dp),
     small = RoundedCornerShape(9.dp),
     medium = RoundedCornerShape(13.dp),
-    large = RoundedCornerShape(17.dp),
-    extraLarge = RoundedCornerShape(21.dp)
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(18.dp)
 )
 
 /** Tipografía base ligeramente ampliada para mejorar lectura en pantallas pequeñas.
