@@ -41,8 +41,6 @@ import androidx.compose.ui.unit.dp
 import com.contamovil.core.database.dao.ExistenciaResumen
 import com.contamovil.feature.contabilidad.ui.ContaMovilEmptyState
 import com.contamovil.core.database.entity.AlmacenEntity
-import com.contamovil.core.database.entity.ListaPrecioEntity
-import com.contamovil.core.database.entity.PrecioProductoEntity
 import com.contamovil.feature.contabilidad.export.Celda
 import com.contamovil.feature.contabilidad.export.Columna
 import com.contamovil.feature.contabilidad.export.FilaReporte
@@ -60,13 +58,12 @@ import com.contamovil.feature.contabilidad.ui.PerfilEmpresarialViewModel
 import androidx.hilt.navigation.compose.hiltViewModel
 import java.time.LocalDate
 import java.math.BigDecimal
+import com.contamovil.core.database.inventory.InventarioPrecision
 
 @Composable
 fun ExistenciasHistoricasScreen(
     almacenes: List<AlmacenEntity>,
     existenciasActuales: List<ExistenciaResumen>,
-    listasPrecios: List<ListaPrecioEntity>,
-    precios: List<PrecioProductoEntity>,
     onEditarMinimo: (ExistenciaResumen) -> Unit,
     vm: InventariosViewModel,
     perfilVm: PerfilEmpresarialViewModel = hiltViewModel()
@@ -77,34 +74,18 @@ fun ExistenciasHistoricasScreen(
     val pdf = PdfPreferencias.config
     LaunchedEffect(context) { PdfPreferencias.cargar(context) }
     var mostrarPersonalizacion by rememberSaveable { mutableStateOf(false) }
-    var listaMenu by rememberSaveable { mutableStateOf(false) }
-    var listaPrecioId by rememberSaveable { mutableStateOf<Long?>(null) }
     var fechaCorte by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
     var almacenId by rememberSaveable { mutableStateOf<Long?>(null) }
     var selectorAlmacen by remember { mutableStateOf(false) }
     var busqueda by rememberSaveable { mutableStateOf("") }
     var agruparPorAlmacen by rememberSaveable { mutableStateOf(true) }
 
-    val listasDisponibles = listasPrecios.filter { lista ->
-        lista.activo &&
-            (lista.activaDesde?.let { it <= fechaCorte } ?: true) &&
-            (lista.activaHasta?.let { it >= fechaCorte } ?: true)
-    }
-    LaunchedEffect(listasDisponibles, listaPrecioId) {
-        if (listasDisponibles.none { it.id == listaPrecioId }) {
-            listaPrecioId = listasDisponibles.firstOrNull()?.id
-        }
-    }
-    val listaSeleccionada = listasDisponibles.firstOrNull { it.id == listaPrecioId }
-    fun precioVigente(productoId: Long): Long? = listaSeleccionada?.let { lista ->
-        precios.asSequence()
-            .filter { it.listaPrecioId == lista.id && it.productoId == productoId }
-            .filter { it.vigenteDesde <= fechaCorte && (it.vigenteHasta?.let { fechaFin -> fechaFin >= fechaCorte } ?: true) }
-            .maxByOrNull { it.vigenteDesde }?.precioCentavos
-    }
-    fun valorExistencia(precioCentavos: Long, cantidadE5: Long): Long =
-        BigDecimal.valueOf(precioCentavos).multiply(BigDecimal.valueOf(cantidadE5))
-            .divide(BigDecimal.valueOf(100_000L), 0, java.math.RoundingMode.HALF_UP).longValueExact()
+    fun costoUnitarioCentavos(fila: ExistenciaHistorica): Long =
+        InventarioPrecision.costoEnCentavos(fila.costoPromedioMicroCentavos)
+
+    fun valorExistencia(fila: ExistenciaHistorica): Long =
+        InventarioPrecision.importeEnCentavos(fila.cantidadE5, fila.costoPromedioMicroCentavos)
+
     fun dinero(cantidadCentavos: Long): String =
         BigDecimal.valueOf(cantidadCentavos, 2).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
 
@@ -121,27 +102,25 @@ fun ExistenciasHistoricasScreen(
     val almacenTexto = almacenes.firstOrNull { it.id == almacenId }?.nombre ?: "Todos los almacenes"
     fun crearReporte(): Reporte {
         val valores = filasFiltradas.map { fila ->
-            val precio = precioVigente(fila.productoId)
-            val total = precio?.let { valorExistencia(it, fila.cantidadE5) }
-            precio to total
+            costoUnitarioCentavos(fila) to valorExistencia(fila)
         }
-        val totalValorizado = valores.mapNotNull { it.second }.sum()
+        val totalValorizado = valores.sumOf { it.second }
         val filasPdf = filasFiltradas.mapIndexed { index, fila ->
-            val (precio, total) = valores[index]
+            val (costo, total) = valores[index]
             FilaReporte(
                 listOf(
                     Celda(fila.codigo),
                     Celda(fila.producto),
                     Celda(fila.almacen),
                     Celda(BigDecimal.valueOf(fila.cantidadE5, 5).stripTrailingZeros().toPlainString()),
-                    Celda(precio?.let(::dinero) ?: "—"),
-                    Celda(total?.let(::dinero) ?: "—")
+                    Celda(dinero(costo)),
+                    Celda(dinero(total))
                 )
             )
         }.toMutableList()
-        if (valores.any { it.second != null }) {
+        if (filasPdf.isNotEmpty()) {
             filasPdf += FilaReporte(
-                listOf(Celda(""), Celda(""), Celda(""), Celda(""), Celda("Total valorizado*"),
+                listOf(Celda(""), Celda(""), Celda(""), Celda(""), Celda("Valor total del inventario"),
                     Celda(dinero(totalValorizado))),
                 negrita = true, lineaArriba = true
             )
@@ -154,20 +133,18 @@ fun ExistenciasHistoricasScreen(
             lineasInfo = listOf(
                 "Fecha de corte: $fechaTexto",
                 "Almacén: $almacenTexto",
-                "Lista de precios: ${listaSeleccionada?.let { "${it.nombre} · ${it.moneda}" } ?: "Sin lista seleccionada"}",
-                "Precios vigentes a la fecha de corte · Importes en ${listaSeleccionada?.moneda ?: "CUP"}"
+                "Valoración por costo promedio ponderado a la fecha de corte",
+                "Costo de adquisición · Importes en CUP"
             ),
             columnas = listOf(
                 Columna("Código", 48f),
                 Columna("Producto", 160f),
                 Columna("Almacén", 105f),
                 Columna("Cantidad", 72f, derecha = true),
-                Columna("Precio unitario", 82f, derecha = true),
+                Columna("Costo promedio unitario", 82f, derecha = true),
                 Columna("Valor total", 82f, derecha = true)
             ),
-            filas = filasPdf + if (valores.any { it.second == null }) listOf(
-                FilaReporte(listOf(Celda("*"), Celda("Hay productos sin precio vigente en la lista seleccionada."), Celda(""), Celda(""), Celda(""), Celda("")))
-            ) else emptyList(),
+            filas = filasPdf,
             nombreArchivo = "contamovil-existencias-${fechaTexto.replace("-", "")}",
             generado = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")),
             nombreEmpresa = identidad.nombre.takeIf { it.isNotBlank() },
@@ -244,26 +221,6 @@ fun ExistenciasHistoricasScreen(
                         )
                     }
                 }
-                OutlinedButton(
-                    onClick = { listaMenu = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Lista de precios: ${listaSeleccionada?.nombre ?: "Sin lista disponible"}") }
-                if (listasDisponibles.isEmpty()) {
-                    Text("No hay listas activas para la fecha de corte. Configura una lista y sus precios en Inventarios → Configuración.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                androidx.compose.material3.DropdownMenu(
-                    expanded = listaMenu,
-                    onDismissRequest = { listaMenu = false }
-                ) {
-                    listasDisponibles.forEach { lista ->
-                        androidx.compose.material3.DropdownMenuItem(
-                            text = { Text("${lista.nombre} · ${lista.moneda}") },
-                            onClick = { listaPrecioId = lista.id; listaMenu = false }
-                        )
-                    }
-                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = { exportar.launch("Existencias_$fechaTexto.pdf") },
@@ -276,7 +233,7 @@ fun ExistenciasHistoricasScreen(
                     ) { Text("Personalizar PDF") }
                 }
                 OutlinedButton(
-                    onClick = { fechaCorte = LocalDate.now().toEpochDay(); almacenId = null; busqueda = ""; agruparPorAlmacen = true; listaPrecioId = null },
+                    onClick = { fechaCorte = LocalDate.now().toEpochDay(); almacenId = null; busqueda = ""; agruparPorAlmacen = true },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Restablecer filtros") }
             }
@@ -323,13 +280,11 @@ fun ExistenciasHistoricasScreen(
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.Bold
                             )
-                            precioVigente(fila.productoId)?.let { precio ->
-                                Text("Precio unitario: ${dinero(precio)} ${listaSeleccionada?.moneda ?: "CUP"} · Valor de existencia: ${dinero(valorExistencia(precio, fila.cantidadE5))} ${listaSeleccionada?.moneda ?: "CUP"}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            } ?: Text("Sin precio vigente en la lista seleccionada",
+                            Text(
+                                "Costo promedio: ${dinero(costoUnitarioCentavos(fila))} CUP · Valor de existencia: ${dinero(valorExistencia(fila))} CUP",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                             if (fechaCorte == LocalDate.now().toEpochDay()) {
                                 val actual = existenciasActuales.firstOrNull {
                                     it.productoId == fila.productoId && it.almacenId == fila.almacenId
