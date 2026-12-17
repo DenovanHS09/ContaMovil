@@ -700,11 +700,11 @@ fun InventariosScreen(
                         }
                     }
                 }
-                ScrollableTabRow(
+                TabRow(
                     selectedTabIndex = pestanas.indexOf(pestana),
+                    modifier = Modifier.fillMaxWidth().height(88.dp),
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.primary,
-                    edgePadding = 12.dp,
                     divider = {
                         HorizontalDivider(
                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
@@ -725,7 +725,7 @@ fun InventariosScreen(
                                         "Existencias" -> "inventory"
                                         else -> "settings"
                                     },
-                                    modifier = Modifier.size(17.dp),
+                                    modifier = Modifier.size(23.dp),
                                     tint = if (pestana == item) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.onSurfaceVariant,
                                     secondaryTint = MaterialTheme.colorScheme.secondary,
@@ -736,7 +736,7 @@ fun InventariosScreen(
                                 Text(
                                     item,
                                     fontWeight = if (pestana == item) FontWeight.Bold else FontWeight.Medium,
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style = MaterialTheme.typography.labelLarge,
                                     maxLines = 1
                                 )
                             }
@@ -768,21 +768,51 @@ fun InventariosScreen(
             },
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    pestana,
-                    modifier = Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    descripcionesPestana[pestana].orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                androidx.compose.material3.Surface(
+                    modifier = Modifier.size(52.dp),
+                    shape = RoundedCornerShape(15.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    androidx.compose.foundation.layout.Box(
+                        contentAlignment = androidx.compose.ui.Alignment.Center
+                    ) {
+                        ContaMovilIcon(
+                            when (pestana) {
+                                "Resumen" -> "analytics"
+                                "Movimientos" -> "refresh"
+                                "Existencias" -> "inventory"
+                                else -> "settings"
+                            },
+                            modifier = Modifier.size(29.dp),
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            secondaryTint = MaterialTheme.colorScheme.primary,
+                            contentDescription = null
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        pestana,
+                        modifier = Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                    Text(
+                        descripcionesPestana[pestana].orEmpty(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2
+                    )
+                }
             }
             when (pestana) {
                 "Resumen" -> ResumenInventario(
