@@ -1012,7 +1012,7 @@ private fun ResumenInventario(
         item {
             ContaMovilRikkaCard(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(14.dp)
             ) {
                 Column(
                     Modifier.fillMaxWidth().padding(13.dp),
@@ -1120,7 +1120,7 @@ private fun IndicadorInventario(
 ) {
     ContaMovilRikkaCard(
         modifier = modifier,
-        shape = RoundedCornerShape(17.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (alerta) MaterialTheme.colorScheme.errorContainer
                 else MaterialTheme.colorScheme.surface
@@ -1479,7 +1479,7 @@ private fun MovimientosOperativosScreen(
     Column(Modifier.fillMaxSize()) {
         ContaMovilRikkaCard(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(14.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
         ) {
             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1622,7 +1622,7 @@ private fun MovimientoDetalleDialog(
         androidx.compose.material3.Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(0.dp)
+            shape = RoundedCornerShape(14.dp)
         ) {
             Column(Modifier.fillMaxSize()) {
                 Row(
@@ -1817,7 +1817,7 @@ private fun MovimientoDialog(
         androidx.compose.material3.Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(0.dp)
+            shape = RoundedCornerShape(14.dp)
         ) {
             Column(Modifier.fillMaxSize()) {
                 Row(
