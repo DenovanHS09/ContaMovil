@@ -57,6 +57,14 @@ import androidx.lifecycle.viewModelScope
 import com.contamovil.feature.contabilidad.ui.ContaMovilIcon
 import com.contamovil.feature.contabilidad.ui.ContaMovilDialog
 import com.contamovil.feature.contabilidad.ui.ContaMovilEmptyState
+import com.contamovil.feature.contabilidad.export.PdfPreferencias
+import com.contamovil.feature.contabilidad.export.PDF_A4
+import com.contamovil.feature.contabilidad.export.PDF_CARTA
+import com.contamovil.feature.contabilidad.export.PDF_CLASICA
+import com.contamovil.feature.contabilidad.export.PDF_INSTITUCIONAL
+import com.contamovil.feature.contabilidad.export.PDF_COMPACTA
+import com.contamovil.feature.contabilidad.export.PDF_VERTICAL
+import com.contamovil.feature.contabilidad.export.PDF_HORIZONTAL
 import com.contamovil.core.database.dao.CuentaDao
 import com.contamovil.core.database.entity.CuentaEntity
 import com.contamovil.core.database.dao.AlmacenInventarioDao
@@ -640,6 +648,7 @@ fun InventariosScreen(
     var pestana by rememberSaveable { mutableStateOf("Resumen") }
     var configuracionPestana by rememberSaveable { mutableStateOf("Inicio") }
     val context = LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(context) { PdfPreferencias.cargar(context) }
     var mostrarCincoDecimales by rememberSaveable { mutableStateOf(context.getSharedPreferences("inventario_formato", android.content.Context.MODE_PRIVATE).getBoolean("mostrar_cinco", true)) }
     var dialogoProducto by rememberSaveable { mutableStateOf(false) }
     var dialogoAlmacen by rememberSaveable { mutableStateOf(false) }
@@ -798,7 +807,8 @@ fun InventariosScreen(
                         Triple("Productos", "inventory", "Catálogo, unidades y cuentas contables."),
                         Triple("Almacenes", "warehouse", "Administra ubicaciones y estados de almacén."),
                         Triple("Conceptos", "document", "Define las categorías de las operaciones."),
-                        Triple("Formato", "palette", "Preferencias de presentación de cantidades.")
+                        Triple("Formato", "palette", "Preferencias de presentación de cantidades.") ,
+                        Triple("PDF", "document", "Plantilla, papel, orientación y datos empresariales del informe.")
                     )
                     if (configuracionPestana == "Inicio") {
                         LazyColumn(
@@ -852,6 +862,7 @@ fun InventariosScreen(
                                     onEditar = { conceptoEnEdicion = it },
                                     onCambiarEstado = vm::cambiarEstadoConcepto
                                 )
+                                "PDF" -> PreferenciasPdfInventarioScreen()
                                 "Formato" -> FormatoInventarioScreen(mostrarCincoDecimales) { valor ->
                                     mostrarCincoDecimales = valor
                                     context.getSharedPreferences("inventario_formato", android.content.Context.MODE_PRIVATE)
