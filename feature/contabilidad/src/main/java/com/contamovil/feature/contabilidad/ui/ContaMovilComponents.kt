@@ -96,13 +96,21 @@ fun ContaMovilActionCard(
     onClick: () -> Unit,
     content: @Composable () -> Unit
 ) {
+    val shape = RoundedCornerShape(22.dp)
     RikkaCard(
-        modifier = modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick),
+        modifier = modifier.clip(shape).clickable(onClick = onClick),
         variant = CardVariant.Elevated,
         animation = CardAnimation.None,
-        elevation = 1.dp
+        elevation = 0.dp
     ) {
-        content()
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = shape,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
+        ) {
+            content()
+        }
     }
 }
 
@@ -112,13 +120,21 @@ fun ContaMovilSurfaceCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    val shape = RoundedCornerShape(22.dp)
     RikkaCard(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)),
+        modifier = modifier.fillMaxWidth().clip(shape),
         variant = CardVariant.Elevated,
         animation = CardAnimation.None,
-        elevation = 1.dp
+        elevation = 0.dp
     ) {
-        content()
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = shape,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
+        ) {
+            content()
+        }
     }
 }
 
@@ -129,14 +145,25 @@ fun ContaMovilInfoCard(
     content: @Composable () -> Unit
 ) {
     val spacingScale = LocalContaMovilSpacingScale.current
+    val shape = RoundedCornerShape(22.dp)
     RikkaCard(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)),
+        modifier = modifier.fillMaxWidth().clip(shape),
         variant = CardVariant.Elevated,
         animation = CardAnimation.None,
-        elevation = 1.dp
+        elevation = 0.dp
     ) {
-        Column(Modifier.padding(10.dp * spacingScale), verticalArrangement = Arrangement.spacedBy(3.dp * spacingScale)) {
-            content()
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = shape,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
+        ) {
+            Column(
+                Modifier.padding(12.dp * spacingScale),
+                verticalArrangement = Arrangement.spacedBy(4.dp * spacingScale)
+            ) {
+                content()
+            }
         }
     }
 }
@@ -151,9 +178,9 @@ fun ContaMovilRikkaCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
-    shape: Shape = MaterialTheme.shapes.medium,
+    shape: Shape = RoundedCornerShape(22.dp),
     colors: androidx.compose.material3.CardColors = androidx.compose.material3.CardDefaults.cardColors(),
-    elevation: androidx.compose.material3.CardElevation = androidx.compose.material3.CardDefaults.cardElevation(),
+    elevation: androidx.compose.material3.CardElevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = 0.dp),
     border: BorderStroke? = null,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
@@ -164,14 +191,14 @@ fun ContaMovilRikkaCard(
         modifier = interactiveModifier.clip(shape),
         variant = CardVariant.Elevated,
         animation = CardAnimation.None,
-        elevation = 1.dp
+        elevation = 0.dp
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = shape,
             color = colors.containerColor,
             contentColor = colors.contentColor,
-            border = border
+            border = border ?: BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
         ) {
             Column(content = content)
         }
