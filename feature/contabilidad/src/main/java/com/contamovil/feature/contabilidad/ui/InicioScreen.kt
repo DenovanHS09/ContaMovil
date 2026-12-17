@@ -78,43 +78,43 @@ fun InicioScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
             Column {
                 Text("CONTAMOVIL", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(5.dp * spacingScale))
-                Text("Tu contabilidad,\nbajo control", color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text("Tu contabilidad,\nbajo control", color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(5.dp * spacingScale))
                 Text(fecha, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
         }
         item {
             ContaMovilRikkaCard(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(14.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(Modifier.padding(14.dp * spacingScale)) {
+                Column(Modifier.padding(11.dp * spacingScale)) {
                     Text("COMPROBANTES VIGENTES", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.82f), style = MaterialTheme.typography.labelMedium)
                     Spacer(Modifier.height(6.dp * spacingScale))
-                    Text(comprobantesVigentes.size.toString(), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
+                    Text(comprobantesVigentes.size.toString(), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
                     Text("Documentos contables registrados", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text("Panorama económico", modifier = Modifier.semantics { heading() },
                     color = MaterialTheme.colorScheme.onBackground,
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 ContaMovilRikkaCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(15.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
-                    Column(Modifier.padding(12.dp * spacingScale), verticalArrangement = Arrangement.spacedBy(8.dp * spacingScale)) {
+                    Column(Modifier.padding(10.dp * spacingScale), verticalArrangement = Arrangement.spacedBy(6.dp * spacingScale)) {
                         androidx.compose.foundation.layout.Box {
                             TextButton(onClick = { desplegarPeriodos = true }) {
                                 Text("Período: $periodoSeleccionado")
@@ -131,7 +131,7 @@ fun InicioScreen(
                         if (cargandoPanorama) LinearProgressIndicator(Modifier.fillMaxWidth())
                         errorPanorama?.let { Text(it, color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall) }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.weight(1f)) {
                                 Text("INGRESOS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(formatCentavos(resumen.ingresos) + " CUP", style = MaterialTheme.typography.titleMedium,
@@ -240,7 +240,7 @@ fun InicioScreen(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
-                    Row(Modifier.padding(15.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(Modifier.padding(11.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) {
                             Text("Comprobante N.º ${item.numero}", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                             Text(item.concepto, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
