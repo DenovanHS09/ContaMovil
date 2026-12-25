@@ -87,7 +87,7 @@ fun PlanCuentasScreen(vm: PlanCuentasViewModel = hiltViewModel()) {
         ) {
             ContaMovilRikkaCard(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(13.dp),
@@ -97,48 +97,48 @@ fun PlanCuentasScreen(vm: PlanCuentasViewModel = hiltViewModel()) {
                         "Estructura contable",
                         modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSecondary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         "Consulta, organiza y administra las cuentas de tu entidad.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.86f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Surface(
-                            color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.12f),
+                            color = MaterialTheme.colorScheme.primaryContainer,
                             shape = MaterialTheme.shapes.medium
                         ) {
                             Column(Modifier.padding(horizontal = 11.dp, vertical = 6.dp)) {
                                 Text(
                                     todas.size.toString(),
                                     style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onSecondary
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 Text(
                                     "Cuentas",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSecondary
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                             }
                         }
                         Surface(
-                            color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.12f),
+                            color = MaterialTheme.colorScheme.primaryContainer,
                             shape = MaterialTheme.shapes.medium
                         ) {
                             Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
                                 Text(
                                     todas.count { it.cuentaPadreId == null }.toString(),
                                     style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onSecondary
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 Text(
                                     "Principales",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSecondary
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                             }
                         }

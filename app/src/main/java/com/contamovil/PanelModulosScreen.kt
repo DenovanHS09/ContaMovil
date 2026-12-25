@@ -200,13 +200,13 @@ fun PanelModulosScreen(
                         Text("Personalizar")
                     }
                 }
-                accesos.chunked(3).forEach { fila ->
+                accesos.chunked(2).forEach { fila ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                         fila.forEach { id ->
                             val destino = destinos.first { it.first == id }.second
                             AccesoInicio(destino.first, destino.second, { onAbrirDestino(id) }, Modifier.weight(1f))
                         }
-                        repeat(3 - fila.size) { Spacer(Modifier.weight(1f)) }
+                        repeat(2 - fila.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
@@ -445,7 +445,7 @@ private fun IndicadorInicio(
 private fun AccesoInicio(titulo: String, icono: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     ContaMovilActionCard(modifier = modifier, onClick = onClick) {
         Column(
-            modifier = Modifier.fillMaxWidth().height(66.dp).padding(7.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(horizontal = 7.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -453,7 +453,8 @@ private fun AccesoInicio(titulo: String, icono: String, onClick: () -> Unit, mod
                 secondaryTint = MaterialTheme.colorScheme.secondary)
             Spacer(Modifier.height(4.dp))
             Text(titulo, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                color = MaterialTheme.colorScheme.onSurface, maxLines = 2, minLines = 2,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, overflow = TextOverflow.Ellipsis)
         }
     }
 }

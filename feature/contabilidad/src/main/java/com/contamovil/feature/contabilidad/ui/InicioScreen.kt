@@ -112,10 +112,10 @@ fun InicioScreen(
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 ContaMovilRikkaCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
-                    Column(Modifier.padding(10.dp * spacingScale), verticalArrangement = Arrangement.spacedBy(6.dp * spacingScale)) {
+                    Column(Modifier.padding(8.dp * spacingScale), verticalArrangement = Arrangement.spacedBy(4.dp * spacingScale)) {
                         androidx.compose.foundation.layout.Box {
                             TextButton(onClick = { desplegarPeriodos = true }) {
                                 Text("Período: $periodoSeleccionado")
