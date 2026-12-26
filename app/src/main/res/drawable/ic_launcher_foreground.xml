@@ -4,6 +4,24 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- El arte Quantum Fusion completo se aplica en la capa de fondo para conservar su composición original. -->
-    <path android:fillColor="#00000000" android:pathData="M0,0h108v108h-108z" />
+    <!-- Documento contable: silueta clara y líneas de registro. -->
+    <path
+        android:fillColor="#F3F7FF"
+        android:pathData="M27,18h34l13,13v47a6,6 0,0 1,-6 6H27a6,6 0,0 1,-6 -6V24a6,6 0,0 1,6 -6z" />
+    <path
+        android:fillColor="#24C6D9"
+        android:pathData="M61,18v13h13z" />
+    <path
+        android:fillColor="#17334A"
+        android:pathData="M31,39h27a3,3 0,0 1,0 6H31a3,3 0,0 1,0 -6zM31,51h27a3,3 0,0 1,0 6H31a3,3 0,0 1,0 -6zM31,63h18a3,3 0,0 1,0 6H31a3,3 0,0 1,0 -6z" />
+    <!-- Calculadora superpuesta, con acento Quantum violeta/cian. -->
+    <path
+        android:fillColor="#7867F5"
+        android:pathData="M59,48h27a7,7 0,0 1,7 7v29a7,7 0,0 1,-7 7H59a7,7 0,0 1,-7 -7V55a7,7 0,0 1,7 -7z" />
+    <path
+        android:fillColor="#24C6D9"
+        android:pathData="M61,55h23a3,3 0,0 1,3 3v7H58v-7a3,3 0,0 1,3 -3z" />
+    <path
+        android:fillColor="#F3F7FF"
+        android:pathData="M60,70h5a3,3 0,0 1,3 3v3h-8zM72,70h5a3,3 0,0 1,3 3v3h-8zM60,80h5a3,3 0,0 1,3 3v3h-8zM72,80h5a3,3 0,0 1,3 3v3h-8z" />
 </vector>
