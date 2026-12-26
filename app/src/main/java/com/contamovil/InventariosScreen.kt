@@ -702,9 +702,10 @@ fun InventariosScreen(
                         }
                     }
                 }
-                TabRow(
+                ScrollableTabRow(
                     selectedTabIndex = pestanas.indexOf(pestana),
-                    modifier = Modifier.fillMaxWidth().height(76.dp),
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                    edgePadding = 8.dp,
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.primary,
                     divider = {
@@ -1076,7 +1077,7 @@ private fun ResumenInventario(
                         ContaMovilIcon(
                             "add",
                             modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = MaterialTheme.colorScheme.onPrimary
                         )
                         Spacer(Modifier.size(8.dp))
                         Text("Registrar movimiento", fontWeight = FontWeight.SemiBold)
@@ -1293,17 +1294,15 @@ private fun ExistenciasScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(existencias, key = { "${it.productoId}-${it.almacenId}" }) { fila ->
-                ContaMovilRikkaCard(Modifier.fillMaxWidth()) {
-                    Column(
-                        Modifier.fillMaxWidth().padding(11.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        ExistenciaCard(fila)
-                        OutlinedButton(
-                            onClick = { onEditarMinimo(fila) },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("Configurar mínimo") }
-                    }
+                Column(
+                    Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    ExistenciaCard(fila)
+                    OutlinedButton(
+                        onClick = { onEditarMinimo(fila) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Configurar mínimo") }
                 }
             }
         }
@@ -1570,7 +1569,7 @@ private fun MovimientosOperativosScreen(
         }
         Button(
             onClick = onNuevoMovimiento,
-            modifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(44.dp),
             enabled = fechaOperativa != null
         ) {
             ContaMovilIcon("add", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onPrimary)
