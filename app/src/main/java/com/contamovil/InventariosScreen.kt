@@ -91,6 +91,7 @@ import java.math.BigDecimal
 import java.math.BigInteger
 import java.math.RoundingMode
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -1406,7 +1407,7 @@ private fun PreciosScreen(
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(producto, fontWeight = FontWeight.SemiBold)
                     Text(lista, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("${dineroTexto(precio.precioCentavos)} CUP · desde ${LocalDate.ofEpochDay(precio.vigenteDesde)}")
+                    Text("${dineroTexto(precio.precioCentavos)} CUP · desde ${fechaInventarioTexto(precio.vigenteDesde)}")
                 }
             }
         }
@@ -1536,7 +1537,7 @@ private fun MovimientosOperativosScreen(
                         Text("FECHA OPERATIVA", style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
                         Text(
-                            fechaOperativa?.let { LocalDate.ofEpochDay(it).toString() } ?: "Preparando fecha…",
+                            fechaOperativa?.let { fechaInventarioTexto(it) } ?: "Preparando fecha…",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -1641,7 +1642,7 @@ private fun HistorialMovimientos(
                             Text(movimiento.tipo.replace('_', ' '),
                                 color = MaterialTheme.colorScheme.primary)
                         }
-                        Text(LocalDate.ofEpochDay(movimiento.fecha).toString(),
+                        Text(fechaInventarioTexto(movimiento.fecha),
                             style = MaterialTheme.typography.bodySmall)
                     }
                 }
@@ -1693,7 +1694,7 @@ private fun MovimientoDetalleDialog(
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(movimiento.tipo.replace('_', ' '), style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                            Text("Fecha: ${LocalDate.ofEpochDay(movimiento.fecha)}")
+                            Text("Fecha: ${fechaInventarioTexto(movimiento.fecha)}")
                             Text("Concepto: $concepto")
                             origen?.let { Text("Almacén de origen: $it") }
                             destino?.let { Text("Almacén de destino: $it") }
@@ -2083,6 +2084,9 @@ private fun SelectorIdInventario(
         }
     }
 }
+
+private fun fechaInventarioTexto(fechaEpochDay: Long): String =
+    LocalDate.ofEpochDay(fechaEpochDay).format(DateTimeFormatter.ofPattern("dd/MM/uuuu"))
 
 private fun cantidadTexto(milli: Long): String = BigDecimal.valueOf(milli, 3).stripTrailingZeros().toPlainString()
 
