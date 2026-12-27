@@ -187,21 +187,16 @@ fun ContaMovilRikkaCard(
     val interactiveModifier = if (onClick != null) {
         modifier.clickable(enabled = enabled, onClick = onClick)
     } else modifier
-    RikkaCard(
-        modifier = interactiveModifier.clip(shape),
-        variant = CardVariant.Elevated,
-        animation = CardAnimation.None,
-        elevation = 0.dp
+    // Una sola superficie Material 3: envolverla en otra tarjeta Rikka producía
+    // doble fondo y doble contorno en pantallas compactas, especialmente en oscuro.
+    Surface(
+        modifier = interactiveModifier,
+        shape = shape,
+        color = colors.containerColor,
+        contentColor = colors.contentColor,
+        border = border ?: BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
     ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = shape,
-            color = colors.containerColor,
-            contentColor = colors.contentColor,
-            border = border ?: BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-        ) {
-            Column(content = content)
-        }
+        Column(content = content)
     }
 }
 
