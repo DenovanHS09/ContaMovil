@@ -1,34 +1,28 @@
-name: 📒 Consulta o incidencia contable/normativa
-description: Dudas o posibles errores sobre cuentas, saldos, nomenclador o normativa.
+name: 📒 Consulta contable o normativa
+description: Dudas o posibles discrepancias sobre cuentas, comprobantes, saldos, nomenclador o normas.
 title: "[Contable] "
-labels: ["contabilidad", "needs-review"]
+labels: ["question"]
 body:
   - type: markdown
     attributes:
       value: |
-        Usa esta plantilla para temas **contables o normativos**. No tienes que conocer la normativa: los campos de referencia son opcionales.
+        Esta plantilla permite revisar dudas o posibles discrepancias contables y normativas. **No necesitas conocer la norma exacta** para enviar la consulta.
 
-        ⚠️ **Protege tu información.** No publiques nombres de entidades, clientes o terceros, ni documentos contables reales. Usa **ejemplos numéricos ficticios**.
+        No toda diferencia representa un error de ContaMovil. Puede deberse a los datos introducidos, a la configuración del perfil, al nomenclador utilizado o a una interpretación normativa que necesita verificarse.
 
-        **Distingue el tipo de situación:**
-        - **Error de funcionamiento:** la app falla o calcula algo distinto a lo que muestran sus propias reglas. *(Mejor usa «Reportar un error».)*
-        - **Posible error en el nomenclador:** una cuenta, código o nombre parece incorrecto en los datos.
-        - **Discrepancia de interpretación:** la app y tú interpretan distinto un tratamiento contable.
-        - **Referencia normativa por verificar:** una norma citada en la app parece desactualizada o incorrecta.
-
-        Una diferencia contable **no siempre es un fallo del programa**; el equipo la revisará antes de clasificarla.
+        **Privacidad:** utiliza cifras ficticias. No publiques nombres de entidades, clientes, trabajadores o proveedores ni documentos contables reales.
   - type: dropdown
     id: tipo
     attributes:
-      label: Tipo de situación
-      description: Elige la que mejor se acerque. Si dudas, elige "No estoy seguro".
+      label: ¿Qué situación quieres consultar?
       options:
-        - Posible error en el nomenclador (cuenta, código o nombre)
-        - Problema con débitos y créditos
-        - Diferencia en saldos o informes
-        - Duda sobre una operación contable
-        - Posible inconsistencia normativa
-        - Referencia normativa que requiere verificación
+        - Una cuenta, código, nombre o naturaleza del nomenclador
+        - Débitos, créditos o partida doble
+        - Comprobante o asiento contable
+        - Saldo de una cuenta o resultado de un informe
+        - Tratamiento de una operación contable
+        - Norma, resolución o referencia normativa
+        - Clasificación o perfil de la entidad
         - No estoy seguro
     validations:
       required: true
@@ -36,49 +30,60 @@ body:
     id: version
     attributes:
       label: Versión de ContaMovil (opcional)
-      description: Indica la versión que aparece en la aplicación, si la conoces.
-      placeholder: "Ej.: la versión indicada en Ajustes o Información de la aplicación"
+      placeholder: "Ej.: 0.7.1"
+  - type: input
+    id: perfil
+    attributes:
+      label: Tipo de entidad o perfil seleccionado (opcional)
+      description: Indica solo la categoría general, si resulta relevante. No escribas el nombre de la entidad.
+      placeholder: "Ej.: entidad estatal, TCP, cooperativa, MIPYME"
   - type: input
     id: cuenta
     attributes:
       label: Código y nombre de la cuenta (si aplica)
-      placeholder: "Código y nombre tal como aparecen en la app"
+      placeholder: "Ej.: código y nombre tal como aparecen en la aplicación"
   - type: textarea
     id: situacion
     attributes:
-      label: Descripción de la situación
-      description: ¿Qué observaste o qué duda tienes?
+      label: Explica la duda o discrepancia
+      description: ¿Qué operación, cuenta, asiento o información estás revisando? ¿Por qué te genera dudas?
     validations:
       required: true
   - type: textarea
-    id: obtenido
+    id: resultado_app
     attributes:
-      label: Resultado obtenido en la app
-      description: Qué muestra o calcula ContaMovil.
+      label: ¿Qué muestra ContaMovil?
+      description: Describe el asiento, saldo, mensaje o resultado observado. Utiliza cifras ficticias.
     validations:
       required: true
   - type: textarea
-    id: esperado
+    id: resultado_esperado
     attributes:
-      label: Tratamiento o resultado que esperabas (opcional)
-      description: Si no estás seguro, explica por qué te parece distinto.
+      label: ¿Qué resultado esperabas o qué interpretación conoces?
+      description: Si no tienes una respuesta, explica qué parte necesitas aclarar.
+  - type: textarea
+    id: ejemplo
+    attributes:
+      label: Ejemplo numérico ficticio (recomendado cuando aplique)
+      description: Incluye las cuentas y los importes necesarios para comprender el caso. No uses datos de operaciones reales.
+      placeholder: |
+        Operación: ejemplo ficticio
+        Débito: cuenta ___ — 100.00
+        Crédito: cuenta ___ — 100.00
+        Resultado observado: ...
   - type: textarea
     id: norma
     attributes:
       label: Norma o fuente de referencia (opcional)
-      description: Resolución, artículo, disposición o documento, si lo conoces. Se contrastará con las fuentes oficiales vigentes.
+      description: Número de resolución, artículo, disposición, fecha o enlace público, si lo conoces. No es obligatorio.
   - type: textarea
-    id: ejemplo
+    id: adicional
     attributes:
-      label: Ejemplo numérico ficticio (opcional)
-      description: Un caso sencillo con cifras inventadas que permita reproducir la situación.
-      placeholder: |
-        Débito cuenta ___ : 100.00
-        Crédito cuenta ___ : 100.00
+      label: Información adicional (opcional)
   - type: checkboxes
     id: privacidad
     attributes:
-      label: Confirmación de privacidad
+      label: Protección de datos
       options:
-        - label: Usé cifras ficticias o anonimizadas y no incluí nombres de entidades, clientes o terceros ni documentos reales.
+        - label: Confirmo que utilicé cifras ficticias o datos anonimizados y que no incluí documentos ni identificadores reales.
           required: true

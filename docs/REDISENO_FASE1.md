@@ -17,14 +17,22 @@
 - Adaptación de Inicio para que sus colores respondan al tema claro u oscuro.
 - Documentación de las reglas del sistema visual para futuras funciones.
 
-## Alcance de esta fase
+## Evolución de experiencia de usuario — PR #60
 
-Esta entrega establece la infraestructura visual. No constituye todavía el rediseño completo de cada pantalla: Comprobantes, Informes, Ajustes, Normativa y el detalle de Plan de cuentas se modernizarán en las siguientes etapas utilizando estos tokens y componentes.
+La siguiente fase amplía la infraestructura visual con:
+
+- Bienvenida de primera ejecución y acceso posterior desde Acerca de.
+- Autoría, descripción del proyecto, agradecimiento y versión instalada en Acerca de.
+- Identificación de licencias MIT, Apache 2.0, BSD-3-Clause y SIL OFL 1.1.
+- Panel de módulos reorganizado y ocultación del módulo inactivo Compras.
+- Perfil empresarial con jerarquía visual renovada.
+- Preferencias PDF persistentes: plantillas Clásica, Institucional y Compacta, además de opciones para mostrar logotipo y dirección.
+- Integración de nombre, dirección y logotipo del perfil en los encabezados PDF, incluidos los informes multipágina.
 
 ## Archivos funcionales protegidos
 
-No se modificaron entidades Room, DAOs, migraciones, repositorios, ViewModels, cálculos contables, exportadores ni pruebas unitarias.
+Los cambios de esta fase no modifican entidades Room, DAOs, migraciones, reglas contables ni el formato CMBK. El perfil empresarial se consulta mediante su repositorio existente. La exportación Excel conserva su estructura; la personalización de identidad se aplica al generador PDF.
 
 ## Validación
 
-El ZIP recibido no incluye `gradlew` ni el Gradle Wrapper, y este entorno no dispone de una instalación Gradle configurada para el proyecto. Por tanto, no se declara una compilación local exitosa. La compilación debe verificarse con el workflow de GitHub Actions al integrar esta fase.
+La validación de compilación y pruebas automáticas corresponde a GitHub Actions. La comprobación visual final requiere instalar el APK y probar bienvenida, perfil, informes multipágina y plantillas en temas claro y oscuro, con y sin logotipo empresarial.

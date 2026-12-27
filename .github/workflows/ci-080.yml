@@ -1,11 +1,14 @@
-
 name: ContaMovil 0.8.0 - CI
+# Fija launcher e informes stock: validar en cada cambio de este bloque.
 
 on:
+  workflow_dispatch:
+
   push:
     branches:
       - main
       - stabilization/0.8.0
+      - 'feat/**'
 
   pull_request:
     branches:
@@ -29,11 +32,14 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v7
 
-      - name: Configurar Java 17
+      - name: Validar icono adaptativo y compatibilidad
+        run: python3 .github/scripts/apply_launcher_icon.py
+
+      - name: Configurar JDK 21 para dependencias y Gradle
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v4
@@ -54,11 +60,35 @@ jobs:
       - name: Verificar versión de Gradle Wrapper
         run: ./gradlew --no-daemon --version
 
+      # RikkaIcons contiene clases compiladas para Java 21. El JDK de Gradle debe ser 21;
+      # el bytecode de la aplicación se mantiene en Java 17 en los módulos Android.
+      # Room KSP exporta el esquema de la base de datos a una ruta compartida.
+      # Limitar workers evita que las variantes Debug y Release escriban/lean
+      # simultáneamente el mismo JSON de esquema durante `test`.
       - name: Ejecutar pruebas unitarias
-        run: ./gradlew --no-daemon test
+        run: ./gradlew --no-daemon --max-workers=1 test
 
-      - name: Compilar APK Debug
+      - name: Compilar APK Debug aislado
         run: |
-          ./gradlew --no-daemon assembleDebug \
+          ./gradlew --no-daemon --max-workers=1 assembleDebug \
             -PappVersionName="0.8.0" \
             -PappVersionCode="8000"
+
+      - name: Verificar exportación del esquema Room v13
+        shell: bash
+        run: |
+          set -euo pipefail
+          schema="core/database/schemas/com.contamovil.core.database.AppDatabase/13.json"
+          test -s "$schema"
+          grep -q '"version"[[:space:]]*:[[:space:]]*13' "$schema"
+          echo "Esquema Room v13 exportado y no vacío."
+
+      - name: Publicar APK Debug de prueba
+        uses: actions/upload-artifact@v4
+        with:
+          name: contamovil-portable-transfer-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
+# Validación explícita del bloque de interfaz, catálogos y precisión de inventarios.

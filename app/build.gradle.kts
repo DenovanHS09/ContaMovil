@@ -1,5 +1,5 @@
-
 import java.util.Base64
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
@@ -7,6 +7,12 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+}
+
+// Evita el worker de agregación Hilt que falla por conflicto de JavaPoet en su classloader.
+// Hilt mantiene el procesamiento KSP sin la tarea agregadora experimental.
+hilt {
+    enableAggregatingTask = false
 }
 
 // Recuperar la nueva firma desde los secretos de GitHub Actions.
@@ -60,6 +66,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Aislar datos y Android Keystore de la instalación de producción.
+            applicationIdSuffix = ".debug"
+        }
+
         release {
             signingConfig = signingConfigs.getByName("release")
 
@@ -79,17 +90,21 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
     buildFeatures {
         compose = true
     }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_17
+    }
+}
+
 dependencies {
     implementation(project(":core:database"))
+    // La actividad de transferencia Debug usa SQLCipher directamente para validar la importación.
+    debugImplementation(libs.sqlcipher.android)
     implementation(project(":feature:contabilidad"))
 
     implementation(libs.androidx.core.ktx)
@@ -101,6 +116,7 @@ dependencies {
     implementation(libs.androidx.compose.material3)
 
     implementation(libs.hilt.android)
+    implementation(libs.hilt.navigation.compose)
     ksp(libs.hilt.compiler)
 
     debugImplementation(libs.androidx.compose.ui.tooling)

@@ -13,22 +13,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -37,8 +33,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,71 +57,88 @@ fun PlanCuentasScreen(vm: PlanCuentasViewModel = hiltViewModel()) {
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("Cuentas") })
+            TopAppBar(
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ContaMovilIcon(
+                            "accounting",
+                            modifier = Modifier.padding(8.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                            secondaryTint = MaterialTheme.colorScheme.secondary,
+                            contentDescription = null
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text("Plan de cuentas", style = MaterialTheme.typography.titleLarge)
+                            Text("Estructura contable", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { vm.limpiarError(); mostrarDialogo = true }) {
-                Icon(Icons.Default.Add, contentDescription = "Nueva cuenta")
+                ContaMovilIcon("add", tint = MaterialTheme.colorScheme.onPrimary, secondaryTint = MaterialTheme.colorScheme.secondary, contentDescription = "Nueva cuenta")
             }
         }
     ) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Card(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary)
+            ContaMovilRikkaCard(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(18.dp),
+                    modifier = Modifier.fillMaxWidth().padding(13.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Text(
                         "Estructura contable",
+                        modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSecondary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         "Consulta, organiza y administra las cuentas de tu entidad.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.86f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Surface(
-                            color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.12f),
+                            color = MaterialTheme.colorScheme.primaryContainer,
                             shape = MaterialTheme.shapes.medium
                         ) {
-                            Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                            Column(Modifier.padding(horizontal = 11.dp, vertical = 6.dp)) {
                                 Text(
                                     todas.size.toString(),
                                     style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onSecondary
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 Text(
                                     "Cuentas",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSecondary
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                             }
                         }
                         Surface(
-                            color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.12f),
+                            color = MaterialTheme.colorScheme.primaryContainer,
                             shape = MaterialTheme.shapes.medium
                         ) {
                             Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
                                 Text(
                                     todas.count { it.cuentaPadreId == null }.toString(),
                                     style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onSecondary
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 Text(
                                     "Principales",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSecondary
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                             }
                         }
@@ -141,24 +158,18 @@ fun PlanCuentasScreen(vm: PlanCuentasViewModel = hiltViewModel()) {
             when {
                 lista == null -> Unit
                 lista.isEmpty() && busqueda.isBlank() -> {
-                    Card(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                    ) {
-                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Todavía no hay cuentas", style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                "Carga el nomenclador desde Ajustes, en Configuración contable, o crea una cuenta con el botón +.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                    ContaMovilEmptyState(
+                        title = "Todavía no hay cuentas",
+                        description = "Carga el nomenclador desde Ajustes, en Configuración contable, o crea una cuenta con el botón +.",
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        icon = "accounting"
+                    )
                 }
-                lista.isEmpty() -> Text(
-                    "No encontramos cuentas que coincidan con la búsqueda.",
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                lista.isEmpty() -> ContaMovilEmptyState(
+                    title = "Sin coincidencias",
+                    description = "No encontramos cuentas que coincidan con la búsqueda. Prueba con otro código o nombre.",
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    icon = "search"
                 )
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -195,7 +206,7 @@ fun PlanCuentasScreen(vm: PlanCuentasViewModel = hiltViewModel()) {
 
     val mensaje = error
     if (mensaje != null && !mostrarDialogo) {
-        AlertDialog(
+        ContaMovilDialog(
             onDismissRequest = { vm.limpiarError() },
             text = { Text(mensaje) },
             confirmButton = { TextButton(onClick = { vm.limpiarError() }) { Text("Entendido") } }
@@ -216,13 +227,12 @@ private fun FilaCuentaItem(
     val cuenta = fila.cuenta
     val sangria = if (enBusqueda) 0 else ((cuenta.nivel - 1).coerceAtLeast(0) * 12)
 
-    Card(
+    Surface(
         modifier = Modifier.fillMaxWidth().padding(start = sangria.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (cuenta.nivel <= 1) MaterialTheme.colorScheme.surface
-            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f)
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        shape = RoundedCornerShape(12.dp),
+        color = if (cuenta.nivel <= 1) MaterialTheme.colorScheme.surface
+        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -232,7 +242,13 @@ private fun FilaCuentaItem(
                 modifier = Modifier.padding(start = 10.dp).clickable(
                     enabled = fila.tieneHijas,
                     onClick = onAlternar
-                ),
+                ).semantics {
+                    stateDescription = when {
+                        !fila.tieneHijas -> "Sin subcuentas"
+                        fila.expandida -> "Expandida"
+                        else -> "Contraída"
+                    }
+                },
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
                 shape = MaterialTheme.shapes.small
             ) {
@@ -251,7 +267,13 @@ private fun FilaCuentaItem(
                 modifier = Modifier.weight(1f).clickable(
                     enabled = fila.tieneHijas,
                     onClick = onAlternar
-                ).padding(horizontal = 10.dp, vertical = 11.dp),
+                ).semantics {
+                    stateDescription = when {
+                        !fila.tieneHijas -> "Sin subcuentas"
+                        fila.expandida -> "Expandida"
+                        else -> "Contraída"
+                    }
+                }.padding(horizontal = 9.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(
@@ -273,11 +295,7 @@ private fun FilaCuentaItem(
                 }
             }
             IconButton(onClick = onEliminar) {
-                Icon(
-                    Icons.Default.Delete,
-                    contentDescription = "Borrar cuenta",
-                    tint = MaterialTheme.colorScheme.error
-                )
+                ContaMovilIcon("delete", tint = MaterialTheme.colorScheme.error, contentDescription = "Borrar cuenta")
             }
         }
     }
@@ -320,7 +338,7 @@ private fun NuevaCuentaDialog(
         else -> null
     }
 
-    AlertDialog(
+    ContaMovilDialog(
         onDismissRequest = onCancelar,
         title = { Text("Nueva cuenta") },
         text = {

@@ -1,22 +1,21 @@
 package com.contamovil.core.database.di
 
 import android.content.Context
-import androidx.room.Room
 import com.contamovil.core.database.AppDatabase
 import com.contamovil.core.database.RespaldoManager
-import com.contamovil.core.database.MIGRACION_1_2
-import com.contamovil.core.database.MIGRACION_2_3
-import com.contamovil.core.database.MIGRACION_3_4
-import com.contamovil.core.database.MIGRACION_4_5
-import com.contamovil.core.database.MIGRACION_5_6
-import com.contamovil.core.database.MIGRACION_6_7
-import com.contamovil.core.database.MIGRACION_7_8
-import com.contamovil.core.database.MIGRACION_8_9
 import com.contamovil.core.database.dao.ComprobanteDao
 import com.contamovil.core.database.dao.CuentaDao
 import com.contamovil.core.database.dao.InformeDao
 import com.contamovil.core.database.dao.NormativaDao
 import com.contamovil.core.database.dao.PerfilDao
+import com.contamovil.core.database.dao.ProductoInventarioDao
+import com.contamovil.core.database.dao.AlmacenInventarioDao
+import com.contamovil.core.database.dao.ExistenciaInventarioDao
+import com.contamovil.core.database.dao.ClienteInventarioDao
+import com.contamovil.core.database.dao.PrecioInventarioDao
+import com.contamovil.core.database.dao.MovimientoInventarioDao
+import com.contamovil.core.database.dao.ConceptoInventarioDao
+import com.contamovil.core.database.dao.FechaOperativaInventarioDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -31,15 +30,12 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase {
-        // Si Android interrumpió una restauración, recuperar primero la copia anterior.
+        // Primero se completa cualquier restauración CMBK interrumpida.
         RespaldoManager.recuperarRestauracionPendiente(context)
-        return Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NOMBRE)
-            .addMigrations(
-                MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6,
-                MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9
-            )
-            // TODO: añadir SQLCipher (SupportFactory) para cifrar la base de datos
-            .build()
+
+        // Después se inspecciona y, si corresponde, recupera la transacción
+        // experimental SQLite/SQLCipher antes de que Room abra el archivo.
+        return DatabaseStartupRoomProvider(context).open()
     }
 
     @Provides
@@ -56,4 +52,13 @@ object DatabaseModule {
 
     @Provides
     fun providePerfilDao(db: AppDatabase): PerfilDao = db.perfilDao()
+
+    @Provides fun provideProductoInventarioDao(db: AppDatabase): ProductoInventarioDao = db.productoInventarioDao()
+    @Provides fun provideAlmacenInventarioDao(db: AppDatabase): AlmacenInventarioDao = db.almacenInventarioDao()
+    @Provides fun provideExistenciaInventarioDao(db: AppDatabase): ExistenciaInventarioDao = db.existenciaInventarioDao()
+    @Provides fun provideClienteInventarioDao(db: AppDatabase): ClienteInventarioDao = db.clienteInventarioDao()
+    @Provides fun providePrecioInventarioDao(db: AppDatabase): PrecioInventarioDao = db.precioInventarioDao()
+    @Provides fun provideMovimientoInventarioDao(db: AppDatabase): MovimientoInventarioDao = db.movimientoInventarioDao()
+    @Provides fun provideConceptoInventarioDao(db: AppDatabase): ConceptoInventarioDao = db.conceptoInventarioDao()
+    @Provides fun provideFechaOperativaInventarioDao(db: AppDatabase): FechaOperativaInventarioDao = db.fechaOperativaInventarioDao()
 }

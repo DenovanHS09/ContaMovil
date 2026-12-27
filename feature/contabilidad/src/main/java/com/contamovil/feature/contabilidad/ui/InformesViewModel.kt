@@ -9,6 +9,8 @@ import com.contamovil.core.database.entity.CuentaEntity
 import com.contamovil.feature.contabilidad.data.CuentaRepository
 import com.contamovil.feature.contabilidad.data.FORMATO_FECHA
 import com.contamovil.feature.contabilidad.data.InformeRepository
+import com.contamovil.feature.contabilidad.data.PerfilRepository
+import com.contamovil.feature.contabilidad.export.PdfPreferencias
 import com.contamovil.feature.contabilidad.data.SaldosPorNiveles
 import com.contamovil.feature.contabilidad.export.Reporte
 import com.contamovil.feature.contabilidad.export.ReporteBuilder
@@ -17,12 +19,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
+import java.time.format.TextStyle
+import java.util.Locale
 import javax.inject.Inject
 
 data class MayorFila(val linea: LineaMayor, val saldo: Long)
@@ -35,10 +41,14 @@ data class MayorUi(
     val saldoFinal: Long
 )
 
+data class PuntoEvolucion(val periodo: String, val ingresos: Long, val gastos: Long, val resultado: Long)
+data class ComparacionEconomica(val actual: ResumenEconomico, val anterior: ResumenEconomico)
+
 @HiltViewModel
 class InformesViewModel @Inject constructor(
     private val repo: InformeRepository,
-    cuentasRepo: CuentaRepository
+    cuentasRepo: CuentaRepository,
+    perfilRepo: PerfilRepository
 ) : ViewModel() {
 
     private val hoy = LocalDate.now()
@@ -60,6 +70,17 @@ class InformesViewModel @Inject constructor(
 
     private val _balance = MutableStateFlow<List<FilaBalance>>(emptyList())
     val balance: StateFlow<List<FilaBalance>> = _balance
+    private val _resumenPanorama = MutableStateFlow(ResumenEconomico.VACIO)
+    val resumenPanorama: StateFlow<ResumenEconomico> = _resumenPanorama
+    private val _comparacionPanorama = MutableStateFlow<ComparacionEconomica?>(null)
+    val comparacionPanorama: StateFlow<ComparacionEconomica?> = _comparacionPanorama
+    private val _evolucionPanorama = MutableStateFlow<List<PuntoEvolucion>>(emptyList())
+    val evolucionPanorama: StateFlow<List<PuntoEvolucion>> = _evolucionPanorama
+    private val _panoramaCargando = MutableStateFlow(false)
+    val panoramaCargando: StateFlow<Boolean> = _panoramaCargando
+    private val _errorPanorama = MutableStateFlow<String?>(null)
+    val errorPanorama: StateFlow<String?> = _errorPanorama
+    private var panoramaConsultaId = 0L
 
     private val _saldos = MutableStateFlow<SaldosPorNiveles?>(null)
     val saldos: StateFlow<SaldosPorNiveles?> = _saldos
@@ -70,9 +91,16 @@ class InformesViewModel @Inject constructor(
     private val _cuentaMayor = MutableStateFlow<CuentaEntity?>(null)
     val cuentaMayor: StateFlow<CuentaEntity?> = _cuentaMayor
 
+    private val cuentasRepoFuente = cuentasRepo
     val cuentas: StateFlow<List<CuentaEntity>> = cuentasRepo.cuentas
-        .map { lista -> lista.filter { it.aceptaMovimientos && it.activa } }
+        .map { lista -> lista.filter { it.aceptaMovimientos } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val perfil = perfilRepo.perfil.stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        null
+    )
 
     fun setDesde(v: String) { _desde.value = v }
     fun setHasta(v: String) { _hasta.value = v }
@@ -113,13 +141,72 @@ class InformesViewModel @Inject constructor(
     }
 
     /**
+     * Actualiza el panorama, compara contra el período anterior de igual duración
+     * y genera una evolución mensual (máximo 12 puntos).
+     */
+    fun actualizarPanorama(desde: LocalDate, hasta: LocalDate) {
+        if (hasta.isBefore(desde)) {
+            _errorPanorama.value = "La fecha final no puede ser anterior a la inicial."
+            return
+        }
+        val consultaId = ++panoramaConsultaId
+        _panoramaCargando.value = true
+        _errorPanorama.value = null
+        viewModelScope.launch {
+            try {
+                val cuentasCalculo = cuentasRepoFuente.cuentas.first()
+                    .filter { it.aceptaMovimientos }
+                val filasActuales = repo.balance(desde.toEpochDay(), hasta.toEpochDay())
+                val resumenActual = ResumenEconomico.calcular(filasActuales, cuentasCalculo)
+                val dias = java.time.temporal.ChronoUnit.DAYS.between(desde, hasta) + 1
+                val hastaAnterior = desde.minusDays(1)
+                val desdeAnterior = hastaAnterior.minusDays(dias - 1)
+                val filasAnteriores = repo.balance(desdeAnterior.toEpochDay(), hastaAnterior.toEpochDay())
+                val resumenAnterior = ResumenEconomico.calcular(filasAnteriores, cuentasCalculo)
+                val meses = generateSequence(YearMonth.from(desde)) { it.plusMonths(1) }
+                    .takeWhile { !it.isAfter(YearMonth.from(hasta)) }
+                    .toList().takeLast(12)
+                val puntos = meses.map { mes ->
+                    val inicioMes = maxOf(desde, mes.atDay(1))
+                    val finMes = minOf(hasta, mes.atEndOfMonth())
+                    val filasMes = repo.balance(inicioMes.toEpochDay(), finMes.toEpochDay())
+                    val resumenMes = ResumenEconomico.calcular(filasMes, cuentasCalculo)
+                    PuntoEvolucion(
+                        periodo = mes.month.getDisplayName(TextStyle.SHORT, Locale("es"))
+                            .replaceFirstChar { it.uppercase(Locale("es")) } + " " + mes.year,
+                        ingresos = resumenMes.ingresos,
+                        gastos = resumenMes.gastos,
+                        resultado = resumenMes.resultado
+                    )
+                }
+                if (consultaId == panoramaConsultaId) {
+                    rangoConsultado = desde.toEpochDay() to hasta.toEpochDay()
+                    _desde.value = desde.format(FORMATO_FECHA)
+                    _hasta.value = hasta.format(FORMATO_FECHA)
+                    _balance.value = filasActuales
+                    _resumenPanorama.value = resumenActual
+                    _comparacionPanorama.value = ComparacionEconomica(resumenActual, resumenAnterior)
+                    _evolucionPanorama.value = puntos
+                }
+            } catch (e: Exception) {
+                if (consultaId == panoramaConsultaId) {
+                    _errorPanorama.value = e.message?.takeIf { it.isNotBlank() }
+                        ?: "No se pudo actualizar el panorama económico."
+                }
+            } finally {
+                if (consultaId == panoramaConsultaId) _panoramaCargando.value = false
+            }
+        }
+    }
+
+    /**
      * Informe de la vista indicada, listo para exportar, con los mismos datos y período de la última consulta.
      * Devuelve null si aún no hay nada que exportar.
      */
     fun reporte(vista: Int, nivelSaldos: Int, ocultarVacias: Boolean): Reporte? {
         val (d, h) = rangoConsultado ?: return null
         val generado = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
-        return when (vista) {
+        val reporte = when (vista) {
             0 -> _diario.value.takeIf { it.isNotEmpty() }?.let { ReporteBuilder.diario(it, d, h, generado) }
             1 -> {
                 val cuenta = _cuentaMayor.value
@@ -130,7 +217,18 @@ class InformesViewModel @Inject constructor(
             2 -> _balance.value.takeIf { it.isNotEmpty() }?.let { ReporteBuilder.balance(it, d, h, generado) }
             else -> _saldos.value?.takeIf { it.nodos.isNotEmpty() }
                 ?.let { ReporteBuilder.saldos(it, nivelSaldos, ocultarVacias, d, h, generado) }
-        }
+        } ?: return null
+
+        val identidad = perfil.value
+        val pdf = PdfPreferencias.config
+        return reporte.copy(
+            nombreEmpresa = identidad?.nombreNegocio?.takeIf { it.isNotBlank() },
+            direccionEmpresa = if (pdf.mostrarDireccion) identidad?.direccion else null,
+            logoEmpresa = if (pdf.mostrarLogo) identidad?.logo else null,
+            plantillaPdf = pdf.plantilla,
+            tamanoPapel = pdf.tamanoPapel,
+            orientacionPdf = pdf.orientacion
+        )
     }
 
     private suspend fun construirMayor(cuentaId: Long, desde: Long, hasta: Long): MayorUi {

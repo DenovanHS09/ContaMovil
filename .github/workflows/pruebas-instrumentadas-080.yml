@@ -1,8 +1,24 @@
 name: ContaMovil 0.8.0 - Pruebas instrumentadas F-07 F-14
+# Auditoría Versat stock: mantener activa la validación de cambios operativos.
 
 on:
   workflow_dispatch:
   push:
+    branches:
+      - stabilization/0.8.0
+      - 'feat/**'
+    paths:
+      - '.github/workflows/pruebas-instrumentadas-080.yml'
+      - 'core/database/**'
+      - 'app/src/main/java/com/contamovil/InventariosScreen.kt'
+      - 'app/src/main/java/com/contamovil/InventarioHistoricoScreen.kt'
+      - 'app/src/main/AndroidManifest.xml'
+      - 'app/src/main/res/mipmap-nodpi/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+
+  pull_request:
     branches:
       - stabilization/0.8.0
     paths:
@@ -16,7 +32,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: contamovil-instrumented-080
+  group: contamovil-instrumented-080-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -29,7 +45,7 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v7
         with:
-          ref: stabilization/0.8.0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Configurar Java 17
         uses: actions/setup-java@v6
@@ -76,6 +92,16 @@ jobs:
             echo 'ANDROID_I_WANT_MY_TCG=yes' >> "$GITHUB_ENV"
           fi
 
+      # Inicializar ADB explícitamente antes de que el action cree y arranque el AVD.
+      - name: Preparar y comprobar el servidor ADB
+        shell: bash
+        run: |
+          set -euo pipefail
+          adb version
+          adb start-server
+          adb devices -l
+          adb get-state || true
+
       - name: Ejecutar pruebas instrumentadas F-07/F-14
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -100,7 +126,19 @@ jobs:
             -metrics-collection
             -camera-back none
             -camera-front none
-          script: ./gradlew --no-daemon :core:database:connectedDebugAndroidTest
+          script: >-
+            adb get-state | grep -qx device &&
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" &&
+            adb devices -l &&
+            ./gradlew --no-daemon :core:database:connectedDebugAndroidTest
+      - name: Verificar exportación del esquema Room v13
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          schema="core/database/schemas/com.contamovil.core.database.AppDatabase/13.json"
+          test -s "$schema"
+          grep -q '"version"[[:space:]]*:[[:space:]]*13' "$schema"
 
       - name: Publicar resultados de pruebas
         if: always()
@@ -112,3 +150,14 @@ jobs:
             **/build/reports/androidTests/**
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Publicar esquema Room generado
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ContaMovil-Room-schema-v13
+          path: core/database/schemas/com.contamovil.core.database.AppDatabase/13.json
+          if-no-files-found: warn
+          retention-days: 14
+
+# Validación explícita del bloque de interfaz, catálogos y precisión de inventarios.

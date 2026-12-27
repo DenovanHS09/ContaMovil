@@ -31,14 +31,14 @@ class NormativaViewModel @Inject constructor(
     perfil: PerfilRepository
 ) : ViewModel() {
 
-    val normas: StateFlow<List<NormaEntity>> = repo.normas
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val normas: StateFlow<List<NormaEntity>?> = repo.normas
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val cambios: StateFlow<List<CambioNormativoEntity>> = repo.cambios
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val cambios: StateFlow<List<CambioNormativoEntity>?> = repo.cambios
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val revisiones: StateFlow<List<RevisionNormativaEntity>> = repo.revisiones
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val revisiones: StateFlow<List<RevisionNormativaEntity>?> = repo.revisiones
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val tipoEntidad: StateFlow<TipoEntidad?> = perfil.tipo
         .stateIn<TipoEntidad?>(viewModelScope, SharingStarted.Lazily, null)

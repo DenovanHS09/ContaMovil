@@ -1,35 +1,45 @@
 name: 💬 Consulta general u otro asunto
-description: Preguntas o comentarios que no encajan en las otras categorías.
+description: Preguntas, comentarios o situaciones que no encajan en las demás plantillas.
 title: "[Consulta] "
 labels: ["question"]
 body:
   - type: markdown
     attributes:
       value: |
-        Escribe aquí cualquier pregunta o comentario sobre ContaMovil.
+        Cuéntanos qué necesitas saber o comentar sobre ContaMovil. No hace falta utilizar términos técnicos.
 
-        ⚠️ No publiques datos personales, contraseñas, nombres de entidades o terceros, ni documentos contables reales. Usa ejemplos ficticios.
-  - type: input
+        Antes de enviar, comprueba si tu asunto corresponde a una de las otras plantillas: error, sugerencia de mejora, consulta contable/normativa o instalación/compatibilidad.
+
+        Recuerda que el issue será público. No incluyas contraseñas, respaldos, documentos reales ni información privada.
+  - type: dropdown
     id: tema
     attributes:
-      label: Tema
-      placeholder: "Resume el asunto en pocas palabras"
+      label: ¿Sobre qué trata tu consulta?
+      options:
+        - Uso de la aplicación
+        - Funciones disponibles o futuras
+        - Versiones y actualizaciones
+        - Datos, respaldos o restauración
+        - Colaboración con el proyecto
+        - Otro tema
     validations:
       required: true
   - type: textarea
     id: consulta
     attributes:
       label: Pregunta o comentario
+      description: Explica qué necesitas saber o comunicar.
     validations:
       required: true
   - type: textarea
     id: contexto
     attributes:
       label: Contexto adicional (opcional)
+      description: Incluye los detalles que ayuden a entender tu consulta.
   - type: checkboxes
     id: privacidad
     attributes:
-      label: Confirmación de privacidad
+      label: Protección de datos
       options:
-        - label: No incluí datos personales ni información contable real.
+        - label: Confirmo que no he incluido contraseñas ni información privada o contable real.
           required: true

@@ -2,6 +2,7 @@ package com.contamovil.feature.contabilidad.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,24 +14,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -41,6 +37,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,6 +49,7 @@ import com.contamovil.core.database.dao.ComprobanteResumen
 import com.contamovil.core.database.dao.LineaDetalle
 import com.contamovil.core.database.entity.CuentaEntity
 import com.contamovil.feature.contabilidad.data.FORMATO_FECHA
+import com.contamovil.feature.contabilidad.ui.CampoFechaCalendario
 import com.contamovil.feature.contabilidad.data.formatCentavos
 import java.time.Instant
 import java.time.LocalDate
@@ -75,43 +76,73 @@ fun ComprobantesScreen(
     var seleccionado by remember { mutableStateOf<ComprobanteResumen?>(null) }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Comprobantes") }) },
+        topBar = {
+            TopAppBar(
+                title = {
+                    Row(
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        androidx.compose.material3.Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            ContaMovilIcon(
+                                "receipt",
+                                modifier = Modifier.padding(8.dp),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                secondaryTint = MaterialTheme.colorScheme.secondary,
+                                contentDescription = null
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text("Comprobantes", modifier = Modifier.semantics { heading() }, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                            Text("Registro y consulta contable", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            )
+        },
         floatingActionButton = {
             FloatingActionButton(onClick = onNuevo) {
-                Icon(Icons.Default.Add, contentDescription = "Nuevo comprobante")
+                ContaMovilIcon("add", tint = MaterialTheme.colorScheme.onPrimary, secondaryTint = MaterialTheme.colorScheme.secondary, contentDescription = "Nuevo comprobante")
             }
         }
     ) { padding ->
         if (lista.isEmpty()) {
-            Text(
-                "Aún no hay comprobantes. Toca + para registrar el primero.",
-                modifier = Modifier.padding(padding).padding(16.dp)
-            )
+            Column(Modifier.padding(padding).padding(16.dp)) {
+                ContaMovilEmptyState(
+                    title = "Todavía no hay comprobantes",
+                    description = "Toca + para registrar el primero y comenzar el historial contable.",
+                    icon = "receipt"
+                )
+            }
         } else {
             LazyColumn(
                 Modifier.padding(padding),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp)
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 items(lista, key = { it.id }) { c ->
-                    Card(
+                    Surface(
                         modifier = Modifier.fillMaxWidth().clickable { seleccionado = c },
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     ) {
-                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("COMPROBANTE N.º ${c.numero}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                                Text(fechaTexto(c.fecha), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("Comprobante N.º ${c.numero}", style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                                Text(fechaTexto(c.fecha), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            if (c.anuladoEn != null) {
-                                Text("ANULADO", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error)
-                            }
-                            Text(c.concepto, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                            Text(c.concepto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(if (c.modificadoEn != null) "Editado" else "Registrado", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text("${formatCentavos(c.total)} CUP", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                                Text(
+                                    if (c.anuladoEn != null) "ANULADO" else if (c.modificadoEn != null) "Editado" else "Registrado",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (c.anuladoEn != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                                )
+                                Text("${formatCentavos(c.total)} CUP", style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                             }
                         }
                     }
@@ -143,7 +174,7 @@ private fun DetalleComprobanteDialog(
     var errorAnulacion by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(comprobante.id) { lineas = vm.detalle(comprobante.id) }
 
-    AlertDialog(
+    ContaMovilDialog(
         onDismissRequest = onCerrar,
         title = { Text("Comprobante N.º ${comprobante.numero}") },
         text = {
@@ -187,7 +218,7 @@ private fun DetalleComprobanteDialog(
     )
 
     if (confirmarAnulacion) {
-        AlertDialog(
+        ContaMovilDialog(
             onDismissRequest = { confirmarAnulacion = false },
             title = { Text("Anular comprobante N.º ${comprobante.numero}") },
             text = {
@@ -234,10 +265,10 @@ fun NuevoComprobanteScreen(vm: ComprobantesViewModel, onTerminar: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(form.numero?.let { "Editar comprobante N.º $it" } ?: "Nuevo comprobante") },
+                title = { Text(form.numero?.let { "Editar comprobante N.º $it" } ?: "Nuevo comprobante", modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = onTerminar, enabled = !form.guardando) {
-                        Icon(Icons.Default.Close, contentDescription = "Cancelar")
+                        ContaMovilIcon("close", tint = MaterialTheme.colorScheme.onSurface, contentDescription = "Cancelar")
                     }
                 },
                 actions = {
@@ -257,9 +288,10 @@ fun NuevoComprobanteScreen(vm: ComprobantesViewModel, onTerminar: () -> Unit) {
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = form.fecha, onValueChange = vm::setFecha,
-                        label = { Text("Fecha (dd/mm/aaaa)") }, singleLine = true,
+                    CampoFechaCalendario(
+                        value = form.fecha,
+                        onValueChange = vm::setFecha,
+                        label = "Fecha (dd/mm/aaaa)",
                         enabled = !form.guardando,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -296,7 +328,7 @@ fun NuevoComprobanteScreen(vm: ComprobantesViewModel, onTerminar: () -> Unit) {
                         Text("Cuadra ✓")
                     }
                     form.error?.let {
-                        Text(it, color = MaterialTheme.colorScheme.error)
+                        Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
@@ -322,7 +354,7 @@ private fun LineaEditor(
     onCambio: (LineaForm) -> Unit,
     onQuitar: () -> Unit
 ) {
-    OutlinedCard(Modifier.fillMaxWidth()) {
+    ContaMovilRikkaOutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onElegirCuenta, enabled = !bloqueada, modifier = Modifier.weight(1f)) {
@@ -333,29 +365,54 @@ private fun LineaEditor(
                 }
                 if (puedeQuitar) {
                     IconButton(onClick = onQuitar, enabled = !bloqueada) {
-                        Icon(Icons.Default.Delete, contentDescription = "Quitar línea")
+                        ContaMovilIcon("delete", tint = MaterialTheme.colorScheme.error, contentDescription = "Quitar línea")
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = linea.debito,
-                    onValueChange = {
-                        onCambio(linea.copy(debito = it, credito = if (it.isNotBlank()) "" else linea.credito))
-                    },
-                    label = { Text("Débito") }, singleLine = true, enabled = !bloqueada,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = linea.credito,
-                    onValueChange = {
-                        onCambio(linea.copy(credito = it, debito = if (it.isNotBlank()) "" else linea.debito))
-                    },
-                    label = { Text("Crédito") }, singleLine = true, enabled = !bloqueada,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.weight(1f)
-                )
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                if (maxWidth < 520.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = linea.debito,
+                            onValueChange = {
+                                onCambio(linea.copy(debito = it, credito = if (it.isNotBlank()) "" else linea.credito))
+                            },
+                            label = { Text("Débito") }, singleLine = true, enabled = !bloqueada,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = linea.credito,
+                            onValueChange = {
+                                onCambio(linea.copy(credito = it, debito = if (it.isNotBlank()) "" else linea.debito))
+                            },
+                            label = { Text("Crédito") }, singleLine = true, enabled = !bloqueada,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = linea.debito,
+                            onValueChange = {
+                                onCambio(linea.copy(debito = it, credito = if (it.isNotBlank()) "" else linea.credito))
+                            },
+                            label = { Text("Débito") }, singleLine = true, enabled = !bloqueada,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = linea.credito,
+                            onValueChange = {
+                                onCambio(linea.copy(credito = it, debito = if (it.isNotBlank()) "" else linea.debito))
+                            },
+                            label = { Text("Crédito") }, singleLine = true, enabled = !bloqueada,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
             }
             OutlinedTextField(
                 value = linea.descripcion,
@@ -383,7 +440,7 @@ internal fun SelectorCuentaDialog(
         }
     }
 
-    AlertDialog(
+    ContaMovilDialog(
         onDismissRequest = onCerrar,
         title = { Text(titulo) },
         text = {

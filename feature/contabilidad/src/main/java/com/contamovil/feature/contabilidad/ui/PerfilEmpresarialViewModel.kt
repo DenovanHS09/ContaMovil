@@ -22,6 +22,7 @@ data class PerfilEmpresarialUi(
     val actividad: String = "",
     val tamano: String = "",
     val logo: ByteArray? = null,
+    val eliminarLogo: Boolean = false,
     val clasificacionBloqueada: Boolean = false,
     val guardando: Boolean = false,
     val mensaje: String? = null,
@@ -62,7 +63,8 @@ class PerfilEmpresarialViewModel @Inject constructor(
     fun organismo(v: String) = _ui.update { it.copy(organismo = v, mensaje = null) }
     fun actividad(v: String) = _ui.update { it.copy(actividad = v, mensaje = null) }
     fun tamano(v: String) = _ui.update { it.copy(tamano = v, mensaje = null) }
-    fun logo(v: ByteArray?) = _ui.update { it.copy(logo = v, mensaje = null) }
+    fun logo(v: ByteArray?) = _ui.update { it.copy(logo = v, eliminarLogo = false, mensaje = null) }
+    fun quitarLogo() = _ui.update { it.copy(logo = null, eliminarLogo = true, mensaje = null) }
 
     fun titularidad(v: String) = _ui.update {
         if (it.clasificacionBloqueada) it else {
@@ -98,7 +100,8 @@ class PerfilEmpresarialViewModel @Inject constructor(
                     organismo = s.organismo,
                     actividad = s.actividad,
                     tamano = s.tamano,
-                    logo = s.logo
+                    logo = s.logo,
+                    eliminarLogo = s.eliminarLogo
                 )
                 if (ok) {
                     _ui.update { it.copy(guardando = false, mensaje = "Perfil empresarial actualizado.") }

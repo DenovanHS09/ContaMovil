@@ -1,69 +1,92 @@
 name: 📱 Instalación o compatibilidad
-description: Problemas al instalar, abrir o actualizar la app, o en tu dispositivo.
+description: Problemas al instalar, abrir, actualizar o utilizar ContaMovil en un dispositivo.
 title: "[Compatibilidad] "
-labels: ["compatibility"]
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Cuéntanos qué ocurre en tu dispositivo. Si no conoces algún dato, puedes dejarlo en blanco o escribir "No lo sé".
+        Esta plantilla es para problemas relacionados con el dispositivo, Android, instalación o actualización.
 
-        ⚠️ No publiques datos personales ni capturas con información contable real.
+        Si no conoces algún dato técnico, escribe "No lo sé". No necesitas instalar aplicaciones adicionales para obtener registros.
+
+        No adjuntes archivos APK modificados, respaldos ni capturas con información privada.
   - type: input
     id: version
     attributes:
-      label: Versión de ContaMovil (opcional)
-      description: Indica la versión que aparece en la aplicación, si la conoces.
-      placeholder: "Ej.: la versión indicada en Ajustes o Información de la aplicación"
+      label: Versión de ContaMovil
+      description: Si el problema impide abrir la app, indica la versión que intentabas instalar.
+      placeholder: "Ej.: 0.7.1"
   - type: input
     id: dispositivo
     attributes:
       label: Marca y modelo del dispositivo
-      description: Suele verse en Ajustes > Acerca del teléfono.
-      placeholder: "Ej.: Samsung Galaxy A12"
+      description: Puedes encontrarlo en Ajustes > Acerca del teléfono.
+      placeholder: "Ej.: Xiaomi Redmi A2 Plus"
     validations:
       required: true
   - type: input
     id: android
     attributes:
       label: Versión de Android
-      placeholder: "Ej.: Android 11"
+      placeholder: "Ej.: Android 13"
     validations:
       required: true
   - type: dropdown
+    id: origen
+    attributes:
+      label: ¿De dónde obtuviste el APK?
+      options:
+        - GitHub Releases del proyecto
+        - Actualizador integrado de ContaMovil
+        - Archivo recibido de otra persona
+        - Otra fuente / No estoy seguro
+  - type: dropdown
     id: tipo
     attributes:
-      label: Tipo de problema
+      label: ¿Qué problema ocurre?
       options:
-        - No se puede instalar
-        - No abre
+        - No se puede instalar el APK
+        - Android indica que el paquete no es válido
+        - La aplicación no abre
         - Se cierra inesperadamente
-        - Problema al actualizar
-        - Una función no responde en mi dispositivo
-        - Otro
+        - No se puede actualizar una versión anterior
+        - Una función no responde correctamente en mi dispositivo
+        - Problema de conexión al buscar o descargar actualizaciones
+        - Otro problema
     validations:
       required: true
   - type: textarea
-    id: descripcion
+    id: pasos
     attributes:
-      label: Descripción de lo que ocurre
-      description: ¿Qué hacías y qué pasó?
+      label: ¿Qué estabas haciendo cuando ocurrió?
+      description: Describe los pasos y en qué momento aparece el problema.
+      placeholder: |
+        1. Descargué ...
+        2. Abrí ...
+        3. Android mostró ...
     validations:
       required: true
   - type: textarea
-    id: mensajes
+    id: resultado
     attributes:
-      label: Mensajes de error (opcional)
-      description: Copia el texto exacto si aparece alguno.
+      label: ¿Qué ocurre exactamente?
+      description: Copia el mensaje de Android o de ContaMovil si aparece.
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: ¿Qué esperabas que ocurriera? (opcional)
   - type: textarea
     id: capturas
     attributes:
-      label: Capturas (opcional)
-      description: Puedes adjuntar imágenes. Revisa que no muestren datos sensibles.
+      label: Capturas o mensajes (opcional)
+      description: Adjunta imágenes o copia el texto del error. Oculta cualquier dato privado.
   - type: checkboxes
     id: privacidad
     attributes:
-      label: Confirmación de privacidad
+      label: Protección de datos
       options:
-        - label: No incluí datos personales ni información contable real.
+        - label: Confirmo que no he incluido contraseñas, respaldos ni información personal o contable privada.
           required: true

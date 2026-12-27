@@ -107,7 +107,8 @@ object NormativaRevision {
 
     /** Normas existentes cuyos metadatos se completan con lo verificado en los PDF oficiales. */
     val codigosAjustados = listOf(
-        NormativaBase.R1100, NormativaBase.R494, NormativaBase.R497, NormativaBase.R498, NormativaBase.R166
+        NormativaBase.R1100, NormativaBase.R494, NormativaBase.R497, NormativaBase.R498, NormativaBase.R166,
+        NormativaBase.R346, NormativaBase.R351, NormativaBase.R272
     )
 
     fun ajustarNorma(n: NormaEntity): NormaEntity = when (n.codigo) {
@@ -152,6 +153,27 @@ object NormativaRevision {
                 "operaciones \"al cierre de enero de 2021\" (expresión literal; fecha exacta no determinada). " +
                 "Derogada completa por la Res. 39/2023, que no dispone qué redacción rige para el Anexo 2 de la " +
                 "494: pendiente de interpretación jurídica."
+        )
+        NormativaBase.R346 -> n.copy(
+            identificador = "GOC-2021-789-O94",
+            fechaFirma = "2021-08-14", fechaPublicacion = "2021-08-19",
+            estado = EstadoNorma.DEROGADA, derogadaPorCodigo = NormativaBase.R272,
+            verificacion = VerificacionNorma.TEXTO_OFICIAL_LEIDO,
+            observaciones = "Texto oficial leído en Gaceta No. 94 Ordinaria de 2021. Aprobó la Sección VII de las NCIF para TCP, incluyendo NTCP 1, el nomenclador de cuentas TCP (Anexo 2) y su uso y contenido (Anexo 3). La Res. 272/2024 la deroga expresamente y establece un régimen distinto según ingresos anuales; no debe seguir presentándose como nomenclador vigente."
+        )
+        NormativaBase.R351 -> n.copy(
+            identificador = "GOC-2021-794-O94",
+            fechaFirma = "2021-08-14", fechaPublicacion = "2021-08-19",
+            estado = EstadoNorma.VIGENTE,
+            verificacion = VerificacionNorma.TEXTO_OFICIAL_LEIDO,
+            observaciones = "Texto íntegro leído en Gaceta No. 94 Ordinaria de 2021. Las MIPYMES aplican las NCIF y el nomenclador y demás instrumentos contables de la actividad empresarial; pueden utilizar la cuenta 600 Patrimonio para aportaciones de socios, incrementos y minoraciones autorizados. Deben emitir estados financieros y usar sistemas contables-financieros certificados."
+        )
+        NormativaBase.R272 -> n.copy(
+            identificador = "GOC-2024-454-O78",
+            fechaFirma = "2024-08-06", fechaPublicacion = "2024-08-19",
+            estado = EstadoNorma.VIGENTE,
+            verificacion = VerificacionNorma.TEXTO_OFICIAL_LEIDO,
+            observaciones = "Texto íntegro leído en Gaceta No. 78 Ordinaria de 2024. TCP con ingresos anuales superiores a 500 000 CUP: contabilidad fiscal basada en NCIF, con especificidades que se establezcan. Por debajo del umbral: Registro Control de Ingresos y Gastos diario. La literalidad distingue ingresos superiores e inferiores a 500 000 CUP, pero no define expresamente el tratamiento de quien obtiene exactamente 500 000 CUP; requiere aclaración del MFP/ONAT. CUP es la moneda contable y las operaciones en otras monedas se anotan a la tasa del BCC. Se conservan justificantes; también se permite declaración jurada. Deroga la Res. 346/2021. No extiende expresamente el nomenclador empresarial 494/2016 a todos los TCP."
         )
         else -> n
     }

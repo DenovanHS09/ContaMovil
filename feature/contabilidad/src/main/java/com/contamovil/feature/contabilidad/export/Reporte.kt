@@ -41,7 +41,13 @@ data class Reporte(
     val filas: List<FilaReporte>,
     val nombreArchivo: String,
     val generado: String,
-    val columnaSangria: Int = -1
+    val columnaSangria: Int = -1,
+    val nombreEmpresa: String? = null,
+    val direccionEmpresa: String? = null,
+    val logoEmpresa: ByteArray? = null,
+    val plantillaPdf: String = PDF_CLASICA,
+    val tamanoPapel: String = PDF_A4,
+    val orientacionPdf: String = PDF_HORIZONTAL
 )
 
 /** Construye los informes exportables a partir de los mismos datos que muestra la pantalla. */

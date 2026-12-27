@@ -1,8 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: 📦 Descargar la última versión (Releases)
+  - name: 📦 Descargar una versión publicada
     url: https://github.com/DenovanHS09/ContaMovil/releases
-    about: Comprueba si ya existe una versión más reciente antes de reportar un problema.
+    about: Consulta las versiones disponibles y sus notas antes de reportar un problema.
   - name: 📖 Leer el README del proyecto
     url: https://github.com/DenovanHS09/ContaMovil#readme
-    about: Consulta las características, la instalación y las consideraciones de la versión preliminar.
+    about: Conoce las funciones actuales, requisitos, limitaciones y hoja de ruta.
+  - name: 🧭 Consultar la documentación técnica
+    url: https://github.com/DenovanHS09/ContaMovil/tree/stabilization/0.8.0/docs
+    about: Consulta la arquitectura y la documentación del desarrollo. Puede describir funciones todavía no publicadas.
