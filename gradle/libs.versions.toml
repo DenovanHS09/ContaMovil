@@ -10,7 +10,7 @@ composeBom = "2025.12.00"
 coreKtx = "1.15.0"
 lifecycle = "2.8.7"
 activityCompose = "1.9.3"
-coroutines = "1.9.0"
+coroutines = "1.11.0"
 rikkaUi = "0.3.0"
 rikkaIcons = "0.1.0"
 
