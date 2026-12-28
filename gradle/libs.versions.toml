@@ -15,7 +15,7 @@ rikkaUi = "0.3.0"
 rikkaIcons = "0.1.0"
 
 # Cifrado de base de datos
-sqlcipher = "4.17.0"
+sqlcipher = "4.22.0"
 sqlite = "2.6.2"
 
 [libraries]
