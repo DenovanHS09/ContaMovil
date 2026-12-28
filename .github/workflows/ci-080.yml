@@ -84,7 +84,7 @@ jobs:
           echo "Esquema Room v13 exportado y no vacío."
 
       - name: Publicar APK Debug de prueba
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: contamovil-portable-transfer-debug
           path: app/build/outputs/apk/debug/app-debug.apk
